@@ -72,6 +72,8 @@ public partial class BlackJackButtlerWindow
         CopyRow("${dealerHand}", "Dealer cards");
         CopyRow("${HandIndex}", "Hand label for splits (e.g. [Hand 1])");
         CopyRow("${playerCards}", "Same as <cards>");
+        CopyRow("${isSinglePlayer}", "1 when exactly one active player is not on hold; otherwise 0");
+        CopyRow("${runUnlessSinglePlayer}", "Empty with exactly one active player; otherwise 1");
 
         ImGui.Spacing();
         ImGui.TextColored(new Vector4(1f, 0.85f, 0.4f, 1f), "Custom Variables");

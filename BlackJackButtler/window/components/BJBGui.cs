@@ -13,6 +13,8 @@ internal static class BJBGui
     public static Vector4 ButtonTextColor = new Vector4(1f, 1f, 1f, 1f);
     public static readonly Vector4 OrangeHighlightTextColor = new Vector4(0f, 0f, 0f, 1f);
     public static GilVisualMode GilVisual = GilVisualMode.FixedGroup;
+    public static Vector4? ThemeHighlightButton;
+    public static Vector4? ThemeHighlightText;
     public static ThemeCorners? ThemeButtonCorners;
     public static ThemeFont? ThemeButtonFont;
     public static float ThemeWindowFontScale = 1f;
@@ -116,7 +118,7 @@ internal static class BJBGui
 
     public static bool Button(string label, Vector2 size, Vector4 textColor)
     {
-        ImGui.PushStyleColor(ImGuiCol.Text, textColor);
+        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
         var r = DrawButton(label, size);
         ImGui.PopStyleColor();
         return r;
@@ -124,7 +126,7 @@ internal static class BJBGui
 
     public static bool Button(string label, Vector4 textColor)
     {
-        ImGui.PushStyleColor(ImGuiCol.Text, textColor);
+        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
         var r = DrawButton(label, default);
         ImGui.PopStyleColor();
         return r;
@@ -132,8 +134,8 @@ internal static class BJBGui
 
     public static bool ButtonHighlighted(string label, Vector4 buttonColor, Vector4 textColor)
     {
-        ImGui.PushStyleColor(ImGuiCol.Button, buttonColor);
-        ImGui.PushStyleColor(ImGuiCol.Text, textColor);
+        ImGui.PushStyleColor(ImGuiCol.Button, ThemeHighlightButton ?? buttonColor);
+        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
         var r = DrawButton(label, default);
         ImGui.PopStyleColor(2);
         return r;
@@ -141,8 +143,8 @@ internal static class BJBGui
 
     public static bool ButtonHighlighted(string label, Vector2 size, Vector4 buttonColor, Vector4 textColor)
     {
-        ImGui.PushStyleColor(ImGuiCol.Button, buttonColor);
-        ImGui.PushStyleColor(ImGuiCol.Text, textColor);
+        ImGui.PushStyleColor(ImGuiCol.Button, ThemeHighlightButton ?? buttonColor);
+        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
         var r = DrawButton(label, size);
         ImGui.PopStyleColor(2);
         return r;
@@ -158,7 +160,7 @@ internal static class BJBGui
 
     public static bool SmallButton(string label, Vector4 textColor)
     {
-        ImGui.PushStyleColor(ImGuiCol.Text, textColor);
+        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
         var r = DrawButton(label, default, true);
         ImGui.PopStyleColor();
         return r;
@@ -166,8 +168,8 @@ internal static class BJBGui
 
     public static bool SmallButtonHighlighted(string label, Vector4 buttonColor, Vector4 textColor)
     {
-        ImGui.PushStyleColor(ImGuiCol.Button, buttonColor);
-        ImGui.PushStyleColor(ImGuiCol.Text, textColor);
+        ImGui.PushStyleColor(ImGuiCol.Button, ThemeHighlightButton ?? buttonColor);
+        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
         var r = DrawButton(label, default, true);
         ImGui.PopStyleColor(2);
         return r;

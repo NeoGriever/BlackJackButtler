@@ -26,6 +26,7 @@ public partial class BlackJackButtlerWindow
 
     internal void SaveSessionFromUI()
     {
+        StatsManager.SaveReport();
         SessionManager.SaveSession(_players, _dealer, GameEngine.CurrentPhase, IsRecognitionActive);
     }
 

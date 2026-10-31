@@ -1,3 +1,10 @@
+# BlackJack Buttler – Version 2.0.0.4
+
+- Feature: `/if` can use `${isSinglePlayer}` and `${runUnlessSinglePlayer}` to handle single-player rounds.
+- Preset: QuickPlay is added when missing.
+
+---
+
 # BlackJack Buttler – Version 2.0.0.3
 
 - Fix: Round-end activity and round logs now include completed results and payout traces.

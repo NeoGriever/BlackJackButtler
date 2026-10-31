@@ -21,8 +21,8 @@ public partial class BlackJackButtlerWindow
             {
                 if (index > 0) ImGui.SameLine();
                 var active = value == index;
-                if (active) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(1f, 0.5f, 0f, 1f));
-                if (BJBGui.Button($"{labels[index]}##{id}_{index}", active ? BJBGui.OrangeHighlightTextColor : BJBGui.ButtonTextColor))
+                if (active) ImGui.PushStyleColor(ImGuiCol.Button, ThemeButtonColor("SwitchSelected", new Vector4(1f, .5f, 0f, 1f)));
+                if (BJBGui.Button($"{labels[index]}##{id}_{index}", active ? ThemeButtonColor("SwitchSelectedText", BJBGui.OrangeHighlightTextColor) : BJBGui.ButtonTextColor))
                 {
                     value = index;
                     onChanged(index);
@@ -50,7 +50,7 @@ public partial class BlackJackButtlerWindow
             var hovered = ImGui.IsItemHovered();
             var held = ImGui.IsItemActive();
             var active = value == i;
-            var color = active ? held ? new Vector4(0.9f, 0.4f, 0f, 1f) : hovered ? new Vector4(1f, 0.6f, 0.1f, 1f) : new Vector4(1f, 0.5f, 0f, 1f) : style.Colors[(int)(held ? ImGuiCol.ButtonActive : hovered ? ImGuiCol.ButtonHovered : ImGuiCol.Button)];
+            var color = active ? held ? ThemeButtonColor("SwitchSelectedActive", new Vector4(.9f, .4f, 0f, 1f)) : hovered ? ThemeButtonColor("SwitchSelectedHovered", new Vector4(1f, .6f, .1f, 1f)) : ThemeButtonColor("SwitchSelected", new Vector4(1f, .5f, 0f, 1f)) : style.Colors[(int)(held ? ImGuiCol.ButtonActive : hovered ? ImGuiCol.ButtonHovered : ImGuiCol.Button)];
             var maximum = position + size;
 
             drawList.AddRectFilled(position, maximum, ImGui.GetColorU32(color), startsGroup || endsGroup ? rounding : 0f);
@@ -60,7 +60,7 @@ public partial class BlackJackButtlerWindow
                 drawList.AddRectFilled(position, new Vector2(position.X + rounding, maximum.Y), ImGui.GetColorU32(color));
 
             var textPosition = position + (size - textSize) * 0.5f;
-            drawList.AddText(textPosition, ImGui.GetColorU32(active ? BJBGui.OrangeHighlightTextColor : BJBGui.ButtonTextColor), labels[i]);
+            drawList.AddText(textPosition, ImGui.GetColorU32(active ? ThemeButtonColor("SwitchSelectedText", BJBGui.OrangeHighlightTextColor) : BJBGui.ButtonTextColor), labels[i]);
 
             if (clicked && value != i)
             {
@@ -95,7 +95,7 @@ public partial class BlackJackButtlerWindow
             }
             hovered = ImGui.IsItemHovered();
 
-            var color = selected ? new Vector4(1f, 0.5f, 0f, 1f) : ImGui.GetStyle().Colors[(int)(hovered ? ImGuiCol.ButtonHovered : ImGuiCol.Button)];
+            var color = selected ? ThemeButtonColor("SwitchSelected", new Vector4(1f, .5f, 0f, 1f)) : ImGui.GetStyle().Colors[(int)(hovered ? ImGuiCol.ButtonHovered : ImGuiCol.Button)];
             var colorU32 = ImGui.GetColorU32(color);
             var maximum = position + new Vector2(width, height);
 
@@ -120,7 +120,7 @@ public partial class BlackJackButtlerWindow
                 ),
                 ImGui.GetColorU32(
                     selected ?
-                    BJBGui.OrangeHighlightTextColor :
+                    ThemeButtonColor("SwitchSelectedText", BJBGui.OrangeHighlightTextColor) :
                     BJBGui.ButtonTextColor
                 ),
                 labels[index]

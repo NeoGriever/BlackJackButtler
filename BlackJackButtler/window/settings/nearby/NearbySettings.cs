@@ -16,6 +16,16 @@ public partial class BlackJackButtlerWindow
     private void DrawNearbySettingsContent()
     {
         DrawSettingsToggle("Enabled", "nearby_enabled", ref _config.ShowNearbyPlayers);
+        ImGui.TextUnformatted("Initial list state");
+        ImGui.SameLine(200f);
+        var initialVisibility = _config.NearbyInitialVisibility;
+        ImGui.SetNextItemWidth(140f);
+        if (BJBGui.Combo("##nearby_initial_visibility", ref initialVisibility, "Open\0Closed\0Last\0"))
+        {
+            _config.NearbyInitialVisibility = initialVisibility;
+            _nearbyVisibilityInitialized = false;
+            _save();
+        }
         IntInputSave("Columns##nearby_columns", ref _config.NearbyColumns, 1, 5, 1, 2);
         Header("Sound");
         Indent(() => DrawNearbySoundSettings("v2"));

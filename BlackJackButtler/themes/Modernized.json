@@ -1,9 +1,15 @@
 {
   "name": "Modernized",
   "fonts": {
-    "window": { "family": "Default", "size": 1.0, "color": "#E8E8E0FF" },
-    "settings": { "family": "Default", "size": 1.0, "color": "#E8E8E0FF" },
-    "button": { "family": "Default", "size": 1.0, "color": "#E8E8E0FF" }
+    "window": {
+      "color": "#E8E8E0FF"
+    },
+    "settings": {
+      "color": "#E8E8E0FF"
+    },
+    "button": {
+      "color": "#E8E8E0FF"
+    }
   },
   "colors": {
     "WindowBg": "#171F26FA",
@@ -31,11 +37,18 @@
     "SliderGrabActive": "#D9BB76FF"
   },
   "corners": {
-    "window": { "rounding": 8, "topLeft": true, "topRight": true, "bottomLeft": true, "bottomRight": true },
-    "child": { "rounding": 6, "topLeft": true, "topRight": true, "bottomLeft": true, "bottomRight": true },
-    "frame": { "rounding": 4, "topLeft": true, "topRight": true, "bottomLeft": true, "bottomRight": true },
-    "button": { "rounding": 5, "topLeft": true, "topRight": true, "bottomLeft": true, "bottomRight": true }
+    "window": {
+      "rounding": 8
+    },
+    "child": {
+      "rounding": 6
+    },
+    "frame": {
+      "rounding": 4
+    },
+    "button": {
+      "rounding": 5
+    }
   },
-  "backgroundImage": "",
   "headerColor": "#534A35FF"
 }

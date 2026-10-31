@@ -275,6 +275,8 @@ public sealed class Plugin : IDalamudPlugin
             Configuration.Presets.Clear();
             Configuration.Presets.AddRange(loaded);
         }
+        if (Configuration.PresetsMigrated || Configuration.Presets.Count == 0)
+            mainWindow.EnsureQuickPlayPreset();
 
         Configuration.TablePopout  = false;
         Configuration.NearbyPopout = false;

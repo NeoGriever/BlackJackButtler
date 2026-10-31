@@ -1,4 +1,4 @@
-`v2.0.0.3`
+`v2.0.0.4`
 
 # BlackJack Buttler
 
@@ -683,6 +683,10 @@ These tokens are replaced with live game data during command execution:
 | `+{PlayerScore}` | Best score of the current target player. |
 
 Context tokens also support variable syntax (`${...}`) for session variables (see [18 Variables](#18-variables)).
+
+`${isSinglePlayer}` is `1` when exactly one active player is not on hold, and `0` otherwise. It is updated before each command step. To run a command only when there is not exactly one player, use `/if ${isSinglePlayer} 0 | command | skip`. The final `skip` also omits the command's delay when the condition is false.
+
+For command chains shared with older plugin versions, use `/if ${runUnlessSinglePlayer} | command | skip` instead. This variable is empty with exactly one active player and `1` otherwise. Older versions leave the unknown variable placeholder unchanged, so their `/if` condition stays nonempty and the command still runs.
 
 For `/tell <t>` and `/t <t>` commands, the first `<t>` must remain the actual FFXIV target token. Use `<.>` when a tell command needs to literally preserve that first target token while still allowing later `<t>` occurrences to become the player's alias/name.
 

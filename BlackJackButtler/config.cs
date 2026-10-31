@@ -17,7 +17,7 @@ public enum ShortResultDataSource { None, Winners, Pushed, Loosed, Busted }
 public enum GilVisualMode { Plain, Grouped, FixedGroup }
 public enum MenuStyleMode { Sidebar, BurgerMenu, TopTabs }
 [Flags]
-public enum ThemeArea { None = 0, Main = 1, Regex = 2, Messages = 4, Commands = 8, Presets = 16, Settings = 32, Stats = 64, DrawLogic = 128, All = Main | Regex | Messages | Commands | Presets | Settings | Stats | DrawLogic }
+public enum ThemeArea { None = 0, Main = 1, Regex = 2, Messages = 4, Commands = 8, Presets = 16, Settings = 32, Stats = 64, DrawLogic = 128, Dialogs = 256, All = Main | Regex | Messages | Commands | Presets | Settings | Stats | DrawLogic | Dialogs }
 
 [Serializable]
 public sealed class ThemeLayer
@@ -228,6 +228,8 @@ public sealed class Configuration : IPluginConfiguration
     public List<string> NearbyFavorites = new();
     public float NearbyDistanceCap = 2.5f;
     public bool ShowNearbyPlayers = true;
+    public int NearbyInitialVisibility = 0; // 0: Open, 1: Closed, 2: Last
+    public bool NearbyLastVisible = true;
     public bool NearbySticky = false;
     public int NearbyColumns = 2;
     public bool NoAutoDequeue = false;
@@ -281,6 +283,7 @@ public sealed class Configuration : IPluginConfiguration
     public string SelectedTheme = "Base";
     public List<ThemeLayer> ThemeLayers = new();
     public bool ThemeAreasMigrated = false;
+    public bool ThemeDialogsMigrated = false;
     public ButtonStyleConfig GeneralButtonDefaultStyle = ButtonStyleConfig.Default();
     public ButtonStyleConfig GeneralButtonActiveStyle = ButtonStyleConfig.Active();
     public ButtonStyleConfig GeneralButtonHighlightStyle = ButtonStyleConfig.Highlight();

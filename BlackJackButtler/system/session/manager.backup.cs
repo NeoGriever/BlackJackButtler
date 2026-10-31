@@ -131,10 +131,10 @@ public static class SessionManager
 
     private static bool IsRestorableGameSession(SessionSnapshot? snapshot)
     {
-        if (snapshot == null || !snapshot.IsRecognitionActive)
+        if (snapshot == null || (!snapshot.IsRecognitionActive && !snapshot.StatsIsRunning))
             return false;
 
-        return snapshot.CurrentPhase != GamePhase.Waiting
+        return snapshot.StatsIsRunning || snapshot.CurrentPhase != GamePhase.Waiting
             || snapshot.Players.Any(p => p.IsActivePlayer || p.Bank > 0 || p.CurrentBet > 0);
     }
 
@@ -153,6 +153,14 @@ public static class SessionManager
                 Plugin.Log.Error($"[SessionManager] Failed to clear session: {ex.Message}");
             }
         }
+    }
+
+    public static void DismissSession()
+    {
+        var snapshot = LoadSession();
+        if (snapshot?.StatsStartTime is DateTime start && snapshot.StatsIsRunning)
+            StatsManager.CloseArchivedReport(start, DateTime.Now);
+        ClearSession();
     }
 
     public static bool RestoreSession(
@@ -187,6 +195,7 @@ public static class SessionManager
             StatsManager.EndTime = snapshot.StatsEndTime;
             StatsManager.Tips = snapshot.StatsTips;
             StatsManager.IsRunning = snapshot.StatsIsRunning;
+            StatsManager.SaveReport();
             if (!string.IsNullOrWhiteSpace(snapshot.UserStatisticsFilePath)
                 && File.Exists(snapshot.UserStatisticsFilePath))
                 UserStatisticsManager.ResumeSession(snapshot.UserStatisticsFilePath);

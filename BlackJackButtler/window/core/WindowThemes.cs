@@ -59,6 +59,12 @@ public partial class BlackJackButtlerWindow
             ImGui.PushStyleColor(ImGuiCol.TitleBgCollapsed, Vector4.Zero);
             _themeColorCount += 4;
         }
+        BJBGui.ThemeHighlightButton = theme.Colors.TryGetValue("HighlightButton", out var highlightButton) && ThemeDefinition.TryColor(highlightButton, out var hb) ? hb : null;
+        BJBGui.ThemeHighlightText = theme.Colors.TryGetValue("HighlightText", out var highlightText) && ThemeDefinition.TryColor(highlightText, out var ht) ? ht : null;
+        BJBOnOffSwitch.ThemeSelected = ThemeButtonColor("SwitchSelected", new Vector4(1f, .5f, 0f, 1f));
+        BJBOnOffSwitch.ThemeSelectedHovered = ThemeButtonColor("SwitchSelectedHovered", new Vector4(1f, .6f, .1f, 1f));
+        BJBOnOffSwitch.ThemeSelectedActive = ThemeButtonColor("SwitchSelectedActive", new Vector4(.9f, .4f, 0f, 1f));
+        BJBOnOffSwitch.ThemeSelectedText = ThemeButtonColor("SwitchSelectedText", Vector4.Zero);
         BJBGui.ThemeButtonCorners = theme.Corners.TryGetValue("button", out var buttonCorners) ? buttonCorners : null;
         BJBGui.ThemeButtonFont = theme.Fonts.TryGetValue("button", out var buttonFont) ? buttonFont : null;
         if (_themes.GetImage(theme) != null)
@@ -90,6 +96,8 @@ public partial class BlackJackButtlerWindow
     {
         _currentTheme = null;
         _themeWindowCorners = null;
+        BJBGui.ThemeHighlightButton = BJBGui.ThemeHighlightText = null;
+        BJBOnOffSwitch.ThemeSelected = BJBOnOffSwitch.ThemeSelectedHovered = BJBOnOffSwitch.ThemeSelectedActive = BJBOnOffSwitch.ThemeSelectedText = null;
         BJBGui.ThemeButtonCorners = null;
         BJBGui.ThemeButtonFont = null;
         if (_themeFontPushed) ImGui.PopFont();

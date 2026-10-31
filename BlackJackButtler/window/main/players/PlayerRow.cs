@@ -18,14 +18,14 @@ public partial class BlackJackButtlerWindow
     private void DrawPlayerRow(PlayerState p, bool isDealer)
     {
         uint bgColor;
-        if (!p.IsActivePlayer) bgColor = ImGui.GetColorU32(new Vector4(0, 0, 0, 1));
-        else if (p.IsCurrentTurn) bgColor = ImGui.GetColorU32(new Vector4(0.0f, 0.25f, 0.0f, 1f));
-        else if (p.IsOnHold) bgColor = ImGui.GetColorU32(new Vector4(0.15f, 0.15f, 0.15f, 1f));
-        else bgColor = ImGui.GetColorU32(new Vector4(0.0f, 0.0f, 0.2f, 1f));
+        if (!p.IsActivePlayer) bgColor = ImGui.GetColorU32(ThemeButtonColor("PlayerInactive", new Vector4(0, 0, 0, 1)));
+        else if (p.IsCurrentTurn) bgColor = ImGui.GetColorU32(ThemeButtonColor("PlayerCurrentTurn", new Vector4(0.0f, 0.25f, 0.0f, 1f)));
+        else if (p.IsOnHold) bgColor = ImGui.GetColorU32(ThemeButtonColor("PlayerOnHold", new Vector4(0.15f, 0.15f, 0.15f, 1f)));
+        else bgColor = ImGui.GetColorU32(ThemeButtonColor("PlayerNormal", new Vector4(0.0f, 0.0f, 0.2f, 1f)));
 
         if (p.IsImaginaryPlayer)
         {
-            bgColor = !p.IsActivePlayer ? ImGui.GetColorU32(new Vector4(0.08f, 0.08f, 0.08f, 1f)) : p.IsCurrentTurn ? ImGui.GetColorU32(new Vector4(0.16f, 0.30f, 0.16f, 1f)) : p.IsOnHold ? ImGui.GetColorU32(new Vector4(0.24f, 0.24f, 0.24f, 1f)) : ImGui.GetColorU32(new Vector4(0.14f, 0.14f, 0.26f, 1f));
+            bgColor = !p.IsActivePlayer ? ImGui.GetColorU32(ThemeButtonColor("PlayerImaginaryInactive", new Vector4(0.08f, 0.08f, 0.08f, 1f))) : p.IsCurrentTurn ? ImGui.GetColorU32(ThemeButtonColor("PlayerImaginaryCurrentTurn", new Vector4(0.16f, 0.30f, 0.16f, 1f))) : p.IsOnHold ? ImGui.GetColorU32(ThemeButtonColor("PlayerImaginaryOnHold", new Vector4(0.24f, 0.24f, 0.24f, 1f))) : ImGui.GetColorU32(ThemeButtonColor("PlayerImaginaryNormal", new Vector4(0.14f, 0.14f, 0.26f, 1f)));
         }
 
         ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, bgColor);

@@ -25,12 +25,18 @@ public partial class BlackJackButtlerWindow
     private bool _showNearbyIgnoreWindow;
     private bool _nearbyDistSliderEditMode;
     private bool _nearbyListVisible = true;
+    private bool _nearbyVisibilityInitialized;
     private string _nearbyIgnoreNameInput = string.Empty;
     private string _nearbyIgnoreWorldInput = string.Empty;
     private DateTime _nearbyWorldInputBlockedUntil = DateTime.MinValue;
 
     internal void DrawNearbyPlayersSection()
     {
+        if (!_nearbyVisibilityInitialized)
+        {
+            _nearbyListVisible = _config.NearbyInitialVisibility switch { 1 => false, 2 => _config.NearbyLastVisible, _ => true };
+            _nearbyVisibilityInitialized = true;
+        }
         if (!_config.ShowNearbyPlayers)
         {
             _showNearbySettingsWindow = false;
@@ -43,7 +49,11 @@ public partial class BlackJackButtlerWindow
 
         ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), "NEARBY PLAYERS");
         if (ImGui.IsItemHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
+        {
             _nearbyListVisible = !_nearbyListVisible;
+            _config.NearbyLastVisible = _nearbyListVisible;
+            _save();
+        }
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip(_nearbyListVisible ? "Click to hide nearby players" : "Click to show nearby players");
         DrawNearbySettingsWindow();

@@ -39,7 +39,7 @@ public partial class BlackJackButtlerWindow
         ImGui.EndDisabled();
         if (BJBGui.Button("OK##rotation_ok"))
         {
-            _config.InitialViewDirection = NormalizeRotationDegrees(_rotationEditDegrees) * (MathF.PI / 180f);
+            _config.InitialViewDirection = (_rotationEditDegrees % 360f) * (MathF.PI / 180f);
             _save();
             ImGui.CloseCurrentPopup();
         }

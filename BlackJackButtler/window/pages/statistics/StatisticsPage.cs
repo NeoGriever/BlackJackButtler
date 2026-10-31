@@ -13,6 +13,9 @@ namespace BlackJackButtler.Windows;
 public partial class BlackJackButtlerWindow
 {
     private int _clipHoursMode = -1;
+    private string? _selectedReportPath;
+    private bool _startTimeEdited;
+    private DateTime _lastReportWrite = DateTime.MinValue;
     private long _editStartBankValue;
     private bool _confirmEraseNormalStatsLog;
     private long _customTipValue = 100000;
@@ -20,6 +23,26 @@ public partial class BlackJackButtlerWindow
     private bool _editingTips;
     private bool _focusTipsInput;
     private string _tipsInput = string.Empty;
+    private PieAmountOption[] StatisticsRingOptions()
+    {
+        var configured = GetMoneyRingOptions();
+        return configured.Length > 0 ? configured : new[]
+        {
+            new PieAmountOption(1_000, "1k"), new PieAmountOption(5_000, "5k"),
+            new PieAmountOption(10_000, "10k"), new PieAmountOption(50_000, "50k"),
+            new PieAmountOption(100_000, "100k"), new PieAmountOption(250_000, "250k"),
+            new PieAmountOption(500_000, "500k"), new PieAmountOption(1_000_000, "1m"),
+        };
+    }
+    private bool DrawStatisticsRing(string id, ref long value)
+    {
+        ImGui.SameLine();
+        var selected = _moneyRing.Draw("stats_" + id, StatisticsRingOptions());
+        if (selected == null) return false;
+        value = Math.Max(0, selected.Value.ApplyTo(value));
+        return true;
+    }
+
 
     private void DrawStatsPage()
     {
@@ -56,10 +79,40 @@ public partial class BlackJackButtlerWindow
     {
         ImGui.Spacing();
 
-        ImGui.BeginDisabled(StatsManager.IsRunning);
+        var reports = StatsReportArchive.Files;
+        if (reports.Count > 0)
+        {
+            var preview = _selectedReportPath == null ? "Current statistics" : Path.GetFileName(_selectedReportPath);
+            ImGui.SetNextItemWidth(310f);
+            if (ImGui.BeginCombo("##statistics_reports", preview))
+            {
+                if (ImGui.Selectable("Current statistics", _selectedReportPath == null)) _selectedReportPath = null;
+                foreach (var path in reports)
+                    if (ImGui.Selectable(Path.GetFileName(path), path == _selectedReportPath)) _selectedReportPath = path;
+                ImGui.EndCombo();
+            }
+            if (_selectedReportPath != null && File.Exists(_selectedReportPath))
+            {
+                DrawStatisticsReportLines(File.ReadAllLines(_selectedReportPath)
+                    .Select(line => (text: line, color: (Vector4?)null)).ToArray());
+            }
+        }
+        var olderSelection = _selectedReportPath != null &&
+            !Path.GetFileName(_selectedReportPath).StartsWith(DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        if (!StatsManager.IsRunning && (StatsManager.StartTime != null || olderSelection) && BJBGui.Button("Clear Statistics"))
+        {
+            StatsManager.Clear();
+            _selectedReportPath = null;
+            _startTimeEdited = false;
+            SaveSessionFromUI();
+        }
+        if (olderSelection) ImGui.TextDisabled("Clear Statistics before starting a new session.");
+        ImGui.BeginDisabled(StatsManager.IsRunning || olderSelection);
         if (BJBGui.Button("Start Bank"))
         {
             StatsManager.StartSession();
+            _selectedReportPath = null;
+            _startTimeEdited = false;
             SaveSessionFromUI();
         }
         ImGui.EndDisabled();
@@ -92,6 +145,7 @@ public partial class BlackJackButtlerWindow
                 ImGui.TextUnformatted("Start Bank:");
                 ImGui.SetNextItemWidth(200f);
                 BJBGui.InputLongFormatted("##edit_start_bank_input", ref _editStartBankValue);
+                DrawStatisticsRing("start_bank", ref _editStartBankValue);
                 if (BJBGui.SmallButton("OK##edit_start_bank_ok") || ImGui.IsKeyPressed(ImGuiKey.Enter))
                 {
                     StatsManager.StartBank = _editStartBankValue;
@@ -104,7 +158,18 @@ public partial class BlackJackButtlerWindow
             ImGui.TextUnformatted($"Start Time:      {StatsManager.StartTime.Value.ToString("M/d/yyyy h:mmtt", CultureInfo.InvariantCulture).ToLower()}");
             ImGui.SameLine();
             ImGui.SetNextItemWidth(180f);
-            ImGui.InputText("##start_time_input", ref _startTimeInputBuffer, 32);
+            if (!_startTimeEdited)
+                _startTimeInputBuffer = DateTime.Now.ToString("M/d/yyyy h:mmtt", CultureInfo.InvariantCulture).ToLowerInvariant();
+            if (ImGui.InputText("##start_time_input", ref _startTimeInputBuffer, 32)) _startTimeEdited = true;
+            ImGui.SameLine();
+            if (BJBGui.SmallButton("X##reset_start_time")) _startTimeEdited = false;
+            ImGui.SameLine();
+            if (BJBGui.SmallButton("Last hour##last_hour"))
+            {
+                var now = DateTime.Now;
+                _startTimeInputBuffer = new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0).ToString("M/d/yyyy h:mmtt", CultureInfo.InvariantCulture).ToLowerInvariant();
+                _startTimeEdited = true;
+            }
             ImGui.SameLine();
             if (BJBGui.SmallButton("Set##start_time_set"))
             {
@@ -116,9 +181,11 @@ public partial class BlackJackButtlerWindow
                     out var parsed
                 ))
                 {
-                    StatsManager.StartTime = DateTime.SpecifyKind(parsed, DateTimeKind.Local);
+                    var newStart = DateTime.SpecifyKind(parsed, DateTimeKind.Local);
+                    if (StatsManager.StartTime is DateTime oldStart && oldStart != newStart) StatsReportArchive.MoveStart(oldStart, newStart);
+                    StatsManager.StartTime = newStart;
                     _startTimeInputError = null;
-                    _startTimeInputBuffer = "";
+                    _startTimeEdited = true;
                     SaveSessionFromUI();
                 }
                 else
@@ -143,6 +210,13 @@ public partial class BlackJackButtlerWindow
             }
             ImGui.SetNextItemWidth(180f);
             var submitted = ImGui.InputText("##tips_direct_input", ref _tipsInput, 32, ImGuiInputTextFlags.AutoSelectAll | ImGuiInputTextFlags.EnterReturnsTrue);
+            ImGui.SameLine();
+            var tipSelection = _moneyRing.Draw("stats_tips_direct", StatisticsRingOptions());
+            if (tipSelection.HasValue)
+            {
+                long.TryParse(_tipsInput.Replace(",", "", StringComparison.Ordinal), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var currentTip);
+                _tipsInput = Math.Max(0, tipSelection.Value.ApplyTo(currentTip)).ToString(CultureInfo.InvariantCulture);
+            }
             ImGui.SameLine();
             if (submitted || BJBGui.SmallButton("OK##tips_direct_ok"))
             {
@@ -190,6 +264,7 @@ public partial class BlackJackButtlerWindow
             ImGui.TextUnformatted("Tip amount:");
             ImGui.SetNextItemWidth(180f);
             BJBGui.InputLongFormatted("##custom_tip_value", ref _customTipValue);
+            DrawStatisticsRing("custom_tip", ref _customTipValue);
             if (_customTipValue < 0) _customTipValue = 0;
             if (BJBGui.SmallButton("Add##custom_tip_add") || ImGui.IsKeyPressed(ImGuiKey.Enter))
             {
@@ -223,7 +298,9 @@ public partial class BlackJackButtlerWindow
         if (_config.UseFixedWage)
         {
             var fixedWage = _config.FixedWage;
-            if (BJBGui.InputLongFormatted("##fixed_wage", ref fixedWage))
+            var changedfixed_wage = BJBGui.InputLongFormatted("##fixed_wage", ref fixedWage);
+            changedfixed_wage |= DrawStatisticsRing("fixed_wage", ref fixedWage);
+            if (changedfixed_wage)
             {
                 _config.FixedWage = Math.Max(0, fixedWage);
                 _save();
@@ -232,7 +309,9 @@ public partial class BlackJackButtlerWindow
         else
         {
             var gilPerInterval = _config.GilPerHour;
-            if (BJBGui.InputLongFormatted("##wage_rate", ref gilPerInterval))
+            var changedwage_rate = BJBGui.InputLongFormatted("##wage_rate", ref gilPerInterval);
+            changedwage_rate |= DrawStatisticsRing("wage_rate", ref gilPerInterval);
+            if (changedwage_rate)
             {
                 _config.GilPerHour = Math.Max(0, gilPerInterval);
                 _save();
@@ -289,7 +368,9 @@ public partial class BlackJackButtlerWindow
             ImGui.SameLine(200f);
             ImGui.SetNextItemWidth(200f);
             long houseVal = _config.StatsHouseBank;
-            if (BJBGui.InputLongFormatted("##house_bank", ref houseVal))
+            var changedhouse_bank = BJBGui.InputLongFormatted("##house_bank", ref houseVal);
+            changedhouse_bank |= DrawStatisticsRing("house_bank", ref houseVal);
+            if (changedhouse_bank)
             {
                 _config.StatsHouseBank = Math.Max(0, houseVal);
                 _save();
@@ -300,10 +381,13 @@ public partial class BlackJackButtlerWindow
 
         ImGui.Spacing();
 
-        if (StatsManager.StartTime != null)
+        if (StatsManager.IsRunning && (DateTime.Now - _lastReportWrite).TotalMinutes >= 1)
         {
-            DrawCalculation(timePassed);
+            StatsManager.SaveReport();
+            _lastReportWrite = DateTime.Now;
         }
+        if (StatsManager.StartTime != null && _selectedReportPath == null)
+            DrawCalculation(timePassed);
     }
 
     private void DrawUserStatisticsTab()
@@ -499,162 +583,115 @@ public partial class BlackJackButtlerWindow
         ImGui.EndChild();
     }
 
-    private void DrawCalculation(TimeSpan timePassed)
+    private List<(string text, Vector4? color)> BuildCalculationLines(TimeSpan timePassed)
     {
-        const int signCol = 16;
-
-        long nowBank = StatsManager.GetNowBank();
-        long startBank = StatsManager.StartBank;
-        long houseBank = _config.StatsHouseBank;
-        long bankSum = _config.StatsSubtractPlayerBanks ? _players.Sum(p => p.Bank) : 0;
-        long diff = nowBank - startBank - bankSum - houseBank;
-        long tips = StatsManager.Tips;
-        long profit = diff - tips;
-        float payoutPercent = _config.PayoutPercent;
-        double clippedWageUnits = StatsManager.GetClippedWageUnits(_clipHoursMode, _config.WageIntervalMode);
-
-        long hourlyDeduction;
-        if (_config.UseFixedWage)
-            hourlyDeduction = _config.FixedWage;
-        else
-            hourlyDeduction = (long)Math.Round(clippedWageUnits * _config.GilPerHour);
-
-        bool isLoss = profit < 0;
-        long payoutAmount = isLoss ? 0 : (long)Math.Round(profit * (payoutPercent / 100.0));
-        long totalOutcome = isLoss ? profit - hourlyDeduction : payoutAmount - hourlyDeduction;
-        long finalOutcome = totalOutcome + houseBank;
-
-        string fNow = nowBank.ToString("N0");
-        string fStart = startBank.ToString("N0");
-        string fBankSum = bankSum.ToString("N0");
-        string fHouse = houseBank.ToString("N0");
-        string fDiff = diff.ToString("N0");
-        string fAbsDiff = Math.Abs(diff).ToString("N0");
-        string fTips = tips.ToString("N0");
-        string fAbsProfit = Math.Abs(profit).ToString("N0");
-        string fPayout = payoutAmount.ToString("N0");
-        string fHourly = hourlyDeduction.ToString("N0");
-        string fAbsTotal = Math.Abs(totalOutcome).ToString("N0");
-        string fAbsFinal = Math.Abs(finalOutcome).ToString("N0");
-
-        int maxNumberWidth = new[] { fNow, fStart, fAbsDiff, fTips, fAbsProfit, fHourly, fAbsTotal, fAbsFinal }
-            .Concat(isLoss ? Array.Empty<string>() : new[] { fPayout })
-            .Concat(bankSum > 0 ? new[] { fBankSum } : Array.Empty<string>())
-            .Concat(houseBank > 0 ? new[] { fHouse } : Array.Empty<string>())
-            .Max(s => s.Length);
-
-        int numAreaWidth = Math.Max(maxNumberWidth + 1, 15);
-        int totalWidth = signCol + numAreaWidth;
-        string ruler = new string('=', totalWidth + 2);
-
-        string Unsigned(string label, string number) =>
-            label + number.PadLeft(totalWidth - label.Length);
-
-        string Signed(string label, string number) =>
-            label.PadRight(signCol - 1) + "-" + number.PadLeft(numAreaWidth);
-
-        string SignedPlus(string label, string number) =>
-            label.PadRight(signCol - 1) + "+" + number.PadLeft(numAreaWidth);
-
+        var now = StatsManager.GetNowBank();
+        var start = StatsManager.StartBank;
+        var bankSum = _config.StatsSubtractPlayerBanks ? _players.Sum(player => player.Bank) : 0;
+        var house = _config.StatsHouseBank;
+        var difference = now - start - bankSum - house;
+        var tips = StatsManager.Tips;
+        var profit = difference - tips;
+        var wageUnits = StatsManager.GetClippedWageUnits(_config.ClipHoursMode, _config.WageIntervalMode);
+        var wage = _config.UseFixedWage ? _config.FixedWage : (long)Math.Round(wageUnits * _config.GilPerHour);
+        var payout = profit < 0 ? 0 : (long)Math.Round(profit * _config.PayoutPercent / 100.0);
+        var result = (profit < 0 ? profit : payout) - wage;
+        const int width = 39;
+        string row(string label, string value) => "│ " + label + value.PadLeft(Math.Max(1, width - label.Length)) + " │";
+        string fixedAmount(long value)
+        {
+            var digits = Math.Abs(value).ToString(CultureInfo.InvariantCulture);
+            if (digits.Length > 9) return Math.Abs(value).ToString("N0", CultureInfo.InvariantCulture);
+            digits = digits.PadLeft(9, '-');
+            return $"{digits[..3]},{digits[3..6]},{digits[6..]}";
+        }
+        string signed(long value) => (value < 0 ? "- " : "") + fixedAmount(value);
+        string compactRate(long amount) => amount >= 1_000_000
+            ? (amount / 1_000_000d).ToString("0.#", CultureInfo.InvariantCulture) + "m"
+            : amount >= 1_000
+                ? (amount / 1_000d).ToString("0.#", CultureInfo.InvariantCulture) + "k"
+                : amount.ToString(CultureInfo.InvariantCulture);
+        const string top = "╭─────────────────────────────────────────╮";
+        const string middle = "├─────────────────────────────────────────┤";
+        const string bottom = "╰─────────────────────────────────────────╯";
         var green = new Vector4(0f, 1f, 0f, 1f);
         var red = new Vector4(1f, 0f, 0f, 1f);
-
-        var lines = new List<(string text, Vector4? color)>
+        var lines = new List<(string text, Vector4? color)>();
+        void add(string text, Vector4? color = null) => lines.Add((text, color));
+        void heading(string title) { add(top); add(row(title, "")); add(bottom); }
+        void section(string title, params (string label, string value, Vector4? color)[] rows)
         {
-            ("Calculation:", null),
-            (ruler, null),
-            (Unsigned("  Now:", fNow), null),
-            (Signed("  Before:", fStart), null),
-        };
-
-        if (_config.StatsSubtractPlayerBanks && bankSum > 0)
-            lines.Add((Signed("  Player banks:", fBankSum), null));
-
-        if (houseBank > 0)
-            lines.Add((Signed("  House bank:", fHouse), null));
-
-        lines.Add((ruler, null));
-        lines.Add((Unsigned("  Diff:", fDiff), diff >= 0 ? green : red));
-        lines.Add((Signed("  Tips:", fTips), null));
-        lines.Add((ruler, null));
-
-        if (isLoss)
-        {
-            lines.Add((Signed("  Loss:", fAbsProfit), red));
-            string tildes = new string('~', numAreaWidth + 1);
-            string payoutLabel = $"  {payoutPercent:0}%:";
-            lines.Add((Unsigned(payoutLabel, tildes), null));
+            add(top); add(row(title, "")); add(middle);
+            foreach (var (label, value, color) in rows) add(row(label, value), color);
+            add(bottom);
         }
-        else
-        {
-            lines.Add((Unsigned("  Profit:", fAbsProfit), green));
-            string payoutLabel = $"  {payoutPercent:0}%:";
-            lines.Add((Unsigned(payoutLabel, fPayout), null));
-        }
+        heading("Dealing Result");
+        add(top); add(row("Bank", "")); add(middle);
+        add(row("Start Bank:", signed(start)));
+        add(row("End Bank:", "- " + fixedAmount(now)));
+        if (_config.StatsSubtractPlayerBanks && bankSum > 0) add(row("Player banks:", "- " + fixedAmount(bankSum)));
+        if (house > 0) add(row("House bank:", "- " + fixedAmount(house)));
+        add(middle); add(row("Difference:", signed(difference)), difference >= 0 ? green : red); add(bottom);
+        section("Tips", ("", "- " + signed(tips), null));
+        section("Profit", ("", signed(profit), profit >= 0 ? green : red));
+        var rate = _config.UseFixedWage ? $"Fixed {compactRate(wage)}:" : $"{(int)timePassed.TotalHours:D2}:{timePassed.Minutes:D2} x {compactRate(_config.GilPerHour)}/{GetWageIntervalLabel(_config.WageIntervalMode)}";
+        section("Calculation", ($"{_config.PayoutPercent:0}%:", signed(payout), null), (rate, "- " + signed(wage), null));
+        section("Result", ("", signed(result), result >= 0 ? green : red));
+        if (house > 0) section("Return to mngr", ("", signed(result + house), result + house >= 0 ? green : red));
+        if (_config.HashedStats) add("Integrity:           " + StatsHashManager.C(lines.Select(line => line.text)));
+        return lines;
+    }
 
-        if (_config.UseFixedWage)
-        {
-            string wageLabel = hourlyDeduction >= 1000000 ? $"{hourlyDeduction / 1000000.0:0.#}m" : hourlyDeduction >= 1000 ? $"{hourlyDeduction / 1000}k" : hourlyDeduction.ToString("N0");
-            lines.Add((Signed($"  Fixed {wageLabel}:", fHourly), null));
-        }
-        else
-        {
-            long gilPerHour = _config.GilPerHour;
-            string gilLabel = gilPerHour >= 1000000 ? $"{gilPerHour / 1000000.0:0.#}m" : gilPerHour >= 1000 ? $"{gilPerHour / 1000}k" : gilPerHour.ToString("N0");
-            string intervalLabel = GetWageIntervalLabel(_config.WageIntervalMode);
-            string wageLabel = $"  {(int)timePassed.TotalHours:D2}:{timePassed.Minutes:D2} x {gilLabel}/{intervalLabel}";
-            lines.Add((Signed(wageLabel, fHourly), null));
-        }
+    private void DrawCalculation(TimeSpan timePassed)
+    {
+        var lines = BuildCalculationLines(timePassed);
+        DrawStatisticsReportLines(lines);
+        if (BJBGui.Button("Copy"))
+            ImGui.SetClipboardText("```\n" + string.Join("\n", lines.Select(line => line.text)) + "\n```");
+    }
 
-        lines.Add((ruler, null));
-
-        if (isLoss)
-        {
-            lines.Add((Signed("  Total loss", fAbsTotal), totalOutcome >= 0 ? green : red));
-        }
-        else
-        {
-            string totalStr = totalOutcome >= 0 ? fAbsTotal : $"-{fAbsTotal}";
-            lines.Add((Unsigned("  Total outcome", totalStr), totalOutcome >= 0 ? green : red));
-        }
-
-        if (houseBank > 0)
-        {
-            lines.Add((SignedPlus("  House bank:", fHouse), null));
-            lines.Add((ruler, null));
-            string finalStr = finalOutcome >= 0 ? fAbsFinal : $"-{fAbsFinal}";
-            lines.Add((Unsigned("  Return to mngr", finalStr), finalOutcome >= 0 ? green : red));
-        }
-
-        if (_config.HashedStats)
-        {
-            string hash = StatsHashManager.C(lines.Select(l => l.text));
-            lines.Add(("", null));
-            lines.Add(("", null));
-            lines.Add((Unsigned("  Integrity:", hash), null));
-        }
-
+    private static void DrawStatisticsReportLines(IReadOnlyList<(string text, Vector4? color)> lines)
+    {
         ImGui.PushFont(UiBuilder.MonoFont);
-        foreach (var (text, color) in lines)
+        var lineHeight = ImGui.GetTextLineHeightWithSpacing();
+        var contentWidth = lines.Where(line => line.text.StartsWith('│'))
+            .Select(line => ImGui.CalcTextSize(line.text[2..^2]).X).DefaultIfEmpty(0f).Max();
+        var width = Math.Max(320f, contentWidth + 24f);
+        var draw = ImGui.GetWindowDrawList();
+        var borderColor = ImGui.GetColorU32(ImGui.GetStyle().Colors[(int)ImGuiCol.Border]);
+        Vector2? boxStart = null;
+        foreach (var (line, color) in lines)
         {
-            if (color.HasValue)
-                ImGui.TextColored(color.Value, text);
-            else
-                ImGui.TextUnformatted(text);
+            if (line.StartsWith('╭') && boxStart == null)
+            {
+                ImGui.Dummy(new Vector2(1f, 5f));
+                boxStart = ImGui.GetCursorScreenPos();
+            }
+            var position = ImGui.GetCursorScreenPos();
+            ImGui.Dummy(new Vector2(width, lineHeight));
+            if (line.StartsWith('╰'))
+            {
+                if (boxStart.HasValue)
+                    draw.AddRect(boxStart.Value, position + new Vector2(width, lineHeight), borderColor, 5f);
+                boxStart = null;
+            }
+            else if (line.StartsWith('├'))
+            {
+                draw.AddLine(position + new Vector2(0f, lineHeight * .5f), position + new Vector2(width, lineHeight * .5f), borderColor);
+            }
+            else if (line.StartsWith('│'))
+            {
+                var content = line[2..^2];
+                var textColor = ImGui.GetColorU32(color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
+                draw.AddText(position + new Vector2(12f, 0f), textColor, content);
+            }
+            else if (!line.StartsWith('╭'))
+            {
+                var textColor = ImGui.GetColorU32(color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
+                draw.AddText(position, textColor, line);
+            }
         }
         ImGui.PopFont();
-
-        ImGui.Spacing();
-
-        if (BJBGui.Button("Copy"))
-        {
-            var sb = new StringBuilder();
-            sb.AppendLine("```");
-            foreach (var (text, _) in lines)
-                sb.AppendLine(text);
-            sb.AppendLine("```");
-            ImGui.SetClipboardText(sb.ToString());
-        }
     }
 
     private static string GetWageIntervalLabel(WageInterval interval) => interval switch

@@ -10,18 +10,83 @@ public partial class BlackJackButtlerWindow
 {
     private const string StandardMessagePresetName = "Standard Message Preset";
     private const string FastMessagePresetName = "Fast Message Preset";
+    private const string QuickPlayPresetName = "QuickPlay";
     private const int FastMessagePresetDefinitionVersion = 1;
 
     private bool HasPreset(string name) =>
         _config.Presets.Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
 
     private bool HasAllDefaultPresets() =>
-        HasPreset(StandardMessagePresetName) && HasPreset(FastMessagePresetName);
+        HasPreset(StandardMessagePresetName) && HasPreset(FastMessagePresetName) && HasPreset(QuickPlayPresetName);
 
     private void CreateMissingDefaultPresets()
     {
         CreateSetupPreset(StandardMessagePresetName, useOriginalDefaults: true);
         CreateSetupPreset(FastMessagePresetName, useOriginalDefaults: false);
+        EnsureQuickPlayPreset();
+    }
+
+    internal void EnsureQuickPlayPreset()
+    {
+        if (HasPreset(QuickPlayPresetName))
+            return;
+
+        try
+        {
+            using var stream = typeof(BlackJackButtlerWindow).Assembly
+                .GetManifestResourceStream("BlackJackButtler.QuickPlayPreset.json");
+            if (stream == null)
+            {
+                Plugin.Log.Warning("Could not find the integrated QuickPlay preset.");
+                return;
+            }
+
+            using var reader = new StreamReader(stream);
+            var entry = JArray.Parse(reader.ReadToEnd()).OfType<JObject>().FirstOrDefault(
+                preset => string.Equals(preset["Name"]?.Value<string>(), QuickPlayPresetName, StringComparison.OrdinalIgnoreCase));
+            if (entry?["Snapshot"] is not JObject snapshot)
+            {
+                Plugin.Log.Warning("The integrated QuickPlay preset has no valid snapshot.");
+                return;
+            }
+
+            var now = DateTime.UtcNow;
+            _config.Presets.Add(new PresetEntry
+            {
+                Name = QuickPlayPresetName,
+                PresetId = Guid.NewGuid().ToString("N"),
+                ApplyRegexes = entry["ApplyRegexes"]?.Value<bool>() ?? true,
+                ApplyMessagesDefault = entry["ApplyMessagesDefault"]?.Value<bool>() ?? true,
+                ApplyMessagesCustom = entry["ApplyMessagesCustom"]?.Value<bool>() ?? true,
+                ApplyStandardCommands = entry["ApplyStandardCommands"]?.Value<bool>() ?? true,
+                ApplyOwnButtons = entry["ApplyOwnButtons"]?.Value<bool>() ?? true,
+                ApplySettingsGeneral = entry["ApplySettingsGeneral"]?.Value<bool>() ?? false,
+                ApplySettingsAutomation = entry["ApplySettingsAutomation"]?.Value<bool>() ?? false,
+                ApplySettingsRules = entry["ApplySettingsRules"]?.Value<bool>() ?? false,
+                ApplySettingsBetting = entry["ApplySettingsBetting"]?.Value<bool>() ?? false,
+                ApplySettingsTimeDelay = entry["ApplySettingsTimeDelay"]?.Value<bool>() ?? false,
+                ApplySettingsMessageSettings = entry["ApplySettingsMessageSettings"]?.Value<bool>() ?? false,
+                ApplySettingsNearbyPlayers = entry["ApplySettingsNearbyPlayers"]?.Value<bool>() ?? false,
+                ApplySettingsVisual = entry["ApplySettingsVisual"]?.Value<bool>() ?? false,
+                ApplySettingsSystem = entry["ApplySettingsSystem"]?.Value<bool>() ?? false,
+                ApplyDrawLogic = entry["ApplyDrawLogic"]?.Value<bool>() ?? false,
+                CommandsCheckboxMigrated = true,
+                SettingsCategoryMigrated = true,
+                MessagesCategoryMigrated = true,
+                CreatedAt = now,
+                UpdatedAt = now,
+                SortOrder = _config.Presets.Count == 0 ? 0 : _config.Presets.Max(p => p.SortOrder) + 1,
+                SnapshotJson = snapshot.ToString(Formatting.None),
+            });
+
+            _config.PresetsMigrated = true;
+            PresetStorage.Save(_config.Presets);
+            _save();
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Warning(ex, "Could not load the integrated QuickPlay preset.");
+        }
     }
 
     private void CreateSetupPreset(string name, bool useOriginalDefaults)

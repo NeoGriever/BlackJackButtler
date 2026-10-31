@@ -33,7 +33,16 @@ public partial class BlackJackButtlerWindow
                 if ((old & 4) != 0) migrated |= ThemeArea.Regex | ThemeArea.Messages | ThemeArea.Commands | ThemeArea.Presets | ThemeArea.Stats | ThemeArea.DrawLogic;
                 layer.Areas = migrated;
             }
+            foreach (var layer in _config.ThemeLayers)
+                if (layer.Areas != ThemeArea.None) layer.Areas |= ThemeArea.Dialogs;
             _config.ThemeAreasMigrated = true;
+            changed = true;
+        }
+        if (!_config.ThemeDialogsMigrated)
+        {
+            foreach (var layer in _config.ThemeLayers)
+                if (layer.Areas != ThemeArea.None) layer.Areas |= ThemeArea.Dialogs;
+            _config.ThemeDialogsMigrated = true;
             changed = true;
         }
         if (_config.SelectedTheme != "Base")
@@ -176,6 +185,8 @@ public partial class BlackJackButtlerWindow
         DrawThemeAreaToggle(layer, ThemeArea.Stats, "Stats");
         ImGui.SameLine();
         DrawThemeAreaToggle(layer, ThemeArea.DrawLogic, "Draw Logic");
+        ImGui.SameLine();
+        DrawThemeAreaToggle(layer, ThemeArea.Dialogs, "Dialogs");
         if (!_themeRenameDrafts.TryGetValue(layer.Name, out var renameDraft)) renameDraft = layer.Name;
         ImGui.SetNextItemWidth(220f);
         ImGui.InputText("Name", ref renameDraft, 64);

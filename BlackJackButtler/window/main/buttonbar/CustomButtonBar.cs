@@ -8,7 +8,6 @@ public partial class BlackJackButtlerWindow
     {
         if (_config.CustomButtonEntries.Count == 0 && _config.CustomCommandGroups.Count == 0) return;
 
-        ImGui.TextDisabled("Custom Actions");
         ImGui.SameLine();
         DrawCustomButtonBar();
     }
