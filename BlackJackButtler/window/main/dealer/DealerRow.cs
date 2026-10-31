@@ -17,7 +17,7 @@ public partial class BlackJackButtlerWindow
 {
     private void DrawDealerRow()
     {
-        ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(new Vector4(0.05f, 0.05f, 0.05f, 1f)));
+        ImGui.TableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGui.GetColorU32(ThemeButtonColor("DealerRow", new Vector4(0.05f, 0.05f, 0.05f, 1f))));
 
         ImGui.PushID("dealer_row");
 

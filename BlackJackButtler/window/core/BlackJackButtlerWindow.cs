@@ -19,9 +19,10 @@ public partial class BlackJackButtlerWindow : Window, IDisposable
         _themes = new Themes.ThemeManager(Plugin.PluginInterface.GetPluginConfigDirectory());
         EnsureThemeLayers();
         var origSave = save;
-        _save = () => { _presetDirty = true; origSave(); };
+        _save = () => { _presetDirty = true; origSave(); StatsManager.SaveReport(); };
         _chatLog = chatLog;
         _notepadWindow = notepadWindow;
+        StatsManager.ReportLines = () => BuildCalculationLines(StatsManager.GetTimePassed()).Select(line => line.text).ToArray();
 
         Size = new Vector2(1280, 580);
         SizeCondition = ImGuiCond.FirstUseEver;

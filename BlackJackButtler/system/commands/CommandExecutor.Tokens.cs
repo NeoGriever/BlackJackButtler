@@ -34,6 +34,11 @@ public static partial class CommandExecutor
     {
         if (string.IsNullOrEmpty(text)) return text;
 
+        var activePlayerCount = Plugin.Instance.GetMainWindow().GetPlayers()
+            .Count(player => player.IsActivePlayer && !player.IsOnHold);
+        VariableManager.SetVariable("isSinglePlayer", activePlayerCount == 1 ? "1" : "0");
+        VariableManager.SetVariable("runUnlessSinglePlayer", activePlayerCount == 1 ? "" : "1");
+
         string[] resVars = { "winners", "pushed", "loosers", "busted", "results" };
         var variableSnapshot = VariableManager.SnapshotForUi();
         foreach (var varName in resVars)

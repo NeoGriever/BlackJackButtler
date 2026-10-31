@@ -14,7 +14,9 @@ public partial class BlackJackButtlerWindow
         DrawThemeFontGroup(name, theme, "Settings", "settings", readOnly);
         DrawThemeFontGroup(name, theme, "Buttons", "button", readOnly);
         DrawThemeColorGroup(name, theme, "General colors", readOnly, "WindowBg", "ChildBg", "PopupBg", "Text", "TextDisabled", "Border");
-        DrawThemeColorGroup(name, theme, "Buttons", readOnly, "Button", "ButtonHovered", "ButtonActive");
+        DrawThemeColorGroup(name, theme, "Buttons", readOnly, "Button", "ButtonHovered", "ButtonActive", "HighlightButton", "HighlightText");
+        DrawThemeColorGroup(name, theme, "Switches", readOnly, "SwitchSelected", "SwitchSelectedHovered", "SwitchSelectedActive", "SwitchSelectedText");
+        DrawThemeColorGroup(name, theme, "Player table", readOnly, "DealerRow", "PlayerInactive", "PlayerCurrentTurn", "PlayerOnHold", "PlayerNormal", "PlayerImaginaryInactive", "PlayerImaginaryCurrentTurn", "PlayerImaginaryOnHold", "PlayerImaginaryNormal");
         DrawThemeColorGroup(name, theme, "Fields", readOnly, "FrameBg", "FrameBgHovered", "FrameBgActive", "CheckMark", "SliderGrab", "SliderGrabActive");
         DrawThemeColorGroup(name, theme, "Tabs and lists", readOnly, "Header", "HeaderHovered", "HeaderActive", "Tab", "TabHovered", "TabActive");
         DrawThemeCornersGroup(name, theme, "Window", "window", true, readOnly);

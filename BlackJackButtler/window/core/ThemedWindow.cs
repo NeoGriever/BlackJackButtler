@@ -13,7 +13,7 @@ public abstract class ThemedWindow : Window
     private int varCount;
     private bool fontPushed;
     private ThemeDefinition? activeTheme;
-    protected virtual ThemeArea ThemeScope => ThemeArea.None;
+    protected virtual ThemeArea ThemeScope => ThemeArea.Dialogs;
 
     protected ThemedWindow(string name, ImGuiWindowFlags flags = ImGuiWindowFlags.None) : base(name, flags) { }
 
@@ -40,6 +40,12 @@ public abstract class ThemedWindow : Window
         PushRounding(theme, "child", ImGuiStyleVar.ChildRounding);
         PushRounding(theme, "frame", ImGuiStyleVar.FrameRounding);
         PushRounding(theme, "button", ImGuiStyleVar.FrameRounding);
+        BJBGui.ThemeHighlightButton = theme.Colors.TryGetValue("HighlightButton", out var highlightButton) && ThemeDefinition.TryColor(highlightButton, out var hb) ? hb : null;
+        BJBGui.ThemeHighlightText = theme.Colors.TryGetValue("HighlightText", out var highlightText) && ThemeDefinition.TryColor(highlightText, out var ht) ? ht : null;
+        BJBOnOffSwitch.ThemeSelected = ThemeColor(theme, "SwitchSelected", new Vector4(1f, .5f, 0f, 1f));
+        BJBOnOffSwitch.ThemeSelectedHovered = ThemeColor(theme, "SwitchSelectedHovered", new Vector4(1f, .6f, .1f, 1f));
+        BJBOnOffSwitch.ThemeSelectedActive = ThemeColor(theme, "SwitchSelectedActive", new Vector4(.9f, .4f, 0f, 1f));
+        BJBOnOffSwitch.ThemeSelectedText = ThemeColor(theme, "SwitchSelectedText", Vector4.Zero);
         BJBGui.ThemeButtonCorners = theme.Corners.TryGetValue("button", out var corners) ? corners : null;
         BJBGui.ThemeButtonFont = theme.Fonts.TryGetValue("button", out var buttonFont) ? buttonFont : null;
         BJBGui.ButtonTextColor = buttonFont != null && ThemeDefinition.TryColor(buttonFont.Color, out var buttonColor) ? buttonColor : Plugin.Instance.Configuration.ButtonTextColor;
@@ -54,6 +60,9 @@ public abstract class ThemedWindow : Window
             colorCount++;
         }
     }
+
+    private static Vector4 ThemeColor(ThemeDefinition theme, string key, Vector4 fallback) =>
+        theme.Colors.TryGetValue(key, out var value) && ThemeDefinition.TryColor(value, out var color) ? color : fallback;
 
     private void PushRounding(ThemeDefinition theme, string key, ImGuiStyleVar slot)
     {
@@ -71,6 +80,8 @@ public abstract class ThemedWindow : Window
         ImGui.PopStyleColor(colorCount);
         varCount = 0;
         colorCount = 0;
+        BJBGui.ThemeHighlightButton = BJBGui.ThemeHighlightText = null;
+        BJBOnOffSwitch.ThemeSelected = BJBOnOffSwitch.ThemeSelectedHovered = BJBOnOffSwitch.ThemeSelectedActive = BJBOnOffSwitch.ThemeSelectedText = null;
         BJBGui.ThemeButtonCorners = null;
         BJBGui.ThemeButtonFont = null;
         BJBGui.ThemeWindowFontScale = 1f;

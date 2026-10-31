@@ -115,6 +115,8 @@ public partial class BlackJackButtlerWindow
         if (_presetMigrationPending)
             ImGui.OpenPopup("preset_migration");
         DrawPresetMigrationPopup();
+        if (_config.PresetsMigrated || _config.Presets.Count == 0)
+            EnsureQuickPlayPreset();
 
         if (_openPresetImportConfirm)
         {

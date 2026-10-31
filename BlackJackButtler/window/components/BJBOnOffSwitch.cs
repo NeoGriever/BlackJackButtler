@@ -10,6 +10,11 @@ internal static class BJBOnOffSwitch
     private static readonly Vector4 SelectedHovered = new(1f, 0.6f, 0.1f, 1f);
     private static readonly Vector4 SelectedActive = new(0.9f, 0.4f, 0f, 1f);
 
+    public static Vector4? ThemeSelected;
+    public static Vector4? ThemeSelectedHovered;
+    public static Vector4? ThemeSelectedActive;
+    public static Vector4? ThemeSelectedText;
+
     public static bool Draw(string id, ref bool value, float halfWidth = 54f)
         => Draw(id, ref value, "On", "Off", halfWidth);
 
@@ -46,7 +51,7 @@ internal static class BJBOnOffSwitch
     private static Vector4 GetColor(bool isSelected, bool hovered, bool active, ImGuiStylePtr style)
     {
         if (isSelected)
-            return active ? SelectedActive : hovered ? SelectedHovered : Selected;
+            return active ? ThemeSelectedActive ?? SelectedActive : hovered ? ThemeSelectedHovered ?? SelectedHovered : ThemeSelected ?? Selected;
 
         return style.Colors[(int)(active ? ImGuiCol.ButtonActive : hovered ? ImGuiCol.ButtonHovered : ImGuiCol.Button)];
     }
@@ -67,7 +72,7 @@ internal static class BJBOnOffSwitch
     {
         var textSize = ImGui.CalcTextSize(label);
         var textPosition = position + (size - textSize) * 0.5f;
-        var textColor = isSelected ? new Vector4(0f, 0f, 0f, 1f) : BJBGui.ButtonTextColor;
+        var textColor = isSelected ? ThemeSelectedText ?? new Vector4(0f, 0f, 0f, 1f) : BJBGui.ButtonTextColor;
         drawList.AddText(textPosition, ImGui.GetColorU32(textColor), label);
     }
 }

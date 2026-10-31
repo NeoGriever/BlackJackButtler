@@ -7,6 +7,8 @@ using System.Reflection;
 using System.Threading.Tasks;
 using Dalamud.Interface.Textures.TextureWraps;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using Newtonsoft.Json.Serialization;
 using Dalamud.Bindings.ImGui;
 
 namespace BlackJackButtler.Themes;
@@ -86,12 +88,17 @@ public sealed class ThemeManager : IDisposable
         theme.Colors ??= new(StringComparer.OrdinalIgnoreCase);
         theme.Corners ??= new(StringComparer.OrdinalIgnoreCase);
         if (theme.Fonts.Values.Any(value => value == null || !float.IsFinite(value.Size) || value.Size <= 0 || (value.Family != "Default" && value.Family != "Mono") || (!string.IsNullOrEmpty(value.Color) && !ThemeDefinition.TryColor(value.Color, out _)))) throw new InvalidDataException("Invalid font settings");
-        if (theme.Colors.Any(pair => !Enum.TryParse<ImGuiCol>(pair.Key, true, out _) || !ThemeDefinition.TryColor(pair.Value, out _))) throw new InvalidDataException("Invalid color");
+        if (theme.Colors.Any(pair => !IsThemeColorKey(pair.Key) || !ThemeDefinition.TryColor(pair.Value, out _))) throw new InvalidDataException("Invalid color");
         if (theme.Corners.Values.Any(value => value == null || value.Rounding is float rounding && (!float.IsFinite(rounding) || rounding < 0))) throw new InvalidDataException("Invalid corner settings");
         if (!string.IsNullOrEmpty(theme.HeaderColor) && !ThemeDefinition.TryColor(theme.HeaderColor, out _)) throw new InvalidDataException("Invalid header color");
         theme.BackgroundImage ??= "";
         return theme;
     }
+
+    public static bool IsThemeColorKey(string key) => Enum.TryParse<ImGuiCol>(key, true, out _)
+        || key is "SwitchSelected" or "SwitchSelectedHovered" or "SwitchSelectedActive" or "SwitchSelectedText"
+        or "DealerRow" or "PlayerInactive" or "PlayerCurrentTurn" or "PlayerOnHold" or "PlayerNormal"
+        or "HighlightButton" or "HighlightText" or "PlayerImaginaryInactive" or "PlayerImaginaryCurrentTurn" or "PlayerImaginaryOnHold" or "PlayerImaginaryNormal";
 
     private static ThemeDefinition Clone(ThemeDefinition theme) => JsonConvert.DeserializeObject<ThemeDefinition>(JsonConvert.SerializeObject(theme))!;
 
@@ -108,7 +115,7 @@ public sealed class ThemeManager : IDisposable
         theme.Name = name;
         Parse(JsonConvert.SerializeObject(theme));
         var path = Path.Combine(directory, name + ".json");
-        File.WriteAllText(path, JsonConvert.SerializeObject(theme, Formatting.Indented));
+        File.WriteAllText(path, SerializeTheme(theme));
         themes[name] = theme;
     }
 
@@ -118,7 +125,36 @@ public sealed class ThemeManager : IDisposable
         Save(name, theme);
     }
 
-    public string Export(string name) => JsonConvert.SerializeObject(Get(name), Formatting.Indented);
+    public string Export(string name) => SerializeTheme(Get(name));
+
+    private static string SerializeTheme(ThemeDefinition theme)
+    {
+        var root = JObject.FromObject(theme, JsonSerializer.Create(new JsonSerializerSettings
+        { ContractResolver = new CamelCasePropertyNamesContractResolver() }));
+        if (root["fonts"] is JObject fonts)
+            foreach (var font in fonts.Properties().ToArray())
+                if (font.Value is JObject data)
+                {
+                    if ((string?)data["family"] == "Default") data.Remove("family");
+                    if ((float?)data["size"] == 1f) data.Remove("size");
+                    if ((string?)data["color"] == "") data.Remove("color");
+                    if (!data.Properties().Any()) font.Remove();
+                }
+        if (root["corners"] is JObject corners)
+            foreach (var corner in corners.Properties().ToArray())
+                if (corner.Value is JObject data)
+                {
+                    foreach (var key in new[] { "topLeft", "topRight", "bottomLeft", "bottomRight" })
+                        if ((bool?)data[key] == true) data.Remove(key);
+                    if (data["rounding"]?.Type == JTokenType.Null) data.Remove("rounding");
+                    if (!data.Properties().Any()) corner.Remove();
+                }
+        foreach (var key in new[] { "backgroundImage", "headerColor" })
+            if ((string?)root[key] == "") root.Remove(key);
+        foreach (var key in new[] { "fonts", "colors", "corners" })
+            if (root[key] is JObject obj && !obj.Properties().Any()) root.Remove(key);
+        return root.ToString(Formatting.Indented);
+    }
 
     public string Import(string json, string fallbackName)
     {

@@ -179,9 +179,9 @@ public partial class BlackJackButtlerWindow
         var wasActive = value;
         if (wasActive)
         {
-            ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(1f, 0.5f, 0f, 1f));
-            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(1f, 0.6f, 0.1f, 1f));
-            ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0f, 0f, 0f, 1f));
+            ImGui.PushStyleColor(ImGuiCol.Button, ThemeButtonColor("SwitchSelected", new Vector4(1f, .5f, 0f, 1f)));
+            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, ThemeButtonColor("SwitchSelectedHovered", new Vector4(1f, .6f, .1f, 1f)));
+            ImGui.PushStyleColor(ImGuiCol.Text, ThemeButtonColor("SwitchSelectedText", Vector4.Zero));
         }
         var clicked = wasActive ? ImGui.Button($"{label}##v3_rule_{id}") : BJBGui.Button($"{label}##v3_rule_{id}");
         if (wasActive) ImGui.PopStyleColor(3);

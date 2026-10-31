@@ -38,7 +38,7 @@ public partial class BlackJackButtlerWindow
             }
             GameLog.SetIndex(historyIndex);
 
-            IsRecognitionActive = true;
+            IsRecognitionActive = SessionManager.LoadSession()?.IsRecognitionActive == true;
             Plugin.Instance.UpdateEventHooks();
 
             _showRestoreSessionButton = false;

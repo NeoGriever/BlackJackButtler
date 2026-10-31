@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace BlackJackButtler;
 
@@ -16,6 +17,7 @@ public static class StatsManager
     public static void Init(Configuration config)
     {
         _config = config;
+        StatsReportArchive.Init(Plugin.PluginInterface.GetPluginConfigDirectory());
     }
 
     public static void StartSession()
@@ -26,6 +28,7 @@ public static class StatsManager
         EndTime = null;
         Tips = 0;
         IsRunning = true;
+        SaveReport();
     }
 
     public static void StopSession()
@@ -33,7 +36,23 @@ public static class StatsManager
         EndBank = GetCurrentGil();
         EndTime = DateTime.Now;
         IsRunning = false;
+        SaveReport();
     }
+
+    public static Func<IReadOnlyList<string>>? ReportLines;
+
+    public static void SaveReport()
+    {
+        if (StartTime is DateTime start && ReportLines != null)
+            StatsReportArchive.Write(start, EndTime, ReportLines());
+    }
+
+    public static void Clear()
+    {
+        StartBank = 0; EndBank = null; StartTime = null; EndTime = null; Tips = 0; IsRunning = false;
+    }
+
+    public static void CloseArchivedReport(DateTime start, DateTime end) => StatsReportArchive.Close(start, end);
 
     public static unsafe long GetCurrentGil()
     {
@@ -51,6 +70,7 @@ public static class StatsManager
     {
         Tips += amount;
         if (Tips < 0) Tips = 0;
+        SaveReport();
     }
 
     public static TimeSpan GetTimePassed()

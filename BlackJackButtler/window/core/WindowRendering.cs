@@ -56,7 +56,7 @@ public partial class BlackJackButtlerWindow
                 if (ImGui.Button("Yes##dismiss_yes"))
                 {
                     _showRestoreSessionButton = false;
-                    SessionManager.ClearSession();
+                    SessionManager.DismissSession();
                     ImGui.CloseCurrentPopup();
                 }
                 ImGui.SameLine();
