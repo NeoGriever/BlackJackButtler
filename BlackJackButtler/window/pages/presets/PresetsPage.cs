@@ -20,7 +20,7 @@ public partial class BlackJackButtlerWindow
     private static readonly string[] SettingsAutomationFields = {
         "EnableAutomation", "ShowAutoDealerDrawButton", "ShowAutoPlayerHandButton",
         "ShowAutoContinueButton", "ShowAutoRunButton",
-        "AutoInitialDeal", "AutoDealerDraw", "AutoRun", "AutoActivateTradingPlayers", "AutoContinue", "AutoContinueDelay", "AutoContinueMinimumPlayers",
+        "AutoInitialDeal", "AutoDealerDraw", "AutoRun", "StopReadyDetectionAtPartyChange", "AutoActivateTradingPlayers", "AutoContinue", "AutoContinueDelay", "AutoContinueMinimumPlayers",
         "EnablePlayerSoundEffects", "AllowedPlayerSoundEffects",
     };
     private static readonly string[] SettingsRulesFields = {
@@ -1212,6 +1212,7 @@ public partial class BlackJackButtlerWindow
             _config.AutoInitialDeal              = snap.AutoInitialDeal;
             _config.AutoDealerDraw               = snap.AutoDealerDraw;
             _config.AutoRun                      = snap.AutoRun;
+            _config.StopReadyDetectionAtPartyChange = snap.StopReadyDetectionAtPartyChange;
             _config.AutoActivateTradingPlayers   = snap.AutoActivateTradingPlayers;
             _config.AutoContinue                 = snap.AutoContinue;
             _config.AutoContinueDelay            = snap.AutoContinueDelay;

@@ -33,6 +33,14 @@ public partial class BlackJackButtlerWindow
         );
 
         DrawAutomationToggle(
+            "Stop ready detection at party change",
+            ref _config.StopReadyDetectionAtPartyChange,
+            "stop_ready_at_party_change",
+            _ => { }
+        );
+        ImGui.TextDisabled("A party or alliance size change requires a manual round start before ready votes can start a round again.");
+
+        DrawAutomationToggle(
             "Dealer Draw",
             ref _config.AutoDealerDraw,
             "dealer_draw",

@@ -161,6 +161,7 @@ public sealed class Configuration : IPluginConfiguration
     public bool AutoInitialDeal = false;
     public bool AutoDealerDraw = false;
     public bool AutoRun = false;
+    public bool StopReadyDetectionAtPartyChange = false;
     public bool AutoActivateTradingPlayers = true;
     public bool EnableAutomation = true;
     public bool ShowAutoDealerDrawButton = true;

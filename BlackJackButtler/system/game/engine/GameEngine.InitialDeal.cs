@@ -81,6 +81,7 @@ public static partial class GameEngine
 
         Interlocked.Exchange(ref _payoutGuard, 0);
         CurrentPhase = GamePhase.InitialDeal;
+        Regex.RegexEngine.ClearReadyStartBlock();
         ViewDirectionManager.ApplyViewDirection(cfg);
 
         TargetPlayer(dealer);
