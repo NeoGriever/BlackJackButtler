@@ -1,4 +1,4 @@
-`v2.0.0.5`
+`v2.0.0.6`
 
 # BlackJack Buttler
 
