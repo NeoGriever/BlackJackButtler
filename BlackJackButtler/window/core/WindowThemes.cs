@@ -64,7 +64,7 @@ public partial class BlackJackButtlerWindow
         BJBOnOffSwitch.ThemeSelected = ThemeButtonColor("SwitchSelected", new Vector4(1f, .5f, 0f, 1f));
         BJBOnOffSwitch.ThemeSelectedHovered = ThemeButtonColor("SwitchSelectedHovered", new Vector4(1f, .6f, .1f, 1f));
         BJBOnOffSwitch.ThemeSelectedActive = ThemeButtonColor("SwitchSelectedActive", new Vector4(.9f, .4f, 0f, 1f));
-        BJBOnOffSwitch.ThemeSelectedText = ThemeButtonColor("SwitchSelectedText", Vector4.Zero);
+        BJBOnOffSwitch.ThemeSelectedText = ThemeButtonColor("SwitchSelectedText", new Vector4(0f, 0f, 0f, 1f));
         BJBGui.ThemeButtonCorners = theme.Corners.TryGetValue("button", out var buttonCorners) ? buttonCorners : null;
         BJBGui.ThemeButtonFont = theme.Fonts.TryGetValue("button", out var buttonFont) ? buttonFont : null;
         if (_themes.GetImage(theme) != null)
