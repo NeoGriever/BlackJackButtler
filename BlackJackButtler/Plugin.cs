@@ -587,6 +587,11 @@ public sealed class Plugin : IDalamudPlugin
         {
             if (GameEngine.CanAcceptInterRoundDetectors())
             {
+                if (RegexEngine.IsReadyStartBlocked(Configuration))
+                {
+                    _autoContinueWaiting = false;
+                    return;
+                }
                 if (!_autoContinueWaiting)
                 {
                     _lastChatActivity = DateTime.Now;
@@ -613,6 +618,7 @@ public sealed class Plugin : IDalamudPlugin
                         "AutoContinue",
                         () => GameEngine.StartInitialDeal(players, Configuration),
                         () => Configuration.AutoContinue
+                              && !RegexEngine.IsReadyStartBlocked(Configuration)
                               && GameEngine.CanAcceptInterRoundDetectors()
                               && mainWindow.GetPlayers().Count(p => p.IsActivePlayer && !p.IsOnHold)
                                   >= Configuration.AutoContinueMinimumPlayers,

@@ -11,7 +11,7 @@
       "Chat"
     ],
     "AssemblyVersion": "1.9.1.2",
-    "TestingAssemblyVersion": "2.0.0.4",
+    "TestingAssemblyVersion": "2.0.0.5",
     "RepoUrl": "https://github.com/NeoGriever/BlackJackButtler",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
@@ -19,11 +19,11 @@
     "IsHide": "False",
     "IsTestingExclusive": false,
     "DownloadCount": 10,
-    "LastUpdate": 1793485332,
+    "LastUpdate": 1793649203,
     "IconUrl": "https://raw.githubusercontent.com/NeoGriever/BlackJackButtler/main/plugins/BlackJackButtler/icon.png",
     "DownloadLinkInstall": "https://github.com/NeoGriever/BlackJackButtler/raw/main/plugins/BlackJackButtler/latest.zip",
     "DownloadLinkUpdate": "https://github.com/NeoGriever/BlackJackButtler/raw/main/plugins/BlackJackButtler/latest.zip",
     "DownloadLinkTesting": "https://github.com/NeoGriever/BlackJackButtler/raw/main/plugins/BlackJackButtler/testing/latest.zip",
-    "TestingChangelog": "Version 2.0.0.4\n\n- Feature: /if can use ${isSinglePlayer} and ${runUnlessSinglePlayer} to handle single-player rounds.\n- Preset: QuickPlay is added when missing."
+    "TestingChangelog": "Version 2.0.0.5\n\n- Feature: Option to automatically disable ready-detection at party/alliance change. After manual start, ready-detection will continue like normal."
   }
 ]

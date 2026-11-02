@@ -58,6 +58,7 @@ public partial class BlackJackButtlerWindow
         TryApply<bool>  (j, "AutoInitialDeal",                        v => _config.AutoInitialDeal = v);
         TryApply<bool>  (j, "AutoDealerDraw",                         v => _config.AutoDealerDraw = v);
         TryApply<bool>  (j, "AutoRun",                                v => _config.AutoRun = v);
+        TryApply<bool>  (j, "StopReadyDetectionAtPartyChange",        v => _config.StopReadyDetectionAtPartyChange = v);
         TryApply<bool>  (j, "AutoActivateTradingPlayers",             v => _config.AutoActivateTradingPlayers = v);
         TryApply<bool>  (j, "EnableAutomation",                       v => _config.EnableAutomation = v);
         TryApply<bool>  (j, "ShowAutoDealerDrawButton",               v => _config.ShowAutoDealerDrawButton = v);

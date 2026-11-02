@@ -70,6 +70,16 @@ public partial class BlackJackButtlerWindow
             JoinQueueManager.Clear();
         _lastAllianceMode = allianceMode;
         var members = GroupContextManager.GetCurrentMembers(_config);
+        var memberCount = members.Count;
+        if (_readyGroupMemberCount.HasValue && _readyGroupMemberCount.Value != memberCount
+            && IsRecognitionActive && _config.EnableAutomation && _config.AutoRun
+            && _config.StopReadyDetectionAtPartyChange)
+        {
+            RegexEngine.BlockReadyStartForPartyChange();
+            SetHighlightNewRound();
+            AddDebugLog($"[ReadyStart] Group size changed from {_readyGroupMemberCount.Value} to {memberCount}; manual round start required.");
+        }
+        _readyGroupMemberCount = memberCount;
         var localName = Plugin.PlayerState.CharacterName ?? Plugin.ObjectTable.LocalPlayer?.Name.TextValue ?? string.Empty;
         var localWorldId = Plugin.PlayerState.HomeWorld.RowId;
         var localContentId = Plugin.PlayerState.ContentId;
@@ -219,6 +229,7 @@ public partial class BlackJackButtlerWindow
         IsRecognitionActive = active;
         if (active)
         {
+            _readyGroupMemberCount = null;
             StatsLogManager.OnGroupDetectorStarted();
             SyncParty();
             ViewDirectionManager.CaptureCurrentRotation(_config);

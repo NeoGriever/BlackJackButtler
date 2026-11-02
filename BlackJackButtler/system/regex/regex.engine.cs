@@ -10,6 +10,7 @@ namespace BlackJackButtler.Regex;
 public static class RegexEngine
 {
     private static readonly HashSet<string> _nextRoundVotes = new(StringComparer.OrdinalIgnoreCase);
+    private static bool _readyStartBlockedByPartyChange;
     private static readonly Dictionary<(string pattern, bool caseSensitive), RRX.Regex> _regexCache = new();
 
     private const char IconLetterStart = '\uE071';
@@ -21,8 +22,20 @@ public static class RegexEngine
 
     public static bool HasPlayerVoted(string name) => _nextRoundVotes.Contains(name);
 
+    public static bool IsReadyStartBlocked(Configuration cfg)
+        => cfg.StopReadyDetectionAtPartyChange && _readyStartBlockedByPartyChange;
+
+    public static void BlockReadyStartForPartyChange()
+    {
+        _readyStartBlockedByPartyChange = true;
+        _nextRoundVotes.Clear();
+    }
+
+    public static void ClearReadyStartBlock() => _readyStartBlockedByPartyChange = false;
+
     public static void CheckAutoReadyStart(List<PlayerState> players, Configuration cfg)
     {
+        if (IsReadyStartBlocked(cfg)) return;
         if (!GameEngine.CanAcceptInterRoundDetectors()) return;
 
         var activePlayers = players.Where(pl => pl.IsActivePlayer && !pl.IsOnHold).ToList();
@@ -44,7 +57,7 @@ public static class RegexEngine
             Plugin.Instance.RunAutoAction(
                 "ReadyStart",
                 () => GameEngine.StartInitialDeal(players, cfg),
-                () => cfg.EnableAutomation && cfg.AutoRun
+                () => cfg.EnableAutomation && cfg.AutoRun && !IsReadyStartBlocked(cfg)
                     && GameEngine.CanAcceptInterRoundDetectors(),
                 "RoundStart"
             );
@@ -456,6 +469,7 @@ public static class RegexEngine
 
             case RegexAction.NextRound:
             {
+                if (IsReadyStartBlocked(cfg)) break;
                 if (!GameEngine.CanAcceptInterRoundDetectors())
                 {
                     if (GameEngine.CurrentPhase == GamePhase.Payout)
@@ -487,7 +501,7 @@ public static class RegexEngine
                         Plugin.Instance.RunAutoAction(
                             "RegexNextRound",
                             () => GameEngine.StartInitialDeal(players, cfg),
-                            () => cfg.EnableAutomation && cfg.AutoRun
+                            () => cfg.EnableAutomation && cfg.AutoRun && !IsReadyStartBlocked(cfg)
                                 && GameEngine.CanAcceptInterRoundDetectors(),
                             "RoundStart"
                         );

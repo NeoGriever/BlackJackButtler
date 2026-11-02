@@ -1,4 +1,4 @@
-`v2.0.0.4`
+`v2.0.0.5`
 
 # BlackJack Buttler
 
@@ -174,6 +174,7 @@ Automation buttons appear at the top of the main page. Their visibility can be c
 
 | Toggle | Effect |
 |---|---|
+| **Stop ready detection at party change** | Disables ready-detection at party change for the next round. Manual start makes the new party/alliance state as state again and ready-detection works like normal further then. |
 | **Auto Player Hand** | Automatically deals the initial hand to each player during the InitialDeal phase. |
 | **Auto Dealer Draw** | Automatically draws cards for the dealer until the configured stand rule is reached. Default: soft 17. |
 | **Auto Continue** | Starts the next round automatically after the configured delay once the table is ready. Main View V2 shows a progress bar and can show remaining seconds. |

@@ -31,6 +31,7 @@ public partial class BlackJackButtlerWindow
     private readonly HashSet<string> _knownGroupMemberKeys = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _newTradingPlayerKeys = new(StringComparer.OrdinalIgnoreCase);
     private bool _hasGroupMembershipBaseline;
+    private int? _readyGroupMemberCount;
 
     private bool _showRegexWarningPopup;
     private bool _openRegexResetPopup = false;
