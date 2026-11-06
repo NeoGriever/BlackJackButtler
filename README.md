@@ -1,4 +1,4 @@
-`v2.0.0.6`
+`v2.0.0.7`
 
 # BlackJack Buttler
 
@@ -486,7 +486,6 @@ These settings require **Advanced** user level or higher.
 | Enable Dirty Blackjack | On | Allows 21 with 3+ cards to be treated as dirty blackjack instead of normal 21 behavior. |
 | Enable Charlie | Off | Enables configured-card-count Charlie hands. |
 | Charlie Instant Win | On | Charlie wins immediately against the dealer result when enabled. |
-| Player Ready Start requires 2 or more participants | On | Player Ready / RoundStart only auto-starts with 2+ active participants. The dealer is not counted. This does not affect Auto Continue. |
 | Small Result Message | Off | Sends one compressed result message instead of individual messages per player hand. |
 | Result Template | `${results}` | Template used for compressed results. Supports `<results>` and result variables. |
 
@@ -903,7 +902,7 @@ When mode is `Trigger`, the matched pattern executes one of these actions:
 | `HighlightStand` | Highlights the Stand button (once-consistent). | |
 | `HighlightDD` | Highlights the DD button (once-consistent). | |
 | `HighlightSplit` | Highlights the Split button (once-consistent). | |
-| `NextRound` | Counts as a "vote" for a new round. When all active players have voted, auto-starts (if Auto Run and 2+ players) or highlights the Start New Round button. | |
+| `NextRound` | Counts as a "vote" for a new round. When all active players have voted, auto-starts (if Auto Run is on) or highlights the Start New Round button. | |
 | `BankTell` | If Auto Run is on, queues the player's bank tell; a linked ghost receives a second tell routed to the real player. If off, highlights the Tell button. | [4.3](#43-ghost-bank-routing) |
 | `BankTransfer` | Moves Gil between a real player and their linked ghost using the captured command parameter, then queues paired BankTells. | [4.3](#43-ghost-bank-routing) |
 | `ExecuteOwnButton` | Executes the Own Button command group named in ActionParam. | [14 Own Buttons](#14-own-buttons) |

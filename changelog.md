@@ -1,3 +1,9 @@
+# BlackJack Buttler – Version 2.0.0.7
+
+- Fix: Single-player rounds can auto-start through NextRound and Ready Start. Removed the obsolete multi-player start setting.
+
+---
+
 # BlackJack Buttler – Version 2.0.0.5
 
 - Feature: Option to automatically disable ready-detection at party/alliance change. After manual start, ready-detection will continue like normal.

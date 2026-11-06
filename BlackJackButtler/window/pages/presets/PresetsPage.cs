@@ -15,7 +15,7 @@ public partial class BlackJackButtlerWindow
 {
     private static readonly string[] SettingsGeneralFields = {
         "EnableBankInput", "CommandSpeedMultiplier", "WageIntervalMode",
-        "SmallResult", "ResultTemplate", "ShortResultRules", "AutostartRoundOnlyOnMultiplePlayers",
+        "SmallResult", "ResultTemplate", "ShortResultRules",
     };
     private static readonly string[] SettingsAutomationFields = {
         "EnableAutomation", "ShowAutoDealerDrawButton", "ShowAutoPlayerHandButton",
@@ -1199,7 +1199,6 @@ public partial class BlackJackButtlerWindow
             _config.ResultTemplate                      = snap.ResultTemplate;
             _config.ShortResultRules                    = snap.ShortResultRules?.Select(r => r.Clone()).ToList()
                 ?? Configuration.CreateDefaultShortResultRules();
-            _config.AutostartRoundOnlyOnMultiplePlayers = snap.AutostartRoundOnlyOnMultiplePlayers;
         }
 
         if (preset.ApplySettingsAutomation)
@@ -1216,7 +1215,7 @@ public partial class BlackJackButtlerWindow
             _config.AutoActivateTradingPlayers   = snap.AutoActivateTradingPlayers;
             _config.AutoContinue                 = snap.AutoContinue;
             _config.AutoContinueDelay            = snap.AutoContinueDelay;
-            _config.AutoContinueMinimumPlayers   = snap.AutoContinueMinimumPlayersMigrated ? Math.Clamp(snap.AutoContinueMinimumPlayers, 1, 4) : (snap.AutostartRoundOnlyOnMultiplePlayers ? 2 : 1);
+            _config.AutoContinueMinimumPlayers   = Math.Clamp(snap.AutoContinueMinimumPlayers, 1, 4);
             _config.EnablePlayerSoundEffects     = snap.EnablePlayerSoundEffects;
             _config.AllowedPlayerSoundEffects    = snap.AllowedPlayerSoundEffects?.ToArray()
                 ?? Enumerable.Repeat(true, 16).ToArray();

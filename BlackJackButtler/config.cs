@@ -177,9 +177,7 @@ public sealed class Configuration : IPluginConfiguration
     public string ResultTemplate = "${results}";
     public List<ShortResultRule> ShortResultRules = new();
     public bool ShortResultRulesInitialized = false;
-    public bool AutostartRoundOnlyOnMultiplePlayers = true;
     public int AutoContinueMinimumPlayers = 1;
-    public bool AutoContinueMinimumPlayersMigrated = false;
     public bool EnableAntiDouble = false;
     public Vector4 HighlightColor = new Vector4(1.0f, 1.0f, 0.0f, 1.0f);
     public Vector4 HighlightTextColor = new Vector4(0f, 0f, 0f, 1f);
@@ -357,20 +355,13 @@ public sealed class Configuration : IPluginConfiguration
         return true;
     }
 
-    public bool EnsureAutoContinueMinimumPlayersMigration()
+    public bool EnsureAutoContinueMinimumPlayersValid()
     {
-        if (AutoContinueMinimumPlayersMigrated)
-        {
-            var clamped = Math.Clamp(AutoContinueMinimumPlayers, 1, 4);
-            if (clamped == AutoContinueMinimumPlayers)
-                return false;
+        var clamped = Math.Clamp(AutoContinueMinimumPlayers, 1, 4);
+        if (clamped == AutoContinueMinimumPlayers)
+            return false;
 
-            AutoContinueMinimumPlayers = clamped;
-            return true;
-        }
-
-        AutoContinueMinimumPlayers = AutostartRoundOnlyOnMultiplePlayers ? 2 : 1;
-        AutoContinueMinimumPlayersMigrated = true;
+        AutoContinueMinimumPlayers = clamped;
         return true;
     }
 

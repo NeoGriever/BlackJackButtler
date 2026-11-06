@@ -10,8 +10,8 @@
       "Helper",
       "Chat"
     ],
-    "AssemblyVersion": "1.9.1.2",
-    "TestingAssemblyVersion": "2.0.0.6",
+    "AssemblyVersion": "2.0.0.7",
+    "TestingAssemblyVersion": "2.0.0.7",
     "RepoUrl": "https://github.com/NeoGriever/BlackJackButtler",
     "ApplicableVersion": "any",
     "DalamudApiLevel": 15,
@@ -19,11 +19,12 @@
     "IsHide": "False",
     "IsTestingExclusive": false,
     "DownloadCount": 10,
-    "LastUpdate": 1793650800,
+    "LastUpdate": 1793955088,
     "IconUrl": "https://raw.githubusercontent.com/NeoGriever/BlackJackButtler/main/plugins/BlackJackButtler/icon.png",
     "DownloadLinkInstall": "https://github.com/NeoGriever/BlackJackButtler/raw/main/plugins/BlackJackButtler/latest.zip",
     "DownloadLinkUpdate": "https://github.com/NeoGriever/BlackJackButtler/raw/main/plugins/BlackJackButtler/latest.zip",
     "DownloadLinkTesting": "https://github.com/NeoGriever/BlackJackButtler/raw/main/plugins/BlackJackButtler/testing/latest.zip",
-    "TestingChangelog": "Version 2.0.0.6\n\n- Fix: Wrong defined active switch text color in themes resulted in transparent text for active switch elements."
+    "TestingChangelog": "Version 2.0.0.7\n\n- Fix: Single-player rounds can auto-start through NextRound and Ready Start. Removed the obsolete multi-player start setting.",
+    "Changelog": "Version 2.0.0.7\n\n- Fix: Single-player rounds can auto-start through NextRound and Ready Start. Removed the obsolete multi-player start setting."
   }
 ]

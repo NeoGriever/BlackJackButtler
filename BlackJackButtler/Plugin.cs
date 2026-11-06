@@ -204,7 +204,7 @@ public sealed class Plugin : IDalamudPlugin
         if (Configuration.EnsureLayout3Migrations())
             Configuration.Save();
 
-        if (Configuration.EnsureAutoContinueMinimumPlayersMigration())
+        if (Configuration.EnsureAutoContinueMinimumPlayersValid())
             Configuration.Save();
 
         if (!Configuration.EnableAllianceSupport)
