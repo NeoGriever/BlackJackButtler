@@ -4159,9 +4159,7 @@
       "ResultTemplate": "${results}",
       "ShortResultRules": [],
       "ShortResultRulesInitialized": true,
-      "AutostartRoundOnlyOnMultiplePlayers": false,
       "AutoContinueMinimumPlayers": 1,
-      "AutoContinueMinimumPlayersMigrated": true,
       "EnableAntiDouble": true,
       "HighlightColor": {
         "X": 1.0,

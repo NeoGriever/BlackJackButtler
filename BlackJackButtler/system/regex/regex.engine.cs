@@ -39,7 +39,7 @@ public static class RegexEngine
         if (!GameEngine.CanAcceptInterRoundDetectors()) return;
 
         var activePlayers = players.Where(pl => pl.IsActivePlayer && !pl.IsOnHold).ToList();
-        if (activePlayers.Count < 2) return;
+        if (activePlayers.Count == 0) return;
         if (!activePlayers.All(pl => pl.ReadySkip || _nextRoundVotes.Contains(pl.Name))) return;
 
         _nextRoundVotes.Clear();
@@ -483,11 +483,7 @@ public static class RegexEngine
                 if (activePlayers.All(pl => pl.ReadySkip || _nextRoundVotes.Contains(pl.Name)))
                 {
                     _nextRoundVotes.Clear();
-                    if (activePlayers.Count == 1 && cfg.AutostartRoundOnlyOnMultiplePlayers)
-                    {
-                        Plugin.Instance.GetMainWindow().SetHighlightNewRound();
-                    }
-                    else if (cfg.EnableAutomation && cfg.AutoRun)
+                    if (cfg.EnableAutomation && cfg.AutoRun)
                     {
                         var underfunded = activePlayers.Where(GameEngine.IsPlayerUnableToCoverBet).ToList();
                         if (underfunded.Count > 0)

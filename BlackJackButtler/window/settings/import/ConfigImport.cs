@@ -70,7 +70,6 @@ public partial class BlackJackButtlerWindow
         TryApply<bool>  (j, "SmallResult",                            v => _config.SmallResult = v);
         TryApply<string>(j, "ResultTemplate",                         v => _config.ResultTemplate = v);
         TryApply<List<ShortResultRule>>(j, "ShortResultRules",        v => _config.ShortResultRules = v);
-        TryApply<bool>  (j, "AutostartRoundOnlyOnMultiplePlayers",     v => _config.AutostartRoundOnlyOnMultiplePlayers = v);
         TryApply<float> (j, "CommandSpeedMultiplier",                  v => _config.CommandSpeedMultiplier = v);
         TryApply<Vector4>(j, "HighlightColor",                        v => _config.HighlightColor = v);
         TryApply<Vector4>(j, "HighlightTextColor",                    v => _config.HighlightTextColor = v);
@@ -146,16 +145,6 @@ public partial class BlackJackButtlerWindow
         TryApply<bool>  (j, "BetLimitEntriesMigrated",                   v => _config.BetLimitEntriesMigrated = v);
         TryApply<bool>  (j, "MoneyRingEnabled",                          v => _config.MoneyRingEnabled = v);
         TryApply<bool>  (j, "MoneyRingInitialized",                      v => _config.MoneyRingInitialized = v);
-
-        if (j.ContainsKey("AutoContinueMinimumPlayers"))
-        {
-            _config.AutoContinueMinimumPlayersMigrated = true;
-        }
-        else if (j.TryGetValue("AutostartRoundOnlyOnMultiplePlayers", out var legacyMinimumToken))
-        {
-            _config.AutoContinueMinimumPlayers = legacyMinimumToken.ToObject<bool>() ? 2 : 1;
-            _config.AutoContinueMinimumPlayersMigrated = true;
-        }
     }
 
     private void DoFullReplace() {

@@ -105,9 +105,6 @@ public partial class BlackJackButtlerWindow
         if (p.IsActivePlayer && !p.IsOnHold && !p.IsOnBench
             && GameEngine.CanAcceptInterRoundDetectors())
         {
-            int activeCountR = _players.Count(pl => pl.IsActivePlayer && !pl.IsOnHold);
-            bool canToggleR = activeCountR >= 2;
-            if (!canToggleR) ImGui.BeginDisabled();
             bool wasReadyR = p.ReadySkip;
             if (wasReadyR) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.2f, 0.8f, 0.2f, 1f));
             if (BJBGui.SmallButton($"R##{p.UIID}_readyskip_col"))
@@ -117,10 +114,9 @@ public partial class BlackJackButtlerWindow
                 if (p.ReadySkip) RegexEngine.CheckAutoReadyStart(_players, _config);
             }
             if (wasReadyR) ImGui.PopStyleColor();
-            if (!canToggleR) ImGui.EndDisabled();
-            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            if (ImGui.IsItemHovered())
                 ImGui.SetTooltip(
-                    canToggleR ? (p.ReadySkip ? "Ready-skip ON: Auto-counted as voted" : "Click to auto-count as voted for next round") : "Need 2+ active players to enable ready-skip"
+                    p.ReadySkip ? "Ready-skip ON: Auto-counted as voted" : "Click to auto-count as voted for next round"
                 );
         }
 
