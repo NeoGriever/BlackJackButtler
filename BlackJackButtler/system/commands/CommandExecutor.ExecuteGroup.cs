@@ -149,7 +149,7 @@ public static partial class CommandExecutor
                 {
                     if (_cancel) break;
                     LogFlow(window, $"Step {step} executing reference '{effectiveCmd.CommandRefName}'");
-                    await ExecuteInternalGroup(effectiveCmd.CommandRefName, targetPlayerName, cfg, allianceMode);
+                    await ExecuteInternalGroup(effectiveCmd.CommandRefName, targetPlayerName, cfg, allianceMode, isStatePromptGroup);
                     LogFlow(window, $"Step {step} reference returned | Elapsed={stepStopwatch.ElapsedMilliseconds}ms");
 
                     float refDelay = (Plugin.IsDebugMode && Plugin.IsSpeedMode) ? 0.2f : Math.Max(MinCommandDelay, effectiveCmd.Delay * (effectiveCmd.FixedDelay ? 1f : cfg.CommandSpeedMultiplier));
@@ -181,7 +181,7 @@ public static partial class CommandExecutor
 
                 string processedText = ReplaceMessageStacks(commandText, cfg);
                 LogFullDebug(window, $"Step {step} [Message stacks] '{processedText}'");
-                processedText = ProcessContextTokens(processedText, pState, targetPlayerName, cfg);
+                processedText = ProcessContextTokens(processedText, pState, targetPlayerName, cfg, isStatePromptGroup);
                 LogFullDebug(window, $"Step {step} [Context tokens] '{processedText}'");
                 processedText = ReplacePlayerScoreFirst(processedText);
                 LogFullDebug(window, $"Step {step} [Player score] '{processedText}'");

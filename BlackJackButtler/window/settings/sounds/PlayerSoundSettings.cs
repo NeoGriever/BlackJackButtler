@@ -14,7 +14,7 @@ public partial class BlackJackButtlerWindow
         if (ImGui.Checkbox("Enable player sound effects##player_sounds", ref _config.EnablePlayerSoundEffects))
             _save();
         if (ImGui.IsItemHovered())
-            ImGui.SetTooltip("Append each player's allowed <se.N> tag to group chat messages addressed to them.");
+            ImGui.SetTooltip("Append each player's allowed <se.N> tag to their status output in group chat.");
 
         EnsureAllowedPlayerSoundEffects();
         if (!ImGui.CollapsingHeader("Available sounds##player_sound_list", ImGuiTreeNodeFlags.DefaultOpen))
