@@ -16,7 +16,8 @@ public static partial class CommandExecutor
         string groupName,
         string targetPlayerName,
         Configuration cfg,
-        bool allianceMode
+        bool allianceMode,
+        bool isStateOutput = false
     )
     {
         if (_cancel) return;
@@ -31,6 +32,7 @@ public static partial class CommandExecutor
         var players = window.GetPlayers();
         var dealer = window.GetDealer();
 
+        isStateOutput |= StateGroupNames.Contains(groupName);
         var pState = PlayerIdentityManager.Find(players, dealer, targetPlayerName);
 
         if (pState != null && pState.Hands.Count > 1)
@@ -107,7 +109,7 @@ public static partial class CommandExecutor
                 {
                     if (_cancel) break;
                     window.AddDebugLog($"[Executor-Internal] Step {step}: Executing nested command ref '{effectiveCmd.CommandRefName}'");
-                    await ExecuteInternalGroup(effectiveCmd.CommandRefName, targetPlayerName, cfg, allianceMode);
+                    await ExecuteInternalGroup(effectiveCmd.CommandRefName, targetPlayerName, cfg, allianceMode, isStateOutput);
 
                     float refDelay = (Plugin.IsDebugMode && Plugin.IsSpeedMode) ? 0.2f : Math.Max(MinCommandDelay, effectiveCmd.Delay * (effectiveCmd.FixedDelay ? 1f : cfg.CommandSpeedMultiplier));
                     if (refDelay > 0)
@@ -143,7 +145,7 @@ public static partial class CommandExecutor
 
                 string processedText = ReplaceMessageStacks(commandText, cfg);
                 LogFullDebug(window, $"Internal {groupName}:{step} [Message stacks] '{processedText}'");
-                processedText = ProcessContextTokens(processedText, pState, targetPlayerName, cfg);
+                processedText = ProcessContextTokens(processedText, pState, targetPlayerName, cfg, isStateOutput);
                 LogFullDebug(window, $"Internal {groupName}:{step} [Context tokens] '{processedText}'");
                 processedText = ReplacePlayerScoreFirst(processedText);
                 LogFullDebug(window, $"Internal {groupName}:{step} [Player score] '{processedText}'");

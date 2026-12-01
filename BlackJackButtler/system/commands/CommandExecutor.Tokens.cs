@@ -30,7 +30,7 @@ public static partial class CommandExecutor
         return amount.ToString();
     }
 
-    private static string ProcessContextTokens(string text, PlayerState? pState, string targetName, Configuration cfg)
+    private static string ProcessContextTokens(string text, PlayerState? pState, string targetName, Configuration cfg, bool isStateOutput = false)
     {
         if (string.IsNullOrEmpty(text)) return text;
 
@@ -52,7 +52,10 @@ public static partial class CommandExecutor
         string aliasOrT = hasAlias ? pState!.Alias! : targetName;
         string playerName = pState?.DisplayName ?? targetName;
         var trimmed = text.TrimStart();
-        var soundTag = IsGroupChatCommand(trimmed) ? PlayerSoundEffects.GetTag(cfg, pState) : string.Empty;
+        var chatCommand = trimmed.StartsWith("/if ", StringComparison.OrdinalIgnoreCase)
+            ? EvaluateConditionalCommand(trimmed).command
+            : trimmed;
+        var soundTag = isStateOutput && IsGroupChatCommand(chatCommand) ? PlayerSoundEffects.GetTag(cfg, pState) : string.Empty;
         if (soundTag.Length > 0)
         {
             aliasOrT += soundTag;
