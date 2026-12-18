@@ -232,6 +232,7 @@ public partial class BlackJackButtlerWindow
         Plugin.ResetDebugDiceSequence();
         GameEngine.SetDebugMode(true);
         CreateTestData();
+        if (!IsRecognitionActive) SessionManager.OpenTable();
         IsRecognitionActive = true;
         Plugin.Instance.UpdateEventHooks();
     }
@@ -244,6 +245,7 @@ public partial class BlackJackButtlerWindow
         GameEngine.SetDebugMode(false);
         GameEngine.SetRuntimeContext(_players, _dealer);
         GameLog.Clear();
+        SessionManager.CloseTable();
         IsRecognitionActive = false;
         Plugin.IsDebugMode = false;
         Plugin.Instance.UpdateEventHooks();

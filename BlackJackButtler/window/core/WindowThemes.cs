@@ -26,6 +26,7 @@ public partial class BlackJackButtlerWindow
             Page.Regexes => ThemeArea.Regex,
             Page.Messages => ThemeArea.Messages,
             Page.Commands or Page.OwnButtons => ThemeArea.Commands,
+            Page.Timers => ThemeArea.Commands,
             Page.Presets => ThemeArea.Presets,
             Page.Settings => ThemeArea.Settings,
             Page.Stats => ThemeArea.Stats,

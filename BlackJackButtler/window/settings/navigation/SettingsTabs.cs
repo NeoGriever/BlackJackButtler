@@ -16,15 +16,19 @@ public partial class BlackJackButtlerWindow
         if (!ImGui.BeginTabBar("##settings_v3_tabs"))
             return;
 
-        DrawSettingsTab(0, "General", () => DrawGeneralSettings(level));
-        DrawSettingsTab(1, "Automation", DrawAutomationSettings);
+        DrawSettingsTab(0, "Main", () => DrawGeneralSettings(level));
+        DrawSettingsTab(3, "Bet", DrawBettingSettings);
+        DrawSettingsTab(10, "PF", DrawPartyFinderSettings);
+        DrawTabGap("##gap_rules");
         DrawSettingsTab(2, "Rules", DrawRulesSettings);
-        DrawSettingsTab(3, "Betting", DrawBettingSettings);
-        DrawSettingsTab(4, "Time & Delay", DrawTimeDelaySettings);
-        DrawSettingsTab(5, "Nearby Players", DrawNearbySettingsContent);
-        DrawSettingsTab(6, "Visual", DrawVisualSettings);
-        DrawSettingsTab(7, "Themes", DrawThemeSettings);
+        DrawSettingsTab(1, "Auto", DrawAutomationSettings);
+        DrawTabGap("##gap_nearby");
+        DrawSettingsTab(5, "Nearby", DrawNearbySettingsContent);
+        DrawSettingsTab(4, "Time", DrawTimeDelaySettings);
+        DrawSettingsTab(7, "Theme", DrawThemeSettings);
         DrawSettingsTab(8, "System", () => DrawSystemSettings(level));
+        DrawTabGap("##gap_visual");
+        DrawSettingsTab(6, "Visual", DrawVisualSettings);
 #if DEBUG
         DrawSettingsTab(9, "DEBUG", DrawSettingsDebugTab);
 #endif

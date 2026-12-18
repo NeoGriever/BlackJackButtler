@@ -71,7 +71,7 @@ public static class ChatCommandRouter
     )
     {
         var window = Plugin.Instance.GetMainWindow();
-        var requestedCommandText = commandText;
+        var requestedCommandText = TimerManager.ReplaceSituationTokens(commandText);
         var completion = new TaskCompletionSource<ChatCommandSendResult>(
             TaskCreationOptions.RunContinuationsAsynchronously
         );

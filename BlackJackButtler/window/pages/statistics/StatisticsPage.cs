@@ -75,6 +75,13 @@ public partial class BlackJackButtlerWindow
         }
     }
 
+    private void StartBankStatistics()
+    {
+        StatsManager.StartSession();
+        _selectedReportPath = null;
+        _startTimeEdited = false;
+    }
+
     private void DrawStatsTab()
     {
         ImGui.Spacing();
@@ -110,9 +117,7 @@ public partial class BlackJackButtlerWindow
         ImGui.BeginDisabled(StatsManager.IsRunning || olderSelection);
         if (BJBGui.Button("Start Bank"))
         {
-            StatsManager.StartSession();
-            _selectedReportPath = null;
-            _startTimeEdited = false;
+            StartBankStatistics();
             SaveSessionFromUI();
         }
         ImGui.EndDisabled();
@@ -126,6 +131,8 @@ public partial class BlackJackButtlerWindow
             SaveSessionFromUI();
         }
         ImGui.EndDisabled();
+
+        DrawStartStatisticsToggle();
 
         if (StatsManager.StartTime != null)
         {
@@ -392,6 +399,41 @@ public partial class BlackJackButtlerWindow
 
     private void DrawUserStatisticsTab()
     {
+        DrawLifetimePlayerStatistics();
+        ImGui.Separator();
+        if (ImGui.CollapsingHeader("Session trade statistics"))
+            DrawSessionTradeStatistics();
+    }
+
+    private void DrawLifetimePlayerStatistics()
+    {
+        var progress = PlayerHistoryManager.Progress;
+        ImGui.BeginDisabled(progress.Running);
+        if (BJBGui.Button("Analyze existing round log"))
+            PlayerHistoryManager.StartImport(Plugin.PluginInterface.GetPluginConfigDirectory());
+        ImGui.EndDisabled();
+        if (progress.Running || progress.Total > 0)
+        {
+            ImGui.SameLine();
+            ImGui.ProgressBar(progress.Total == 0 ? 0 : (float)progress.Done / progress.Total, new Vector2(220, 0), $"{progress.Done}/{progress.Total}");
+            ImGui.TextWrapped($"Analyzing: {progress.Current}");
+        }
+        if (progress.Error.Length > 0) ImGui.TextColored(new Vector4(1, .3f, .3f, 1), progress.Error);
+        ImGui.TextDisabled("Older round entries are reconstructed from their text. Tie rules and individual split payouts may be approximate.");
+        var players = PlayerHistoryManager.Players;
+        if (players.Count == 0) { ImGui.TextDisabled("No player rounds recorded yet."); return; }
+        foreach (var p in players)
+        {
+            if (!ImGui.CollapsingHeader($"{p.Player}##playerstats_{p.Player}")) continue;
+            ImGui.TextUnformatted($"Hands: {p.Hands:N0}    Hit: {p.Hits:N0}    Stand: {p.Stands:N0}    Split: {p.Splits:N0}    DD: {p.DoubleDowns:N0}");
+            ImGui.TextUnformatted($"Wins: {p.Wins:N0}    Pushes: {p.Pushes:N0}    Losses: {p.Losses:N0}    Busts: {p.Busts:N0}");
+            ImGui.TextUnformatted($"Charlies: {p.Charlies:N0}    Dirty Blackjacks: {p.DirtyBlackjacks:N0}    Natural Blackjacks: {p.NaturalBlackjacks:N0}");
+            ImGui.TextUnformatted($"Highest win: {p.HighestWin:+#,0;-#,0;0} gil    Total profit/loss: {p.Profit:+#,0;-#,0;0} gil");
+        }
+    }
+
+    private void DrawSessionTradeStatistics()
+    {
         var sessions = UserStatisticsManager.GetSessions();
         if (sessions.Count == 0)
         {
@@ -583,7 +625,8 @@ public partial class BlackJackButtlerWindow
         ImGui.EndChild();
     }
 
-    private List<(string text, Vector4? color)> BuildCalculationLines(TimeSpan timePassed)
+    private (long Now, long Start, long BankSum, long House, long Difference, long Tips, long Profit, long Wage, long Payout, long Result)
+        CalculateBankStatistics()
     {
         var now = StatsManager.GetNowBank();
         var start = StatsManager.StartBank;
@@ -596,6 +639,12 @@ public partial class BlackJackButtlerWindow
         var wage = _config.UseFixedWage ? _config.FixedWage : (long)Math.Round(wageUnits * _config.GilPerHour);
         var payout = profit < 0 ? 0 : (long)Math.Round(profit * _config.PayoutPercent / 100.0);
         var result = (profit < 0 ? profit : payout) - wage;
+        return (now, start, bankSum, house, difference, tips, profit, wage, payout, result);
+    }
+
+    private List<(string text, Vector4? color)> BuildCalculationLines(TimeSpan timePassed)
+    {
+        var (now, start, bankSum, house, difference, tips, profit, wage, payout, result) = CalculateBankStatistics();
         const int width = 39;
         string row(string label, string value) => "│ " + label + value.PadLeft(Math.Max(1, width - label.Length)) + " │";
         string fixedAmount(long value)

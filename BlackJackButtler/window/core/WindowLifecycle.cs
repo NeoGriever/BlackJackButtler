@@ -16,6 +16,7 @@ public partial class BlackJackButtlerWindow
     public void SetHighlightNewRound() => _highlightNewRound = true;
     public void Dispose()
     {
+        SavePendingBetPresetEdit();
         _themes.Dispose();
 #if DEBUG
         _debugVisualCanvas.Dispose();
@@ -32,6 +33,7 @@ public partial class BlackJackButtlerWindow
 
     public override void OnClose()
     {
+        SavePendingBetPresetEdit();
         Plugin.Instance.UpdateEventHooks();
     }
     public List<PlayerState> GetPlayers() => _players;
@@ -53,5 +55,10 @@ public partial class BlackJackButtlerWindow
         WindowName = $"BlackJack Buttler v{ver} [{label}{dirty}]###BlackJackButtler";
     }
 
-    public override void PostDraw() => PopTheme();
+    public override void PostDraw()
+    {
+        PopTheme();
+        if (_pendingBetPresetEdit != null && !ImGui.IsAnyItemActive())
+            SavePendingBetPresetEdit();
+    }
 }

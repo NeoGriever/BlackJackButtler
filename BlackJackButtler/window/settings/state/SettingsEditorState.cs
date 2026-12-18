@@ -14,8 +14,6 @@ namespace BlackJackButtler.Windows;
 public partial class BlackJackButtlerWindow
 {
     private List<BetLimitEntry>? _betDraftEntries;
-    private readonly List<List<ShortResultRule>> _shortResultUndoHistory = new();
-    private string _shortResultImportStatus = string.Empty;
     private bool _nearbyCooldownEditMode;
     private string _nearbyCooldownInput = string.Empty;
     private string _nearbySoundTestStatus = string.Empty;

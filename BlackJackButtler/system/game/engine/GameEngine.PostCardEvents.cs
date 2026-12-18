@@ -27,6 +27,7 @@ public static partial class GameEngine
 
     private static async Task ExecutePlayerAction(PlayerState p, string actionName, Configuration cfg, List<PlayerState> players, Func<Task> logic)
     {
+        if (actionName != "Initial") TimerManager.Event(cfg, TimerSituation.PlayerAction, p.DisplayName);
         Chat.GameLog.PushSnapshot(players, _ctxDealer!, CurrentPhase, $"{actionName}:{p.Name}");
         CommandExecutor.SetPreActionSnapshot(Chat.GameLog.CurrentIndex);
 

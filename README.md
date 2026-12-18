@@ -154,6 +154,10 @@ The main page can run in **Classic** or **Version 2**, selected in **Settings > 
 
 The header includes a **Bank /tell** button that posts bank/bet info to party chat for all active players.
 
+Use **Settings > PF** to configure the **PF** button. Choose **My World** or **Cross-world**, turn the four-digit password on or off, and select a raid for alliance recruitment. The defaults are My World, password `7777`, a normal party, and The Labyrinth of the Ancients as the preferred alliance raid. A full configuration export includes the password. Shared presets omit it.
+
+Only raids unlocked by your current character appear in the list. If the preferred raid is unavailable, the first unlocked raid is shown. With no unlocked raids, the Alliance switch stays off and PF recruits a normal party. Hover over **PF** to check the current settings. During recruitment, hold **Ctrl** and click the red **END** button to stop recruiting.
+
 ### 2.1 Group Detector
 
 The **Group Detector** button syncs your FFXIV group into the plugin. Normal parties use Dalamud's party list; PartyFinder cross-world parties and alliances use FFXIV's `InfoProxyCrossRealm` data so members from every home world are included. The party leader becomes the dealer; all other members become players. The detector polls every second while active.
@@ -487,7 +491,9 @@ These settings require **Advanced** user level or higher.
 | Enable Charlie | Off | Enables configured-card-count Charlie hands. |
 | Charlie Instant Win | On | Charlie wins immediately against the dealer result when enabled. |
 | Small Result Message | Off | Sends one compressed result message instead of individual messages per player hand. |
-| Result Template | `${results}` | Template used for compressed results. Supports `<results>` and result variables. |
+| Short-Result configuration | Four templates | Edit the Winners, Pushed, Lost and Busted sections of the combined message. |
+
+In **Settings → Rules → Short-Result configuration**, use `${winners}`, `${pushed}`, `${lost}` and `${busted}` for the names in each section. For example, `Winners: ${winners}` produces `Winners: Alice, Bob`. Empty categories are skipped by default. Check a row to show its alternative text when empty. You can edit that text even with the checkbox off. The plugin joins the visible sections with ` | ` and supplies the combined message as `${results}` or `<results>` in commands.
 
 Split hands are limited by **Max Hands** (range: 2-10). Charlie card count is configurable from 3-9.
 
@@ -677,7 +683,7 @@ These tokens are replaced with live game data during command execution:
 | `<betrange>` | Bet range summary including active VIP limits. |
 | `<winners>` | Formatted winner list from round results. |
 | `<pushed>` | Formatted push list. |
-| `<loosers>` | Formatted loss list. |
+| `<lost>`, `<loosers>` | Formatted loss list. |
 | `<busted>` | Formatted bust list. |
 | `<results>` | Combined result string (all categories joined by ` \| `). |
 | `+{PlayerScore}` | Best score of the current target player. |
@@ -954,7 +960,7 @@ These variables are set automatically by the game engine:
 | `playerCards` | Context token processing | Card string for the current hand. |
 | `winners` | Payout evaluation | Formatted winner names (e.g., `Winner: Alice`). |
 | `pushed` | Payout evaluation | Formatted push names. |
-| `loosers` | Payout evaluation | Formatted loss names. |
+| `lost`, `loosers` | Payout evaluation | Formatted loss names. |
 | `busted` | Payout evaluation | Formatted bust names. |
 | `results` | Payout evaluation | All categories joined (e.g., `Winner: Alice \| Lost: Bob`). |
 | `missingGil` | Payment reminder | Amount owed for DD/Split. |

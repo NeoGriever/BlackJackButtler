@@ -48,7 +48,7 @@ public partial class BlackJackButtlerWindow
         CopyRow("<betrange>", "Bet range with VIP tiers");
         CopyRow("<winners>", "Winner names (after payout)");
         CopyRow("<pushed>", "Push names (after payout)");
-        CopyRow("<loosers>", "Loser names (after payout)");
+        CopyRow("<lost>", "Loser names (after payout)");
         CopyRow("<busted>", "Busted names (after payout)");
         CopyRow("<results>", "Full result summary (after payout)");
 

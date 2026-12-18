@@ -123,13 +123,9 @@ public static class UserStatisticsManager
         }
     }
 
-    public static bool HasSessions()
+    public static DateTime? StartedAtUtc
     {
-        lock (Gate)
-        {
-            EnsureInitialized();
-            return Directory.EnumerateFiles(_directory, "*.txt").Any();
-        }
+        get { lock (Gate) return _isActive ? _startedAt.ToUniversalTime() : null; }
     }
 
     public static void ContinueCurrentOrLatestSession()

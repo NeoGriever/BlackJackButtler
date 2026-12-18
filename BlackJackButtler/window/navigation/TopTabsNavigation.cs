@@ -13,19 +13,52 @@ namespace BlackJackButtler.Windows;
 
 public partial class BlackJackButtlerWindow
 {
-    private List<(Page page, string label)> BuildTopTabPages(UserLevel level)
+    private const float TabGroupGap = 5f;
+    private readonly record struct NavigationItem(Page Page, string Label, bool StartsGroup);
+    private static readonly (Page Page, string Label)[][] NavigationGroups =
+    [
+        [(Page.Main, "Main")],
+        [(Page.Settings, "Settings"), (Page.Presets, "Presets"), (Page.Timers, "Timers")],
+        [(Page.Messages, "Messages"), (Page.Commands, "Commands"), (Page.Regexes, "Regex")],
+        [(Page.Stats, "Stats"), (Page.DrawLogic, "Draw Logic"), (Page.Debug, "Debug"), (Page.Thanks, "Thanks to")]
+    ];
+
+    private List<NavigationItem> BuildNavigation(UserLevel level)
     {
-        var pages = new List<(Page page, string label)> { (Page.Main, "Main") };
-        if (ShouldShowPage(Page.Regexes, level))   pages.Add((Page.Regexes, "Regex"));
-        if (ShouldShowPage(Page.Messages, level))  pages.Add((Page.Messages, "Messages"));
-        if (ShouldShowPage(Page.Commands, level))  pages.Add((Page.Commands, "Commands"));
-        if (ShouldShowPage(Page.Presets, level))   pages.Add((Page.Presets, "Presets"));
-        if (ShouldShowPage(Page.Settings, level))  pages.Add((Page.Settings, "Settings"));
-        if (ShouldShowPage(Page.Stats, level))     pages.Add((Page.Stats, "Stats"));
-        if (ShouldShowPage(Page.Debug, level))     pages.Add((Page.Debug, "DEBUG"));
-        if (ShouldShowPage(Page.DrawLogic, level)) pages.Add((Page.DrawLogic, "Draw Logic"));
-        if (!_config.HideThanksPage && ShouldShowPage(Page.Thanks, level)) pages.Add((Page.Thanks, "Thanks to"));
-        return pages;
+        var items = new List<NavigationItem>(11);
+        foreach (var group in NavigationGroups)
+        {
+            var first = items.Count > 0;
+            foreach (var (page, label) in group)
+            {
+                if (page == Page.Thanks && _config.HideThanksPage) continue;
+                if (page != Page.Main && !ShouldShowPage(page, level)) continue;
+                items.Add(new(page, label, first));
+                first = false;
+            }
+        }
+        return items;
+    }
+
+    private void DrawVerticalNavigation(UserLevel level, bool burger)
+    {
+        foreach (var (page, label, startsGroup) in BuildNavigation(level))
+        {
+            if (startsGroup) ImGui.Separator();
+            if (burger) NavButtonBurger(page, label);
+            else NavButton(page, label);
+        }
+    }
+
+    private static void DrawTabGap(string id)
+    {
+        // Tab bars lay out only tab items, so a normal Dummy would go into the page.
+        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0f);
+        ImGui.BeginDisabled();
+        ImGui.SetNextItemWidth(TabGroupGap);
+        ImGui.TabItemButton(id, ImGuiTabItemFlags.NoTooltip);
+        ImGui.EndDisabled();
+        ImGui.PopStyleVar();
     }
 
     private void DrawTopTabs(UserLevel level)
@@ -42,7 +75,7 @@ public partial class BlackJackButtlerWindow
             _customEditMode = false;
         }
 
-        var pages = BuildTopTabPages(level);
+        var pages = BuildNavigation(level);
 
         if (level == UserLevel.Custom && _customEditMode)
         {
@@ -60,16 +93,20 @@ public partial class BlackJackButtlerWindow
 
         var tabSpacing = ImGui.GetStyle().ItemInnerSpacing.X;
         var tabsWidth = 0f;
-        foreach (var (_, label) in pages)
+        foreach (var (_, label, startsGroup) in pages)
+        {
+            if (startsGroup) tabsWidth += TabGroupGap + tabSpacing;
             tabsWidth += ImGui.CalcTextSize(label).X + enlargedPad.X * 2f + tabSpacing + 4f;
+        }
         var avail = ImGui.GetContentRegionAvail().X;
         if (tabsWidth < avail)
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (avail - tabsWidth));
 
         if (ImGui.BeginTabBar("bjb.toptabs", ImGuiTabBarFlags.FittingPolicyScroll))
         {
-            foreach (var (page, label) in pages)
+            foreach (var (page, label, startsGroup) in pages)
             {
+                if (startsGroup) DrawTabGap($"##gap_{page}");
                 var flags = forceSelect && page == _page ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
                 bool highlightSource = _presetNavHoverPage == page;
                 if (highlightSource) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1f, 0.62f, 0.2f, 1f));
@@ -94,20 +131,21 @@ public partial class BlackJackButtlerWindow
         _topTabsLastPage = _page;
     }
 
-    private void DrawTopTabEditRow(List<(Page page, string label)> pages)
+    private void DrawTopTabEditRow(List<NavigationItem> pages)
     {
         ImGui.SameLine();
         var style = ImGui.GetStyle();
-        var rightEdge = ImGui.GetWindowContentRegionMax().X;
+        var rightEdge = ImGui.GetWindowPos().X + ImGui.GetWindowContentRegionMax().X;
         for (var i = 0; i < pages.Count; i++)
         {
             if (i > 0)
             {
-                var predicted = ImGui.GetItemRectMax().X + style.ItemSpacing.X
-                              + ImGui.CalcTextSize(pages[i].label).X + style.FramePadding.X * 2f;
-                if (predicted < rightEdge) ImGui.SameLine();
+                var gap = style.ItemSpacing.X + (pages[i].StartsGroup ? TabGroupGap : 0f);
+                var predicted = ImGui.GetItemRectMax().X + gap + ImGui.GetFrameHeight() + style.ItemSpacing.X
+                              + ImGui.CalcTextSize(pages[i].Label).X + style.FramePadding.X * 2f;
+                if (predicted < rightEdge) ImGui.SameLine(0, gap);
             }
-            NavButtonTab(pages[i].page, pages[i].label);
+            NavButtonTab(pages[i].Page, pages[i].Label);
         }
         ImGui.Separator();
     }

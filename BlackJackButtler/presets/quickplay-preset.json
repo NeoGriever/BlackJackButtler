@@ -3940,9 +3940,6 @@
       "DealerDrawsUntil": 17,
       "DealerSoftRule": true,
       "SmallResult": true,
-      "ResultTemplate": "${results}",
-      "ShortResultRules": [],
-      "ShortResultRulesInitialized": true,
       "AutoContinueMinimumPlayers": 1,
       "EnableAntiDouble": true,
       "HighlightColor": {

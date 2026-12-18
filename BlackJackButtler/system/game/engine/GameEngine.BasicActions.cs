@@ -48,6 +48,7 @@ public static partial class GameEngine
         try { await CommandExecutor.ExecuteGroup("Stand", p.DisplayName, cfg); }
         finally { ClearForcedRecipient(); }
 
+        TimerManager.Event(cfg, TimerSituation.PlayerAction, p.DisplayName);
         NextTurn(players, cfg);
         SaveSessionIfNeeded(players);
         CompanionSyncManager.SendPlayerUpdate(cfg, p);

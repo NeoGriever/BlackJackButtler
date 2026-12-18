@@ -15,6 +15,7 @@ public sealed class PersistentRoundEntry
     public List<string> TradeLines { get; set; } = new();
     public List<string> PreRoundEvents { get; set; } = new();
     public List<string> PostRoundEvents { get; set; } = new();
+    public List<PlayerRoundStatistics>? PlayerStatistics { get; set; }
 }
 
 public sealed class PayoutTrace
@@ -110,7 +111,7 @@ public static class RoundLogManager
         _pendingPayouts.Add(trace);
     }
 
-    public static void AddRound(PlayerState dealer, List<PlayerState> players, Configuration cfg)
+    public static PersistentRoundEntry? AddRound(PlayerState dealer, List<PlayerState> players, Configuration cfg)
     {
         var activePlayers = players.Where(x => x.IsActivePlayer && !x.IsOnHold).ToList();
         var pausedPlayers = players.Where(x => !x.IsActivePlayer || x.IsOnHold).ToList();
@@ -121,7 +122,7 @@ public static class RoundLogManager
             _pendingJoins.Clear();
             _pendingLeaves.Clear();
             _pendingPayouts.Clear();
-            return;
+            return null;
         }
 
         int gilWidth = ComputeGilWidth(activePlayers, dealer);
@@ -167,6 +168,7 @@ public static class RoundLogManager
         string sign = totalPlayerGain > 0 ? "(-)" : totalPlayerGain < 0 ? "(+)" : "(=)";
         lines.Add($"Round outcome: {sign} {FormatGilPadded(Math.Abs(totalPlayerGain), gilWidth)}");
 
+        PersistentRoundEntry? savedEntry = null;
         try
         {
             var entry = new PersistentRoundEntry
@@ -176,9 +178,11 @@ public static class RoundLogManager
                 TradeLines = _pendingTrades.Select(t => t.line).ToList(),
                 PreRoundEvents = preEvents,
                 PostRoundEvents = postEvents,
+                PlayerStatistics = activePlayers.Select(PlayerRoundStatistics.FromPlayer).ToList(),
             };
             _log.Add(entry);
             Save();
+            savedEntry = entry;
         }
         catch (Exception ex)
         {
@@ -189,6 +193,7 @@ public static class RoundLogManager
         _pendingJoins.Clear();
         _pendingLeaves.Clear();
         _pendingPayouts.Clear();
+        return savedEntry;
     }
 
     private static bool KeyMatches(string tradeKey, string playerKey)

@@ -68,8 +68,7 @@ public partial class BlackJackButtlerWindow
             ImGui.Separator();
         }
 
-        var avail = ImGui.GetContentRegionAvail();
-        var childHeight = Math.Max(avail.Y, 1f);
+        var childHeight = Math.Max(ImGui.GetContentRegionAvail().Y - GetStatusBarHeight(), 1f);
         var burgerMode = _config.MenuStyle == MenuStyleMode.BurgerMenu;
         var topTabsMode = _config.MenuStyle == MenuStyleMode.TopTabs;
         var sidebarMode = _config.MenuStyle == MenuStyleMode.Sidebar;
@@ -97,24 +96,8 @@ public partial class BlackJackButtlerWindow
                 _customEditMode = false;
             }
 
-            ImGui.Separator();                                          NavButton(Page.Main, "Main");
             ImGui.Separator();
-            if(ShouldShowPage(Page.Regexes, level))                     NavButton(Page.Regexes, "Regex");
-            if(ShouldShowPage(Page.Messages, level))                    NavButton(Page.Messages, "Messages");
-            if(ShouldShowPage(Page.Commands, level))                    NavButton(Page.Commands, "Commands");
-            if(ShouldShowPage(Page.Presets, level))                     NavButton(Page.Presets, "Presets");
-            ImGui.Separator();
-            if(ShouldShowPage(Page.Settings, level))                    NavButton(Page.Settings, "Settings");
-            if(ShouldShowPage(Page.Stats, level))                       NavButton(Page.Stats, "Stats");
-            ImGui.Separator();
-            if(ShouldShowPage(Page.Debug, level))                       NavButton(Page.Debug, "DEBUG");
-            if(ShouldShowPage(Page.DrawLogic, level))                   NavButton(Page.DrawLogic, "Draw Logic");
-
-            var remainingHeight = ImGui.GetContentRegionAvail().Y;
-            if (remainingHeight > 50) ImGui.SetCursorPosY(ImGui.GetCursorPosY() + remainingHeight - 50);
-
-            if (!_config.HideThanksPage && ShouldShowPage(Page.Thanks, level))
-                NavButton(Page.Thanks, "Thanks to");
+            DrawVerticalNavigation(level, burger: false);
 
             ImGui.EndChild();
             ImGui.SameLine();
@@ -165,6 +148,8 @@ public partial class BlackJackButtlerWindow
             ImGui.Separator();
         }
 
+        DrawNextTimerCountdown();
+
         if(level >= UserLevel.Dev && !_config.dismissDevWarning) {
             ImGui.TextColored(new Vector4(1.0f, 0.0f, 0.0f, 1.0f), "!!! Warning !!!");
             ImGui.TextColored(new Vector4(1.0f, 0.4f, 0.0f, 1.0f), "You are in dev mode!");
@@ -192,6 +177,7 @@ public partial class BlackJackButtlerWindow
             case Page.Regexes:      DrawRegexPage(); break;
             case Page.Messages:     DrawMessagesPage(); break;
             case Page.Commands:     DrawCommandsPage(); break;
+            case Page.Timers:       DrawTimersPage(); break;
             case Page.OwnButtons:   _page = Page.Commands; DrawCommandsPage(); break;
             case Page.Settings:     DrawThemedSettingsPage(); break;
             case Page.Vars:         DrawVarsPage(); break;
@@ -214,7 +200,8 @@ public partial class BlackJackButtlerWindow
         ImGui.EndChild();
         ImGui.PopStyleColor(3);
 
-        DrawUserStatsSessionPrompt();
+        DrawStatusBar();
+
         _fileDialogManager.Draw();
         PayoutManagement.DrawHelperWindow();
         DrawSplitMoneyPopup();
@@ -223,5 +210,16 @@ public partial class BlackJackButtlerWindow
         DrawVarRefPanel();
         DrawDrawLogicDocPanel();
         ExecuteDrawLogic();
+    }
+
+    private void DrawNextTimerCountdown()
+    {
+        var now = DateTime.Now;
+        var next = TimerManager.NextDue(_config, this, now);
+        if (!next.HasValue) return;
+
+        var seconds = Math.Max(0L, (long)Math.Ceiling((next.Value.Due - now).TotalSeconds));
+        var label = $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00} - {next.Value.Timer.Name}";
+        ImGui.TextColored(next.Value.Timer.Color, label);
     }
 }

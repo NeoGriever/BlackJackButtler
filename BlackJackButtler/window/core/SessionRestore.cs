@@ -20,7 +20,8 @@ public partial class BlackJackButtlerWindow
             out var dealer,
             out var phase,
             out var history,
-            out var historyIndex
+            out var historyIndex,
+            out var tableOpen
         ))
         {
             foreach (var player in _players)
@@ -38,7 +39,9 @@ public partial class BlackJackButtlerWindow
             }
             GameLog.SetIndex(historyIndex);
 
-            IsRecognitionActive = SessionManager.LoadSession()?.IsRecognitionActive == true;
+            IsRecognitionActive = tableOpen;
+            GameEngine.SetRuntimeContext(_players, _dealer);
+            StatsManager.SaveReport();
             Plugin.Instance.UpdateEventHooks();
 
             _showRestoreSessionButton = false;

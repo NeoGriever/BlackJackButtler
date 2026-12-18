@@ -15,7 +15,11 @@ public partial class BlackJackButtlerWindow
 {
     private void DrawSystemSettings(int level)
     {
-        DrawMoneyRingSettings();
+        if (ImGui.CollapsingHeader("Money Ring"))
+            DrawMoneyRingSettings();
+
+        if (!ImGui.CollapsingHeader("Other Settings")) return;
+        DrawStartStatisticsToggle();
         DrawSettingsToggle("Disable Update Popup", "system_disable_update_popup", ref _config.DisableUpdatePopup);
         if (BJBGui.Button("Open Changelog"))
             Plugin.Instance.OpenChangelog();
@@ -49,5 +53,12 @@ public partial class BlackJackButtlerWindow
         if (BJBGui.Button("Export Config File as JSON")) ExportConfig();
         ImGui.SameLine();
         if (BJBGui.Button("Import Config File as JSON")) ImportConfig();
+    }
+
+    private void DrawStartStatisticsToggle()
+    {
+        const string label = "Start statistics at table open";
+        DrawSettingsToggle(label, "start_stats_at_open", ref _config.StartStatisticsAtTableOpen,
+            Math.Max(260f, ImGui.GetCursorPosX() + ImGui.CalcTextSize(label).X + ImGui.GetStyle().ItemSpacing.X));
     }
 }

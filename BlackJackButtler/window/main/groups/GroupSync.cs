@@ -145,6 +145,7 @@ public partial class BlackJackButtlerWindow
             if (_hasGroupMembershipBaseline && !_knownGroupMemberKeys.Contains(memberKey))
             {
                 _newTradingPlayerKeys.Add(memberKey);
+                TimerManager.Event(_config, TimerSituation.PlayerJoined, name);
                 AddDebugLog($"[TradeAutoActivate] Marked newly joined member {name}@{homeWorldId}", false);
             }
 
@@ -177,6 +178,9 @@ public partial class BlackJackButtlerWindow
             }
         }
 
+        if (_hasGroupMembershipBaseline)
+            foreach (var oldKey in _knownGroupMemberKeys.Except(currentGroupMemberKeys).ToArray())
+                TimerManager.Event(_config, TimerSituation.PlayerLeft, oldKey.Split('@')[0]);
         _newTradingPlayerKeys.IntersectWith(currentGroupMemberKeys);
         _knownGroupMemberKeys.Clear();
         _knownGroupMemberKeys.UnionWith(currentGroupMemberKeys);
@@ -229,23 +233,20 @@ public partial class BlackJackButtlerWindow
         IsRecognitionActive = active;
         if (active)
         {
+            SessionManager.OpenTable();
             _readyGroupMemberCount = null;
             StatsLogManager.OnGroupDetectorStarted();
             SyncParty();
             ViewDirectionManager.CaptureCurrentRotation(_config);
-            _groupDetectorActivatedAt = StatsManager.IsRunning ? null : DateTime.Now;
-            if (UserStatisticsManager.HasSessions())
-                _triggerUserStatsSessionPrompt = true;
-            else
-            {
-                UserStatisticsManager.StartSession();
-                SaveSessionFromUI();
-            }
+            UserStatisticsManager.StartSession();
+            _selectedUserStatisticsPath = UserStatisticsManager.CurrentFilePath;
+            if (_config.StartStatisticsAtTableOpen && !StatsManager.IsRunning)
+                StartBankStatistics();
+            SaveSessionFromUI();
         }
         else
         {
-            _triggerUserStatsSessionPrompt = false;
-            _userStatsSessionPromptOpen = false;
+            SessionManager.CloseTable();
             UserStatisticsManager.StopSession();
             StatsLogManager.OnGroupDetectorStopped();
             if (!StatsManager.IsRunning)
@@ -256,7 +257,6 @@ public partial class BlackJackButtlerWindow
             );
             if (StatsManager.IsRunning)
                 SaveSessionFromUI();
-            _groupDetectorActivatedAt = null;
         }
 
         Plugin.Instance.UpdateEventHooks();

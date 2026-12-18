@@ -19,6 +19,7 @@ public partial class BlackJackButtlerWindow
 
     private void ApplyScalars(JObject j)
     {
+        TryApply<PartyFinderSettings>(j, nameof(Configuration.PartyFinder), v => _config.PartyFinder = v ?? new());
         TryApply<bool>  (j, "FirstDealThenPlay",                      v => _config.FirstDealThenPlay = v);
         TryApply<bool>  (j, "PlayerRollingForThemselves",             v => _config.PlayerRollingForThemselves = v);
         TryApply<bool>  (j, "IdenticalSplitOnly",                     v => _config.IdenticalSplitOnly = v);
@@ -68,8 +69,7 @@ public partial class BlackJackButtlerWindow
         TryApply<int>   (j, "DealerDrawsUntil",                       v => _config.DealerDrawsUntil = v);
         TryApply<bool>  (j, "DealerSoftRule",                         v => _config.DealerSoftRule = v);
         TryApply<bool>  (j, "SmallResult",                            v => _config.SmallResult = v);
-        TryApply<string>(j, "ResultTemplate",                         v => _config.ResultTemplate = v);
-        TryApply<List<ShortResultRule>>(j, "ShortResultRules",        v => _config.ShortResultRules = v);
+        TryApply<ShortResultSettings>(j, "ShortResults",              v => _config.ShortResults = v ?? new());
         TryApply<float> (j, "CommandSpeedMultiplier",                  v => _config.CommandSpeedMultiplier = v);
         TryApply<Vector4>(j, "HighlightColor",                        v => _config.HighlightColor = v);
         TryApply<Vector4>(j, "HighlightTextColor",                    v => _config.HighlightTextColor = v);
@@ -143,6 +143,7 @@ public partial class BlackJackButtlerWindow
         TryApply<bool>  (j, "UtcSummerTime",                             v => _config.UtcSummerTime = v);
         TryApply<bool>  (j, "UtcOffsetConfigured",                       v => _config.UtcOffsetConfigured = v);
         TryApply<bool>  (j, "BetLimitEntriesMigrated",                   v => _config.BetLimitEntriesMigrated = v);
+        TryApply<bool>  (j, "StartStatisticsAtTableOpen",                v => _config.StartStatisticsAtTableOpen = v);
         TryApply<bool>  (j, "MoneyRingEnabled",                          v => _config.MoneyRingEnabled = v);
         TryApply<bool>  (j, "MoneyRingInitialized",                      v => _config.MoneyRingInitialized = v);
     }

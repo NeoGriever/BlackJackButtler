@@ -51,6 +51,7 @@ public static partial class PayoutManagement
         _modularTradeSessionId = null;
 
         SetState(PayoutState.Targeting, $"Started for {p.DisplayName}, payout={amount:N0}, bank={p.Bank:N0}, chunk={_currentChunk:N0}");
+        TimerManager.Event(Plugin.Instance.Configuration, TimerSituation.Withdraw, p.DisplayName, amount);
         return PayoutStartResult.Started;
     }
 

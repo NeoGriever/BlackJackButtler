@@ -148,6 +148,8 @@ public partial class BlackJackButtlerWindow
 
         var snapshot = JObject.FromObject(snapshotConfig);
         snapshot.Remove("Presets");
+        snapshot.Remove(nameof(Configuration.PartyFinder));
+        snapshot.Remove("Timers");
         return snapshot;
     }
 

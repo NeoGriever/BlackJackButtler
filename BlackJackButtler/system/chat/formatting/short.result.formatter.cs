@@ -10,86 +10,41 @@ public static class ShortResultFormatter
         Configuration cfg,
         IReadOnlyList<string> winners,
         IReadOnlyList<string> pushed,
-        IReadOnlyList<string> loosed,
+        IReadOnlyList<string> lost,
         IReadOnlyList<string> busted
     )
     {
-        var rules = cfg.ShortResultRules;
-        if (rules == null || rules.Count == 0)
-            rules = Configuration.CreateDefaultShortResultRules();
+        var settings = cfg.ShortResults;
+        var winnerNames = JoinNames(winners);
+        var pushedNames = JoinNames(pushed);
+        var lostNames = JoinNames(lost);
+        var bustedNames = JoinNames(busted);
+        var sections = new List<string>(4);
 
-        var rows = rules.Select(rule => BuildRow(rule, winners, pushed, loosed, busted)).ToList();
-        var visible = rows.Select(row => row.BaseVisible).ToArray();
-
-        for (var pass = 0; pass < 3; pass++)
+        void Add(ShortResultSection section, string names)
         {
-            var next = new bool[rows.Count];
-            for (var i = 0; i < rows.Count; i++)
-            {
-                var row = rows[i];
-                if (!row.BaseVisible)
-                    continue;
+            if (names.Length == 0 && !section.UseEmptyText) return;
+            var template = names.Length == 0 ? section.EmptyText : section.Template;
+            if (string.IsNullOrWhiteSpace(template)) return;
 
-                var hasDataBefore = HasVisibleData(rows, visible, 0, i);
-                var hasDataAfter = HasVisibleData(rows, visible, i + 1, rows.Count);
-
-                if (row.Rule.VisibleIfContentBeforeIsEmpty && hasDataBefore)
-                    continue;
-                if (row.Rule.VisibleIfContentAfterIsEmpty && hasDataAfter)
-                    continue;
-
-                if (row.Rule.Data == ShortResultDataSource.None
-                    && !row.Rule.VisibleIfContentBeforeIsEmpty
-                    && !row.Rule.VisibleIfContentAfterIsEmpty
-                    && (!hasDataBefore || !hasDataAfter))
-                    continue;
-
-                next[i] = true;
-            }
-            visible = next;
+            // Section tokens contain only names. The editable template supplies the label.
+            var text = template
+                .Replace("${winners}", winnerNames)
+                .Replace("${pushed}", pushedNames)
+                .Replace("${lost}", lostNames)
+                .Replace("${loosers}", lostNames)
+                .Replace("${busted}", bustedNames)
+                .Trim();
+            if (text.Length > 0) sections.Add(text);
         }
 
-        return string.Concat(rows.Where((_, i) => visible[i]).Select(row => row.Content));
+        Add(settings.Winners, winnerNames);
+        Add(settings.Pushed, pushedNames);
+        Add(settings.Lost, lostNames);
+        Add(settings.Busted, bustedNames);
+        return string.Join(" | ", sections);
     }
 
-    private static ResultRow BuildRow(
-        ShortResultRule rule,
-        IReadOnlyList<string> winners,
-        IReadOnlyList<string> pushed,
-        IReadOnlyList<string> loosed,
-        IReadOnlyList<string> busted
-    )
-    {
-        IReadOnlyList<string> source = rule.Data switch
-        {
-            ShortResultDataSource.Winners => winners,
-            ShortResultDataSource.Pushed => pushed,
-            ShortResultDataSource.Loosed => loosed,
-            ShortResultDataSource.Busted => busted,
-            _ => Array.Empty<string>(),
-        };
-
-        var values = rule.Compress ? source.Distinct(StringComparer.OrdinalIgnoreCase) : source;
-        var data = string.Join(", ", values);
-        var isDataRow = rule.Data != ShortResultDataSource.None;
-        var baseVisible = !isDataRow || data.Length > 0 || rule.VisibleIfEmpty;
-        return new ResultRow(rule, baseVisible, isDataRow && baseVisible, (rule.Template ?? string.Empty).Replace("<data>", data));
-    }
-
-    private static bool HasVisibleData(IReadOnlyList<ResultRow> rows, IReadOnlyList<bool> visible, int start, int end)
-    {
-        for (var i = start; i < end; i++)
-        {
-            if (visible[i] && rows[i].ProducesDataContent)
-                return true;
-        }
-        return false;
-    }
-
-    private sealed record ResultRow(
-        ShortResultRule Rule,
-        bool BaseVisible,
-        bool ProducesDataContent,
-        string Content
-    );
+    private static string JoinNames(IReadOnlyList<string> names)
+        => string.Join(", ", names.Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase));
 }
