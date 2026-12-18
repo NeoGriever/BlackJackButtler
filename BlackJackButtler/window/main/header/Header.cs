@@ -31,14 +31,6 @@ public partial class BlackJackButtlerWindow
 
     private void DrawMainHeaderControls()
     {
-        var phaseText = GameEngine.CurrentPhase.ToString();
-        var phaseSize = ImGui.CalcTextSize(phaseText);
-        var savedCursor = ImGui.GetCursorPos();
-        float rightPadding = 10f;
-        ImGui.SetCursorPos(new Vector2(ImGui.GetWindowWidth() - phaseSize.X - rightPadding, savedCursor.Y + 2f));
-        ImGui.TextColored(new Vector4(1f, 0.65f, 0.2f, 1f), phaseText);
-        ImGui.SetCursorPos(savedCursor);
-
         var io = ImGui.GetIO();
         if (io.KeyCtrl && io.KeyShift)
         {
@@ -196,16 +188,49 @@ public partial class BlackJackButtlerWindow
             );
         }
 
-        if (io.KeyCtrl && io.KeyShift)
+        var spacing = ImGui.GetStyle().ItemSpacing.X;
+        var pfX = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - MainHeaderButtonWidth;
+        if (ImGui.GetItemRectMax().X - ImGui.GetWindowPos().X + spacing <= pfX)
+            ImGui.SameLine(pfX);
+        else
+            ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), pfX));
+
+        DrawPartyFinderButton();
+    }
+
+    private void DrawPartyFinderButton()
+    {
+        var recruiting = PartyFinderRecruitment.IsRecruiting;
+        var size = new Vector2(MainHeaderButtonWidth, 0);
+        if (recruiting && ImGui.GetIO().KeyCtrl && !_partyFinder.IsBusy)
         {
-            ImGui.SameLine();
-            ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.5f, 0.0f, 0.0f, 1.0f));
-            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.65f, 0.0f, 0.0f, 1.0f));
-            if (BJBGui.Button("PANIC##v2_panic", new Vector2(MainHeaderButtonWidth, 0)))
-                _panicConfirmStage = 1;
-            ImGui.PopStyleColor(2);
+            ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(0.7f, 0f, 0f, 1f));
+            ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.9f, 0.1f, 0.1f, 1f));
+            ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.5f, 0f, 0f, 1f));
+            if (BJBGui.Button("END##v2_party_finder_end", size)) _partyFinder.Stop();
+            ImGui.PopStyleColor(3);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("End Party Finder recruitment");
+            return;
+        }
+
+        ImGui.BeginDisabled(recruiting || _partyFinder.IsBusy);
+        if (BJBGui.Button("PF##v2_party_finder", size)) _partyFinder.Start(_config.PartyFinder);
+        ImGui.EndDisabled();
+        if (!ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) return;
+        if (recruiting)
+            ImGui.SetTooltip("Party Finder recruitment active. Hold CTRL to end it.");
+        else
+        {
+            var settings = _config.PartyFinder;
+            var raid = settings.Alliance ? PartyFinderRaid.Selected(settings.RaidId) : null;
+            ImGui.SetTooltip($"{raid?.Name ?? "Normal party"} | {(settings.MyWorldOnly ? "My World" : "Cross-world")} | Password {(settings.UsePassword ? "on" : "off")}");
         }
     }
+
+    private readonly PartyFinderRecruitment _partyFinder = new();
+
+    internal bool IsPartyFinderBusy => _partyFinder.IsBusy;
+    internal void UpdatePartyFinder() => _partyFinder.Update();
 
     private void DrawMainHeaderToggle(string id, ref bool value, string tooltip, float width)
     {

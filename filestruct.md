@@ -267,9 +267,11 @@ SOURCE DIRECTORY INDEX
     manager.viewdirection.cs
 
   BlackJackButtler/system/party/
-    Party and alliance detection and companion synchronization
+    Party and alliance detection, Party Finder recruitment and companion synchronization
     manager.companionsync.cs
     manager.groupcontext.cs
+    PartyFinderRaid.cs
+    PartyFinderRecruitment.cs
 
   BlackJackButtler/system/payments/payout/
     Payment routing and payout state machine
@@ -538,6 +540,10 @@ SOURCE DIRECTORY INDEX
     NearbySettings.cs
     NearbySounds.cs
 
+  BlackJackButtler/window/settings/partyfinder/
+    Party Finder settings
+    PartyFinderSettings.cs
+
   BlackJackButtler/window/settings/presets/
     Default presets
     DefaultPresets.cs
@@ -545,7 +551,7 @@ SOURCE DIRECTORY INDEX
   BlackJackButtler/window/settings/rules/
     Gameplay and result rules
     GameRulesSettings.cs
-    ShortResultRulesEditor.cs
+    ShortResultEditor.cs
     TripleDownStateSupport.cs
 
   BlackJackButtler/window/settings/sounds/

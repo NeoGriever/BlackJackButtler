@@ -39,7 +39,7 @@ public static partial class CommandExecutor
         VariableManager.SetVariable("isSinglePlayer", activePlayerCount == 1 ? "1" : "0");
         VariableManager.SetVariable("runUnlessSinglePlayer", activePlayerCount == 1 ? "" : "1");
 
-        string[] resVars = { "winners", "pushed", "loosers", "busted", "results" };
+        string[] resVars = { "winners", "pushed", "lost", "loosers", "busted", "results" };
         var variableSnapshot = VariableManager.SnapshotForUi();
         foreach (var varName in resVars)
         {

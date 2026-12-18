@@ -63,7 +63,7 @@ public partial class BlackJackButtlerWindow
         return page switch
         {
             Page.Regexes or Page.Vars or Page.Debug or Page.DrawLogic => level >= UserLevel.Dev,
-            Page.Messages or Page.Commands or Page.Presets => level >= UserLevel.Advanced,
+            Page.Messages or Page.Commands or Page.Timers or Page.Presets => level >= UserLevel.Advanced,
             Page.OwnButtons => false,
             _ => true,
         };

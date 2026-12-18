@@ -17,8 +17,5 @@ public partial class BlackJackButtlerWindow
 {
     private readonly PieAmountMenu _moneyRing = new();
 
-    private DateTime? _groupDetectorActivatedAt;
-    private bool _triggerUserStatsSessionPrompt;
-    private bool _userStatsSessionPromptOpen;
     private float _rotationEditDegrees;
 }

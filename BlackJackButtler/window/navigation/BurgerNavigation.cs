@@ -17,21 +17,7 @@ public partial class BlackJackButtlerWindow
     {
         if (!ImGui.BeginPopup("bjb_burger_menu", ImGuiWindowFlags.AlwaysAutoResize)) return;
 
-        NavButtonBurger(Page.Main, "Main");
-        ImGui.Separator();
-        if (ShouldShowPage(Page.Regexes, level))     NavButtonBurger(Page.Regexes, "Regex");
-        if (ShouldShowPage(Page.Messages, level))    NavButtonBurger(Page.Messages, "Messages");
-        if (ShouldShowPage(Page.Commands, level))    NavButtonBurger(Page.Commands, "Commands");
-        if (ShouldShowPage(Page.Presets, level))     NavButtonBurger(Page.Presets, "Presets");
-        ImGui.Separator();
-        if (ShouldShowPage(Page.Settings, level))    NavButtonBurger(Page.Settings, "Settings");
-        if (ShouldShowPage(Page.Stats, level))       NavButtonBurger(Page.Stats, "Stats");
-        ImGui.Separator();
-        if (ShouldShowPage(Page.Debug, level))       NavButtonBurger(Page.Debug, "DEBUG");
-        if (ShouldShowPage(Page.DrawLogic, level))   NavButtonBurger(Page.DrawLogic, "Draw Logic");
-        ImGui.Separator();
-        if (ShouldShowPage(Page.Thanks, level))      NavButtonBurger(Page.Thanks, "Thanks to");
-
+        DrawVerticalNavigation(level, burger: true);
         ImGui.EndPopup();
     }
 

@@ -77,6 +77,7 @@ public partial class BlackJackButtlerWindow
             bool removeRowAfterLeave = false;
             bool clickedLeave = hlLeave ? BJBGui.ButtonHighlighted($"X##{p.UIID}", new Vector2(-1, 0), _config.HighlightColor, _config.HighlightTextColor) : BJBGui.Button($"X##{p.UIID}", new Vector2(-1, 0));
             if (clickedLeave) {
+                TimerManager.Event(_config, TimerSituation.PlayerLeft, p.DisplayName);
                 _newTradingPlayerKeys.Remove(GetGroupMemberKey(p.Name, p.WorldId));
                 p.HighlightLeave = false;
                 var leavePhase = GameEngine.CurrentPhase;

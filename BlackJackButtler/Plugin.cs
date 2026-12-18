@@ -39,6 +39,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
     [PluginService] internal static IPlayerState PlayerState { get; private set; } = null!;
+    [PluginService] internal static IUnlockState UnlockState { get; private set; } = null!;
     [PluginService] internal static IObjectTable ObjectTable { get; private set; } = null!;
     [PluginService] internal static IPartyList PartyList { get; private set; } = null!;
     [PluginService] internal static ITargetManager TargetManager { get; private set; } = null!;
@@ -189,6 +190,7 @@ public sealed class Plugin : IDalamudPlugin
         ECommonsMain.Init(PluginInterface, this);
 
         Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        Configuration.PartyFinder ??= new();
 
 #if DEBUG
         if (Configuration.DebugTradeLogging)
@@ -197,9 +199,6 @@ public sealed class Plugin : IDalamudPlugin
             Configuration.Save();
         }
 #endif
-
-        if (Configuration.EnsureShortResultRules())
-            Configuration.Save();
 
         if (Configuration.EnsureLayout3Migrations())
             Configuration.Save();
@@ -252,6 +251,7 @@ public sealed class Plugin : IDalamudPlugin
         StatsManager.Init(Configuration);
         UserStatisticsManager.Init(PluginInterface.GetPluginConfigDirectory());
         RoundLogManager.Init(PluginInterface.GetPluginConfigDirectory());
+        PlayerHistoryManager.Init(PluginInterface.GetPluginConfigDirectory());
         StatsLogManager.Init(PluginInterface.GetPluginConfigDirectory());
         ActivityLogManager.Init(PluginInterface.GetPluginConfigDirectory());
         VipManager.Init(Path.GetDirectoryName(PluginInterface.GetPluginConfigDirectory())!);
@@ -428,7 +428,16 @@ public sealed class Plugin : IDalamudPlugin
     {
         if (mainWindow == null) return;
 
+        mainWindow.UpdateHousingAddress();
+        if (mainWindow.IsPartyFinderBusy)
+        {
+            mainWindow.UpdatePartyFinder();
+            if (!mainWindow.IsPartyFinderBusy) UpdateEventHooks();
+        }
+        if (!mainWindow.IsOpen && !mainWindow.IsRecognitionActive && !chatBoxWindow.IsOpen) return;
+
         DrainPendingChatMessages();
+        TimerManager.Tick(Configuration, mainWindow);
 
         if (!mainWindow.IsRecognitionActive)
         {
@@ -640,7 +649,8 @@ public sealed class Plugin : IDalamudPlugin
     public void UpdateEventHooks()
     {
         bool needChat = mainWindow.IsRecognitionActive || (chatBoxWindow != null && chatBoxWindow.IsOpen);
-        bool needFramework = mainWindow.IsOpen || mainWindow.IsRecognitionActive || needChat;
+        bool needFramework = mainWindow.IsOpen || mainWindow.IsPartyFinderBusy || needChat
+            || Configuration.BettingPresets.Any(p => p.CanActivateOnEntry());
 
         if (needFramework && !_frameworkHooked)
         {

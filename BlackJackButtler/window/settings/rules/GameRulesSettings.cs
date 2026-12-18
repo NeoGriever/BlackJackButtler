@@ -132,7 +132,7 @@ public partial class BlackJackButtlerWindow
                     () =>
                     {
                         DrawSettingsToggle("Short Result Messages", "short_results", ref _config.SmallResult);
-                        DrawShortResultRulesEditor();
+                        DrawShortResultEditor();
                     }
                 );
             }

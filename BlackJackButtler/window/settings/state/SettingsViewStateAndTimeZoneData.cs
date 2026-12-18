@@ -15,9 +15,6 @@ public partial class BlackJackButtlerWindow
     private string _timeZoneFilter = string.Empty;
     private bool _editingCustomUtc;
     private string _customUtcInput = string.Empty;
-    private string _armedBetPresetName = string.Empty;
-    private DateTime _armedBetPresetUntil = DateTime.MinValue;
-    private string _editingBetPresetColor = string.Empty;
 
     private sealed class TimeZoneOption
     {

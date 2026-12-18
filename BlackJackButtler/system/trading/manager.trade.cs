@@ -46,6 +46,7 @@ public static class TradeManager
             long before = p.Bank;
             p.Bank += _buffer;
             RecordTradeLine(p, before, p.Bank);
+            TimerManager.Event(Plugin.Instance.Configuration, TimerSituation.Trade, p.DisplayName, _buffer);
             CompanionSyncManager.SendPlayerBankBetUpdate(Plugin.Instance.Configuration, p);
             var window = Plugin.Instance.GetMainWindow();
             window.AddDebugLog($"[TradeManager] Committed: {_currentPartner} → {p.Name} bank += {_buffer}");
@@ -104,6 +105,7 @@ public static class TradeManager
                 long before = p.Bank;
                 p.Bank += _buffer;
                 RecordTradeLine(p, before, p.Bank);
+            TimerManager.Event(Plugin.Instance.Configuration, TimerSituation.Trade, p.DisplayName, _buffer);
                 CompanionSyncManager.SendPlayerBankBetUpdate(Plugin.Instance.Configuration, p);
                 window.AddDebugLog($"[TradeManager] Committed (fallback): {_currentPartner} bank += {_buffer}");
                 Plugin.Log.Information($"[TradeLedger] TradeCommit fallback: partner={_currentPartner}, player={p.DisplayName}, before={before:N0}, delta={_buffer:N0}, after={p.Bank:N0}");

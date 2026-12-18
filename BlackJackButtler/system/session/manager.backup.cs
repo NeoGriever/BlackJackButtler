@@ -17,6 +17,7 @@ public class SessionSnapshot
     public List<(int Index, GameSnapshot Snapshot)> GameHistory { get; set; } = new();
     public int CurrentHistoryIndex { get; set; }
     public bool IsRecognitionActive { get; set; }
+    public TableSession? Table { get; set; }
     public long StatsStartBank { get; set; }
     public long? StatsEndBank { get; set; }
     public DateTime? StatsStartTime { get; set; }
@@ -28,6 +29,11 @@ public class SessionSnapshot
 
 public static class SessionManager
 {
+    public static TableSession Table { get; private set; } = new();
+
+    public static void OpenTable() => Table = new TableSession { OpenedAtUtc = DateTime.UtcNow };
+    public static void CloseTable() => Table.ClosedAtUtc = DateTime.UtcNow;
+
     private static string GetSessionFilePath()
     {
         var pluginDir = Plugin.PluginInterface.GetPluginConfigDirectory();
@@ -49,6 +55,8 @@ public static class SessionManager
 
         try
         {
+            if (isRecognitionActive)
+                Table.TrackPlayers(players);
             var snapshot = new SessionSnapshot
             {
                 Timestamp = DateTime.UtcNow,
@@ -58,6 +66,7 @@ public static class SessionManager
                 GameHistory = GameLog.GetAllSnapshots(),
                 CurrentHistoryIndex = GameLog.CurrentIndex,
                 IsRecognitionActive = isRecognitionActive,
+                Table = Table,
                 StatsStartBank = StatsManager.StartBank,
                 StatsEndBank = StatsManager.EndBank,
                 StatsStartTime = StatsManager.StartTime,
@@ -76,7 +85,10 @@ public static class SessionManager
                 }
             );
 
-            File.WriteAllText(GetSessionFilePath(), json);
+            // Keep the previous backup intact until the new snapshot is complete.
+            var path = GetSessionFilePath();
+            File.WriteAllText(path + ".tmp", json);
+            File.Move(path + ".tmp", path, overwrite: true);
 
             Plugin.Log.Debug($"[SessionManager] Session saved - Phase: {phase}, Players: {players.Count}, Timestamp: {snapshot.Timestamp}");
         }
@@ -131,11 +143,7 @@ public static class SessionManager
 
     private static bool IsRestorableGameSession(SessionSnapshot? snapshot)
     {
-        if (snapshot == null || (!snapshot.IsRecognitionActive && !snapshot.StatsIsRunning))
-            return false;
-
-        return snapshot.StatsIsRunning || snapshot.CurrentPhase != GamePhase.Waiting
-            || snapshot.Players.Any(p => p.IsActivePlayer || p.Bank > 0 || p.CurrentBet > 0);
+        return snapshot != null && (snapshot.IsRecognitionActive || snapshot.StatsIsRunning);
     }
 
     public static void ClearSession()
@@ -168,7 +176,8 @@ public static class SessionManager
         out PlayerState dealer,
         out GamePhase phase,
         out List<(int, GameSnapshot)> history,
-        out int currentHistoryIndex
+        out int currentHistoryIndex,
+        out bool tableOpen
     )
     {
         players = new List<PlayerState>();
@@ -176,6 +185,7 @@ public static class SessionManager
         phase = GamePhase.Waiting;
         history = new List<(int, GameSnapshot)>();
         currentHistoryIndex = 0;
+        tableOpen = false;
 
         var snapshot = LoadSession();
         if (snapshot == null || !IsRestorableGameSession(snapshot))
@@ -195,12 +205,22 @@ public static class SessionManager
             StatsManager.EndTime = snapshot.StatsEndTime;
             StatsManager.Tips = snapshot.StatsTips;
             StatsManager.IsRunning = snapshot.StatsIsRunning;
-            StatsManager.SaveReport();
-            if (!string.IsNullOrWhiteSpace(snapshot.UserStatisticsFilePath)
-                && File.Exists(snapshot.UserStatisticsFilePath))
-                UserStatisticsManager.ResumeSession(snapshot.UserStatisticsFilePath);
-            else
-                UserStatisticsManager.ContinueCurrentOrLatestSession();
+            tableOpen = snapshot.IsRecognitionActive;
+            Table = snapshot.Table ?? new TableSession();
+            if (tableOpen)
+            {
+                if (!string.IsNullOrWhiteSpace(snapshot.UserStatisticsFilePath)
+                    && File.Exists(snapshot.UserStatisticsFilePath))
+                    UserStatisticsManager.ResumeSession(snapshot.UserStatisticsFilePath);
+                else
+                    UserStatisticsManager.ContinueCurrentOrLatestSession();
+
+                // Older backups only recorded the user statistics start and the last save.
+                Table.OpenedAtUtc ??= UserStatisticsManager.StartedAtUtc is DateTime start && start <= snapshot.Timestamp
+                    ? start : snapshot.Timestamp;
+                Table.ClosedAtUtc = null;
+                Table.TrackPlayers(players);
+            }
 
             Plugin.Log.Information($"[SessionManager] Session restored successfully - {players.Count} players, Phase: {phase}");
             return true;

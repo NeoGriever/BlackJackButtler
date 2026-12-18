@@ -7,7 +7,6 @@ public partial class BlackJackButtlerWindow
 {
     private void DrawMoneyRingSettings()
     {
-        Header("Money Ring");
         DrawSettingsToggle("Money Ring", "money_ring_enabled", ref _config.MoneyRingEnabled);
         _config.MoneyRingEntries ??= Configuration.CreateDefaultMoneyRingEntries();
 

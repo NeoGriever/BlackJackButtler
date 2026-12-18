@@ -91,6 +91,6 @@ public static class VariableManager
             }
         }
 
-        return result;
+        return TimerManager.ReplaceSituationTokens(result);
     }
 }

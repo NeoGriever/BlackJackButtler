@@ -117,22 +117,12 @@ public static partial class GameEngine
 
             VariableManager.SetVariable("winners", FormatResultCategory(winList.Distinct().ToList(), "Winner", "Winners"));
             VariableManager.SetVariable("pushed", FormatResultCategory(pushList.Distinct().ToList(), "Pushed", "Pushed"));
-            VariableManager.SetVariable("loosers", FormatResultCategory(lossList.Distinct().ToList(), "Lost", "Lost"));
+            var lost = FormatResultCategory(lossList.Distinct().ToList(), "Lost", "Lost");
+            VariableManager.SetVariable("lost", lost);
+            VariableManager.SetVariable("loosers", lost);
             VariableManager.SetVariable("busted", FormatResultCategory(bustList.Distinct().ToList(), "Busted", "Busted"));
 
-            var variableSnapshot = VariableManager.SnapshotForUi();
-            string GetV(string n) => variableSnapshot.FirstOrDefault(v => v.Name == n)?.Value ?? "";
-
-            var defaultResults = ShortResultFormatter.Render(cfg, winList, pushList, lossList, bustList);
-            var resultTemplate = string.IsNullOrWhiteSpace(cfg.ResultTemplate) ? "${results}" : cfg.ResultTemplate;
-            var renderedResults = resultTemplate
-                .Replace("${results}", defaultResults)
-                .Replace("<results>", defaultResults)
-                .Replace("${winners}", GetV("winners"))
-                .Replace("${pushed}", GetV("pushed"))
-                .Replace("${loosers}", GetV("loosers"))
-                .Replace("${busted}", GetV("busted"));
-            VariableManager.SetVariable("results", renderedResults);
+            VariableManager.SetVariable("results", ShortResultFormatter.Render(cfg, winList, pushList, lossList, bustList));
 
             await CommandExecutor.ExecuteGroup("ResultSmall", dealer.DisplayName, cfg);
         }
@@ -196,7 +186,8 @@ public static partial class GameEngine
             RoundLogManager.RecordPayoutTrace(trace);
 
         ActivityLogManager.LogRoundEnd(dealer, players);
-        RoundLogManager.AddRound(dealer, players, cfg);
+        SessionManager.Table.RecordRound(players);
+        PlayerHistoryManager.Record(RoundLogManager.AddRound(dealer, players, cfg));
 
         SaveSessionIfNeeded(players);
         dealer.IsCurrentTurn = false;

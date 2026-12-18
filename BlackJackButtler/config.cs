@@ -13,7 +13,6 @@ public enum NearbyShapeMode { Circle, Rectangle }
 public enum PartyNearbyJCommandMode { None, PartyInvite }
 public enum ButtonBarLayout { Horizontal, Vertical }
 public enum BetLimitEntryKind { MinBet, Vip, Normal }
-public enum ShortResultDataSource { None, Winners, Pushed, Loosed, Busted }
 public enum GilVisualMode { Plain, Grouped, FixedGroup }
 public enum MenuStyleMode { Sidebar, BurgerMenu, TopTabs }
 [Flags]
@@ -32,24 +31,37 @@ public enum DebugPayoutExecutorVariant { Automatic, ModularTrade, Dropbox }
 #endif
 
 [Serializable]
-public sealed class ShortResultRule
+public sealed class PartyFinderSettings
 {
-    public ShortResultDataSource Data = ShortResultDataSource.None;
-    public bool VisibleIfEmpty;
-    public bool VisibleIfContentBeforeIsEmpty;
-    public bool VisibleIfContentAfterIsEmpty;
-    public bool Compress;
-    public string Template = string.Empty;
+    public bool MyWorldOnly = true;
+    public bool UsePassword = true;
+    public string Password = "7777";
+    public bool Alliance;
+    public ushort RaidId = 92; // ContentFinderCondition: The Labyrinth of the Ancients
 
-    public ShortResultRule Clone() => new()
+    internal bool TryGetPassword(out ushort value)
     {
-        Data = Data,
-        VisibleIfEmpty = VisibleIfEmpty,
-        VisibleIfContentBeforeIsEmpty = VisibleIfContentBeforeIsEmpty,
-        VisibleIfContentAfterIsEmpty = VisibleIfContentAfterIsEmpty,
-        Compress = Compress,
-        Template = Template,
-    };
+        value = 0;
+        return Password is { Length: 4 } && Password.All(char.IsAsciiDigit)
+            && ushort.TryParse(Password, out value);
+    }
+}
+
+[Serializable]
+public sealed class ShortResultSection
+{
+    public string Template = string.Empty;
+    public bool UseEmptyText;
+    public string EmptyText = string.Empty;
+}
+
+[Serializable]
+public sealed class ShortResultSettings
+{
+    public ShortResultSection Winners = new() { Template = "Winners: ${winners}", EmptyText = "Winners: Nobody" };
+    public ShortResultSection Pushed = new() { Template = "Pushed: ${pushed}", EmptyText = "Pushed: Nobody" };
+    public ShortResultSection Lost = new() { Template = "Lost: ${lost}", EmptyText = "Lost: Nobody" };
+    public ShortResultSection Busted = new() { Template = "Busted: ${busted}", EmptyText = "Busted: Nobody" };
 }
 
 [Serializable]
@@ -108,6 +120,7 @@ public sealed class Configuration : IPluginConfiguration
     public int CompanionTimeoutMs = 200;
     public bool EnableAllianceSupport = true;
     public string AllianceNearbyCommandName = "";
+    public PartyFinderSettings PartyFinder = new();
 
     public List<CommandGroup> CommandGroups = new();
     public List<CommandGroup> CustomCommandGroups = new();
@@ -116,6 +129,7 @@ public sealed class Configuration : IPluginConfiguration
     public List<string> CustomButtonOrder = new();
     public List<MessageBatch> MessageBatches = new();
     public List<UserRegexEntry> UserRegexes = new();
+    public List<TimerEntry> Timers = new();
 
     public List<PresetEntry> Presets = new();
     public string? ActivePresetName = null;
@@ -174,9 +188,7 @@ public sealed class Configuration : IPluginConfiguration
     public int DealerDrawsUntil = 17;
     public bool DealerSoftRule = true;
     public bool SmallResult = false;
-    public string ResultTemplate = "${results}";
-    public List<ShortResultRule> ShortResultRules = new();
-    public bool ShortResultRulesInitialized = false;
+    public ShortResultSettings ShortResults = new();
     public int AutoContinueMinimumPlayers = 1;
     public bool EnableAntiDouble = false;
     public Vector4 HighlightColor = new Vector4(1.0f, 1.0f, 0.0f, 1.0f);
@@ -203,6 +215,7 @@ public sealed class Configuration : IPluginConfiguration
     public bool UtcOffsetConfigured = false;
 
     public bool dismissDevWarning = false;
+    public bool StartStatisticsAtTableOpen = false;
     public bool HashedStats = true;
     public bool StatsSubtractPlayerBanks = true;
     public long StatsHouseBank = 0;
@@ -319,42 +332,6 @@ public sealed class Configuration : IPluginConfiguration
     public static string[] StandardBatchNames => DefaultsManager.GetDefaultMessages().Select(m => m.Name).ToArray();
     public static string[] StandardRegexNames => DefaultsManager.GetDefaultRegex().Select(r => r.Name).ToArray();
 
-    public static List<ShortResultRule> CreateDefaultShortResultRules() => new()
-    {
-        new() { Data = ShortResultDataSource.Winners, Compress = true, Template = "Winners: <data>" },
-        new() { Data = ShortResultDataSource.None, Template = " | " },
-        new() { Data = ShortResultDataSource.Pushed, Compress = true, Template = "Pushed: <data>" },
-        new() { Data = ShortResultDataSource.None, Template = " | " },
-        new() { Data = ShortResultDataSource.Loosed, Compress = true, Template = "Lost: <data>" },
-        new() { Data = ShortResultDataSource.None, Template = " | " },
-        new() { Data = ShortResultDataSource.Busted, Compress = true, Template = "Busted: <data>" },
-    };
-
-    public bool EnsureShortResultRules()
-    {
-        if (ShortResultRulesInitialized)
-            return false;
-
-        ShortResultRules ??= new List<ShortResultRule>();
-        var defaults = CreateDefaultShortResultRules();
-
-        if (ShortResultRules.Count == 0)
-        {
-            ShortResultRules = defaults;
-        }
-        else
-        {
-            while (ShortResultRules.Count > defaults.Count
-                && HasRulePrefix(ShortResultRules, defaults))
-            {
-                ShortResultRules.RemoveRange(0, defaults.Count);
-            }
-        }
-
-        ShortResultRulesInitialized = true;
-        return true;
-    }
-
     public bool EnsureAutoContinueMinimumPlayersValid()
     {
         var clamped = Math.Clamp(AutoContinueMinimumPlayers, 1, 4);
@@ -362,26 +339,6 @@ public sealed class Configuration : IPluginConfiguration
             return false;
 
         AutoContinueMinimumPlayers = clamped;
-        return true;
-    }
-
-    private static bool HasRulePrefix(IReadOnlyList<ShortResultRule> rules, IReadOnlyList<ShortResultRule> prefix)
-    {
-        if (rules.Count < prefix.Count)
-            return false;
-
-        for (var i = 0; i < prefix.Count; i++)
-        {
-            var left = rules[i];
-            var right = prefix[i];
-            if (left.Data != right.Data
-                || left.VisibleIfEmpty != right.VisibleIfEmpty
-                || left.VisibleIfContentBeforeIsEmpty != right.VisibleIfContentBeforeIsEmpty
-                || left.VisibleIfContentAfterIsEmpty != right.VisibleIfContentAfterIsEmpty
-                || left.Compress != right.Compress
-                || !string.Equals(left.Template, right.Template, StringComparison.Ordinal))
-                return false;
-        }
         return true;
     }
 
@@ -861,6 +818,7 @@ public sealed class PresetEntry
     public bool ApplySettingsVisual = true;
     public bool ApplySettingsSystem = false;
     public bool ApplyDrawLogic = false;
+    public bool ApplyTimers = true;
 
     public DateTime CreatedAt = DateTime.UtcNow;
     public DateTime UpdatedAt = DateTime.UtcNow;
@@ -909,8 +867,14 @@ public sealed class BetLimitEntry
 public sealed class BettingPreset
 {
     public string Name = "New Preset";
+    public string HousingAddress = string.Empty;
+    // Keep existing automatic bindings working when loading presets from older versions.
+    public bool AddressEnabled = true;
+    public bool ActivateOnEntry;
     public List<BetLimitEntry> Entries = new();
     public Vector4? Color = null;
+
+    public bool CanActivateOnEntry() => AddressEnabled && ActivateOnEntry && !string.IsNullOrWhiteSpace(HousingAddress);
 }
 
 [Serializable]

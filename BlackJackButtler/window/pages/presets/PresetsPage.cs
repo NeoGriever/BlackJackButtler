@@ -15,7 +15,7 @@ public partial class BlackJackButtlerWindow
 {
     private static readonly string[] SettingsGeneralFields = {
         "EnableBankInput", "CommandSpeedMultiplier", "WageIntervalMode",
-        "SmallResult", "ResultTemplate", "ShortResultRules",
+        "SmallResult", "ShortResults",
     };
     private static readonly string[] SettingsAutomationFields = {
         "EnableAutomation", "ShowAutoDealerDrawButton", "ShowAutoPlayerHandButton",
@@ -64,7 +64,7 @@ public partial class BlackJackButtlerWindow
     };
     private static readonly string[] SettingsSystemFields = {
         "EnableCompanionSync", "CompanionServerAddress", "CompanionTimeoutMs",
-        "DisableUpdatePopup", "HashedStats", "AllianceNearbyCommandName",
+        "DisableUpdatePopup", "HashedStats", "StartStatisticsAtTableOpen", "AllianceNearbyCommandName",
         "MoneyRingEnabled", "MoneyRingInitialized", "MoneyRingEntries",
     };
     private static readonly string[] DrawLogicFields = {
@@ -81,6 +81,7 @@ public partial class BlackJackButtlerWindow
     private static readonly string[] OwnButtonFields = { "CustomCommandGroups", "CustomButtonEntries", "CustomButtonEntriesMigrated", "CustomButtonOrder" };
     private static readonly string[] MessageFields = { "MessageBatches" };
     private static readonly string[] RegexFields = { "UserRegexes" };
+    private static readonly string[] TimerFields = { "Timers" };
 
     private static readonly System.Text.RegularExpressions.Regex _pvSeRegex =
         new(
@@ -146,6 +147,7 @@ public partial class BlackJackButtlerWindow
         {
             var obj = JObject.FromObject(_config);
             obj.Remove("Presets");
+            obj.Remove(nameof(Configuration.PartyFinder)); // Keep the recruitment password out of shared presets.
             var now2 = DateTime.UtcNow;
             int ns = _config.Presets.Count > 0 ? _config.Presets.Max(p => p.SortOrder) + 1 : 0;
             _config.Presets.Add(
@@ -214,6 +216,7 @@ public partial class BlackJackButtlerWindow
                                     ApplySettingsVisual = e["ApplySettingsVisual"]?.Value<bool>() ?? lSet,
                                     ApplySettingsSystem = e["ApplySettingsSystem"]?.Value<bool>() ?? false,
                                     ApplyDrawLogic = e["ApplyDrawLogic"]?.Value<bool>() ?? false,
+                                    ApplyTimers = e["ApplyTimers"]?.Value<bool>() ?? true,
                                     CommandsCheckboxMigrated = true, SettingsCategoryMigrated = true, MessagesCategoryMigrated = true,
                                     CreatedAt = e["CreatedAt"]?.Value<DateTime>() ?? now3,
                                     UpdatedAt = now3,
@@ -244,14 +247,16 @@ public partial class BlackJackButtlerWindow
         }
 
         ImGui.Spacing();
-        ImGui.Checkbox("Show Assigment Rule Options", ref _showPresetAssignmentRuleOptions);
+        ImGui.Checkbox("Show Assignment Rule Options", ref _showPresetAssignmentRuleOptions);
         ImGui.Spacing();
 
-        if (ImGui.BeginTable("##preset_layout", 2, ImGuiTableFlags.Resizable | ImGuiTableFlags.SizingStretchProp))
+        if (ImGui.BeginTable("##preset_layout", 2, ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.NoSavedSettings))
         {
-        ImGui.TableSetupColumn("Presets", ImGuiTableColumnFlags.WidthStretch, 0.58f);
-        ImGui.TableSetupColumn("Preview", ImGuiTableColumnFlags.WidthStretch, 0.42f);
+        ImGui.TableSetupColumn("Preview", ImGuiTableColumnFlags.WidthFixed, 400f);
+        ImGui.TableSetupColumn("Presets", ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableNextRow();
+        ImGui.TableNextColumn();
+        DrawPresetPreviewColumn();
         ImGui.TableNextColumn();
 
         ImGui.BeginChild("##preset_scroll", new Vector2(0, ImGui.GetContentRegionAvail().Y), false);
@@ -309,7 +314,7 @@ public partial class BlackJackButtlerWindow
             ImGui.SameLine(0, 5);
 
             bool inPreview = _presetPreviewStack.Contains(preset.PresetId);
-            if (ImGui.Button(inPreview ? "<##preview" : ">##preview", new Vector2(24f, 0)))
+            if (ImGui.Button(inPreview ? ">##preview" : "<##preview", new Vector2(24f, 0)))
             {
                 if (inPreview)
                     _presetPreviewStack.Remove(preset.PresetId);
@@ -479,8 +484,6 @@ public partial class BlackJackButtlerWindow
 
         ImGui.EndChild();
 
-        ImGui.TableNextColumn();
-        DrawPresetPreviewColumn();
         ImGui.EndTable();
         }
 
@@ -571,6 +574,7 @@ public partial class BlackJackButtlerWindow
                             ApplySettingsVisual = dp.ApplySettingsVisual,
                             ApplySettingsSystem = dp.ApplySettingsSystem,
                             ApplyDrawLogic = dp.ApplyDrawLogic,
+                            ApplyTimers = dp.ApplyTimers,
                             CommandsCheckboxMigrated = true,
                             SettingsCategoryMigrated = true,
                             MessagesCategoryMigrated = true,
@@ -617,23 +621,23 @@ public partial class BlackJackButtlerWindow
         var cGold = new Vector4(1.00f, 0.80f, 0.20f, 1f);
         var cRed = new Vector4(1.00f, 0.35f, 0.35f, 1f);
         var cGreen = new Vector4(0.35f, 1.00f, 0.55f, 1f);
-        var sepCol = new Vector4(0.40f, 0.40f, 0.40f, 0.60f);
 
-        CChk("Regex", ref preset.ApplyRegexes, cBlue, Page.Regexes); ImGui.SameLine(0, 2);
-        CChk("Messages Default", ref preset.ApplyMessagesDefault, cBlue, Page.Messages); ImGui.SameLine(0, 2);
-        CChk("Messages Custom", ref preset.ApplyMessagesCustom, cBlue, Page.Messages); ImGui.SameLine(0, 2);
-        CChk("Commands", ref preset.ApplyStandardCommands, cPurp, Page.Commands); ImGui.SameLine(0, 2);
-        CChk("Own Buttons", ref preset.ApplyOwnButtons, cPurp, Page.Commands);
-        ImGui.SameLine(0, 4); ImGui.TextColored(sepCol, "|"); ImGui.SameLine(0, 4);
-        CChk("Settings > General", ref preset.ApplySettingsGeneral, cGold, Page.Settings); ImGui.SameLine(0, 2);
-        CChk("Settings > Automation", ref preset.ApplySettingsAutomation, cGold, Page.Settings); ImGui.SameLine(0, 2);
-        CChk("Settings > Rules", ref preset.ApplySettingsRules, cGold, Page.Settings); ImGui.SameLine(0, 2);
-        CChk("Settings > Betting", ref preset.ApplySettingsBetting, cGold, Page.Settings); ImGui.SameLine(0, 2);
-        CChk("Settings > Time & Delay", ref preset.ApplySettingsTimeDelay, cGold, Page.Settings); ImGui.SameLine(0, 2);
-        CChk("Settings > Nearby Players", ref preset.ApplySettingsNearbyPlayers, cGold, Page.Settings); ImGui.SameLine(0, 2);
+        CChk("Regex", ref preset.ApplyRegexes, cBlue, Page.Regexes); ImGui.SameLine(0, 0);
+        CChk("Messages Default", ref preset.ApplyMessagesDefault, cBlue, Page.Messages); ImGui.SameLine(0, 0);
+        CChk("Messages Custom", ref preset.ApplyMessagesCustom, cBlue, Page.Messages); ImGui.SameLine(0, 0);
+        CChk("Commands", ref preset.ApplyStandardCommands, cPurp, Page.Commands); ImGui.SameLine(0, 0);
+        CChk("Own Buttons", ref preset.ApplyOwnButtons, cPurp, Page.Commands); ImGui.SameLine(0, 0);
+        CChk("Timers", ref preset.ApplyTimers, cPurp, Page.Timers);
+        ImGui.SameLine(0, 5);
+        CChk("Settings > Main", ref preset.ApplySettingsGeneral, cGold, Page.Settings); ImGui.SameLine(0, 0);
+        CChk("Settings > Auto", ref preset.ApplySettingsAutomation, cGold, Page.Settings); ImGui.SameLine(0, 0);
+        CChk("Settings > Rules", ref preset.ApplySettingsRules, cGold, Page.Settings); ImGui.SameLine(0, 0);
+        CChk("Settings > Bet", ref preset.ApplySettingsBetting, cGold, Page.Settings); ImGui.SameLine(0, 0);
+        CChk("Settings > Time", ref preset.ApplySettingsTimeDelay, cGold, Page.Settings); ImGui.SameLine(0, 0);
+        CChk("Settings > Nearby", ref preset.ApplySettingsNearbyPlayers, cGold, Page.Settings); ImGui.SameLine(0, 0);
         CChk("Settings > Visual", ref preset.ApplySettingsVisual, cGold, Page.Settings);
-        ImGui.SameLine(0, 4); ImGui.TextColored(sepCol, "|"); ImGui.SameLine(0, 4);
-        CChk("Settings > System", ref preset.ApplySettingsSystem, cRed, Page.Settings); ImGui.SameLine(0, 2);
+        ImGui.SameLine(0, 5);
+        CChk("Settings > System", ref preset.ApplySettingsSystem, cRed, Page.Settings); ImGui.SameLine(0, 0);
         CChk("Draw Logic", ref preset.ApplyDrawLogic, cGreen, Page.DrawLogic);
     }
 
@@ -658,7 +662,7 @@ public partial class BlackJackButtlerWindow
             _presetPreviewStack.Clear();
         }
         ImGui.SameLine();
-        if (_presetPreviewStack.Count == 0) ImGui.BeginDisabled();
+        ImGui.BeginDisabled(_presetPreviewStack.Count == 0);
         if (BJBGui.Button("Use as shown##preset_preview_apply", new Vector2(130f, 0)))
         {
             var stack = _presetPreviewStack
@@ -670,7 +674,7 @@ public partial class BlackJackButtlerWindow
                 ApplyPreset(preset);
             _presetPreviewStack.Clear();
         }
-        if (_presetPreviewStack.Count == 0) ImGui.EndDisabled();
+        ImGui.EndDisabled();
     }
 
     private string BuildPresetStackPreview()
@@ -688,6 +692,11 @@ public partial class BlackJackButtlerWindow
             try { snap = JsonConvert.DeserializeObject<Configuration>(preset.SnapshotJson) ?? previewConfig; }
             catch { continue; }
 
+            if (preset.ApplySettingsGeneral)
+            {
+                previewConfig.SmallResult = snap.SmallResult;
+                previewConfig.ShortResults = snap.ShortResults;
+            }
             if (preset.ApplyStandardCommands && snap.CommandGroups.Count > 0)
                 previewConfig.CommandGroups = snap.CommandGroups;
             if (preset.ApplyOwnButtons && snap.CustomCommandGroups.Count > 0)
@@ -738,7 +747,7 @@ public partial class BlackJackButtlerWindow
         PlayerState currentTarget = previewDealer;
         string previewWinners = string.Empty;
         string previewPushed = string.Empty;
-        string previewLoosers = string.Empty;
+        string previewLost = string.Empty;
         string previewBusted = string.Empty;
         string previewResults = string.Empty;
         string? lastPreviewGroupChatMessage = null;
@@ -817,18 +826,10 @@ public partial class BlackJackButtlerWindow
 
             previewWinners = ResultCategory(winList, "Winner", "Winners");
             previewPushed = ResultCategory(pushList, "Pushed", "Pushed");
-            previewLoosers = ResultCategory(lossList, "Lost", "Lost");
+            previewLost = ResultCategory(lossList, "Lost", "Lost");
             previewBusted = ResultCategory(bustList, "Busted", "Busted");
 
-            var defaultResults = ShortResultFormatter.Render(src, winList, pushList, lossList, bustList);
-            var resultTemplate = string.IsNullOrWhiteSpace(src.ResultTemplate) ? "${results}" : src.ResultTemplate;
-            previewResults = resultTemplate
-                .Replace("${results}", defaultResults)
-                .Replace("<results>", defaultResults)
-                .Replace("${winners}", previewWinners)
-                .Replace("${pushed}", previewPushed)
-                .Replace("${loosers}", previewLoosers)
-                .Replace("${busted}", previewBusted);
+            previewResults = ShortResultFormatter.Render(src, winList, pushList, lossList, bustList);
         }
 
         string GetPreviewResultGroup()
@@ -863,12 +864,14 @@ public partial class BlackJackButtlerWindow
                 .Replace("${dealerHand}", dealerCards)
                 .Replace("<winners>", previewWinners)
                 .Replace("<pushed>", previewPushed)
-                .Replace("<loosers>", previewLoosers)
+                .Replace("<lost>", previewLost)
+                .Replace("<loosers>", previewLost)
                 .Replace("<busted>", previewBusted)
                 .Replace("<results>", previewResults)
                 .Replace("${winners}", previewWinners)
                 .Replace("${pushed}", previewPushed)
-                .Replace("${loosers}", previewLoosers)
+                .Replace("${lost}", previewLost)
+                .Replace("${loosers}", previewLost)
                 .Replace("${busted}", previewBusted)
                 .Replace("${results}", previewResults)
                 .Replace("${HandIndex}", "")
@@ -1068,6 +1071,7 @@ public partial class BlackJackButtlerWindow
     {
         var current = JObject.FromObject(_config);
         current.Remove("Presets");
+        current.Remove(nameof(Configuration.PartyFinder));
 
         JObject snap;
         try { snap = JObject.Parse(preset.SnapshotJson); }
@@ -1092,6 +1096,7 @@ public partial class BlackJackButtlerWindow
         if (preset.ApplySettingsVisual)          CopyFields(SettingsVisualFields);
         if (preset.ApplySettingsSystem)          CopyFields(SettingsSystemFields);
         if (preset.ApplyDrawLogic)               CopyFields(DrawLogicFields);
+        if (preset.ApplyTimers)                  CopyFields(TimerFields);
         if (preset.ApplyStandardCommands)        CopyFields(StandardCommandFields);
         if (preset.ApplyOwnButtons)              CopyFields(OwnButtonFields);
         if (preset.ApplyRegexes)                 CopyFields(RegexFields);
@@ -1188,7 +1193,8 @@ public partial class BlackJackButtlerWindow
 
     private void ApplyPreset(PresetEntry preset)
     {
-        var snap = JsonConvert.DeserializeObject<Configuration>(preset.SnapshotJson);
+        var snapshot = JObject.Parse(preset.SnapshotJson);
+        var snap = snapshot.ToObject<Configuration>();
         if (snap == null) return;
 
         if (preset.ApplySettingsGeneral)
@@ -1196,9 +1202,7 @@ public partial class BlackJackButtlerWindow
             _config.EnableBankInput                     = snap.EnableBankInput;
             _config.CommandSpeedMultiplier              = snap.CommandSpeedMultiplier;
             _config.SmallResult                         = snap.SmallResult;
-            _config.ResultTemplate                      = snap.ResultTemplate;
-            _config.ShortResultRules                    = snap.ShortResultRules?.Select(r => r.Clone()).ToList()
-                ?? Configuration.CreateDefaultShortResultRules();
+            _config.ShortResults                        = snap.ShortResults;
         }
 
         if (preset.ApplySettingsAutomation)
@@ -1339,6 +1343,8 @@ public partial class BlackJackButtlerWindow
             _config.CompanionServerAddress   = snap.CompanionServerAddress;
             _config.CompanionTimeoutMs       = snap.CompanionTimeoutMs;
             _config.DisableUpdatePopup       = snap.DisableUpdatePopup;
+            if (snapshot[nameof(Configuration.StartStatisticsAtTableOpen)] != null)
+                _config.StartStatisticsAtTableOpen = snap.StartStatisticsAtTableOpen;
             _config.AllianceNearbyCommandName = snap.AllianceNearbyCommandName;
             _config.MoneyRingEnabled          = snap.MoneyRingEnabled;
             _config.MoneyRingEntries          = snap.MoneyRingInitialized || snap.MoneyRingEntries?.Count > 0 ? snap.MoneyRingEntries?.Select(entry => entry.Clone()).ToList() ?? new List<MoneyRingEntry>() : Configuration.CreateDefaultMoneyRingEntries();
@@ -1350,6 +1356,9 @@ public partial class BlackJackButtlerWindow
             _config.DrawLogicEntries    = snap.DrawLogicEntries;
             _config.DrawLogicStartEntry = snap.DrawLogicStartEntry;
         }
+
+        if (preset.ApplyTimers && snapshot["Timers"] != null)
+            _config.Timers = snap.Timers ?? new List<TimerEntry>();
 
         if (preset.ApplyStandardCommands) _config.CommandGroups = snap.CommandGroups;
         if (preset.ApplyOwnButtons)
@@ -1424,6 +1433,7 @@ public partial class BlackJackButtlerWindow
         if (preset.ApplySettingsVisual)          count += CountDiffs(current, snapshot, SettingsVisualFields);
         if (preset.ApplySettingsSystem)          count += CountDiffs(current, snapshot, SettingsSystemFields);
         if (preset.ApplyDrawLogic)               count += CountDiffs(current, snapshot, DrawLogicFields);
+        if (preset.ApplyTimers && snapshot["Timers"] != null) count += CountDiffs(current, snapshot, TimerFields);
         if (preset.ApplyStandardCommands)        count += CountDiffs(current, snapshot, StandardCommandFields);
         if (preset.ApplyOwnButtons)              count += CountDiffs(current, snapshot, OwnButtonFields);
         if (preset.ApplyMessagesDefault || preset.ApplyMessagesCustom)
@@ -1439,6 +1449,8 @@ public partial class BlackJackButtlerWindow
         {
             var a = current[field];
             var b = snapshot[field];
+            if (b == null && field == nameof(Configuration.StartStatisticsAtTableOpen)) continue;
+            if (b == null && field == nameof(Configuration.ShortResults)) b = JObject.FromObject(new ShortResultSettings());
             if (a == null && b == null) continue;
             if (a == null || b == null || !JToken.DeepEquals(a, b)) count++;
         }
@@ -1466,6 +1478,7 @@ public partial class BlackJackButtlerWindow
         ["ApplySettingsVisual"]         = preset.ApplySettingsVisual,
         ["ApplySettingsSystem"]         = preset.ApplySettingsSystem,
         ["ApplyDrawLogic"]              = preset.ApplyDrawLogic,
+        ["ApplyTimers"]                 = preset.ApplyTimers,
     };
 
     private void ExportSinglePreset(PresetEntry preset)
@@ -1579,6 +1592,7 @@ public partial class BlackJackButtlerWindow
             preset.ApplySettingsVisual          = lastEntry["ApplySettingsVisual"]?.Value<bool>()          ?? lSet;
             preset.ApplySettingsSystem          = lastEntry["ApplySettingsSystem"]?.Value<bool>()          ?? false;
             preset.ApplyDrawLogic               = lastEntry["ApplyDrawLogic"]?.Value<bool>()               ?? false;
+            preset.ApplyTimers                  = lastEntry["ApplyTimers"]?.Value<bool>()                 ?? true;
             preset.CommandsCheckboxMigrated  = true;
             preset.SettingsCategoryMigrated  = true;
             preset.MessagesCategoryMigrated  = true;
@@ -1621,7 +1635,8 @@ public partial class BlackJackButtlerWindow
                  | (p.ApplySettingsNearbyPlayers   ? 2048  : 0)
                  | (p.ApplySettingsVisual          ? 4096  : 0)
                  | (p.ApplySettingsSystem          ? 8192  : 0)
-                 | (p.ApplyDrawLogic               ? 16384 : 0);
+                 | (p.ApplyDrawLogic               ? 16384 : 0)
+                 | (p.ApplyTimers                  ? 32768 : 0);
         float hue = (mask * 137.508f) % 360f / 360f;
         return HsvToRgba(hue, 0.60f, 0.90f);
     }
