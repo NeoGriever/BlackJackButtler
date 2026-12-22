@@ -26,6 +26,7 @@ public partial class BlackJackButtlerWindow
         ImGui.TextUnformatted("Party Finder");
         ImGui.Spacing();
         ImGui.TextUnformatted("Recruitment");
+        _tutorial.Mark(Tour.Recruitment);
         ImGui.SameLine(column);
         if (BJBOnOffSwitch.Draw("pf_world", ref settings.MyWorldOnly, "My World", "Cross-world", 112f))
             _save();
@@ -39,6 +40,7 @@ public partial class BlackJackButtlerWindow
             settings.Password = new string(password.Where(char.IsAsciiDigit).ToArray());
             _save();
         }
+        _tutorial.Mark(Tour.Password);
         if (settings.UsePassword && !settings.TryGetPassword(out _))
         {
             ImGui.SameLine();
@@ -47,6 +49,7 @@ public partial class BlackJackButtlerWindow
 
         var selected = PartyFinderRaid.Selected(settings.RaidId);
         DrawToggle("Alliance", "pf_alliance", ref settings.Alliance, selected != null);
+        _tutorial.Mark(Tour.Alliance);
         if (selected == null)
         {
             ImGui.SameLine();

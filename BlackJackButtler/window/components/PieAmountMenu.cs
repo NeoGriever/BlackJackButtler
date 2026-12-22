@@ -28,7 +28,14 @@ internal sealed class PieAmountMenu
     private const float OuterRadius = 118f;
     private string? _activeId;
 
-    public PieAmountSelection? Draw(string id, IReadOnlyList<PieAmountOption> options)
+    private static PieAmountOperation Operation(bool shift, bool ctrl, bool adjustmentsOnly)
+    {
+        if (adjustmentsOnly) return shift ? PieAmountOperation.Subtract : PieAmountOperation.Add;
+        if (!shift) return PieAmountOperation.Set;
+        return ctrl ? PieAmountOperation.Subtract : PieAmountOperation.Add;
+    }
+
+    public PieAmountSelection? Draw(string id, IReadOnlyList<PieAmountOption> options, bool adjustmentsOnly = false)
     {
         if (options.Count == 0) return null;
         var center = ImGui.GetCursorScreenPos() + new Vector2(HitRadius);
@@ -43,7 +50,7 @@ internal sealed class PieAmountMenu
         var offset = io.MousePos - center;
         var distance = offset.Length();
         var hovered = dragging && distance >= DeadZone && distance <= OuterRadius ? SliceAt(offset, options.Count) : -1;
-        var operation = io.KeyShift ? io.KeyCtrl ? PieAmountOperation.Subtract : PieAmountOperation.Add : PieAmountOperation.Set;
+        var operation = Operation(io.KeyShift, io.KeyCtrl, adjustmentsOnly);
         PieAmountSelection? selection = null;
         if (dragging && ImGui.IsMouseReleased(ImGuiMouseButton.Left))
         {
@@ -92,7 +99,7 @@ internal sealed class PieAmountMenu
                 draw.AddText(labelCenter - ImGui.CalcTextSize(label) * 0.5f, ImGui.GetColorU32(Vector4.One), label);
             }
             draw.AddCircle(center, DeadZone, ImGui.GetColorU32(new Vector4(1f, 1f, 1f, 0.3f)), 48);
-            DrawLegend(draw, center);
+            DrawLegend(draw, center, adjustmentsOnly ? "Shift: subtract" : "Drag: set   SHIFT: +   SHIFT + CTRL: -");
             var handle = distance > 0f ? center + offset / distance * Math.Min(distance, OuterRadius) : center;
             var windowMin = ImGui.GetWindowPos();
             draw.PushClipRect(windowMin, windowMin + ImGui.GetWindowSize());
@@ -113,9 +120,8 @@ internal sealed class PieAmountMenu
         ) % optionCount;
     }
 
-    private static void DrawLegend(ImDrawListPtr draw, Vector2 center)
+    private static void DrawLegend(ImDrawListPtr draw, Vector2 center, string legend)
     {
-        const string legend = "Drag: set   SHIFT: +   SHIFT + CTRL: -";
         var textSize = ImGui.CalcTextSize(legend);
         var topLeft = center + new Vector2(-textSize.X * 0.5f - 9f, OuterRadius + 12f);
         var bottomRight = topLeft + textSize + new Vector2(18f, 10f);

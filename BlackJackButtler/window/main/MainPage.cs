@@ -6,8 +6,14 @@ public partial class BlackJackButtlerWindow
 {
     private void DrawMainPage()
     {
+        if (_tutorial.RestartRequested) StopDebugTutorial();
+        if (_debugDemo is { OnMain: true } demo)
+        {
+            DrawDebugTutorialTable(demo);
+            return;
+        }
 #if DEBUG
-        if (DrawDebugVisualArtstyleModeSwitch())
+        if (!_tutorial.Guides(Tour.Table) && DrawDebugVisualArtstyleModeSwitch())
         {
             DrawDebugVisualCanvas();
             return;

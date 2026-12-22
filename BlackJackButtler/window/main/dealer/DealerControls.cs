@@ -34,7 +34,7 @@ public partial class BlackJackButtlerWindow
             bool canStartRound = GameEngine.CanStartInitialDeal(_players, out var startBlockedReason);
             if (!canStartRound) ImGui.BeginDisabled();
             bool hlNewRound = _highlightNewRound;
-            bool clickedNewRound = hlNewRound ? BJBGui.SmallButtonHighlighted("Start New Round", _config.HighlightColor, _config.HighlightTextColor) : BJBGui.SmallButton("Start New Round");
+            bool clickedNewRound = hlNewRound ? BJBGui.SmallButtonHighlighted("Start New Round") : BJBGui.SmallButton("Start New Round");
             if (clickedNewRound)
             {
                 _highlightNewRound = false;

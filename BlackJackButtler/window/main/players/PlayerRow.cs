@@ -66,7 +66,7 @@ public partial class BlackJackButtlerWindow
         ImGui.TableNextColumn();
         if (!p.IsActivePlayer) {
             bool hlJoin = p.HighlightJoin;
-            bool clickedJoin = hlJoin ? BJBGui.ButtonHighlighted($">##{p.UIID}", new Vector2(-1, 0), _config.HighlightColor, _config.HighlightTextColor) : BJBGui.Button($">##{p.UIID}", new Vector2(-1, 0));
+            bool clickedJoin = hlJoin ? BJBGui.ButtonHighlighted($">##{p.UIID}", new Vector2(-1, 0)) : BJBGui.Button($">##{p.UIID}", new Vector2(-1, 0));
             if (clickedJoin)
             {
                 ActivatePlayer(p);
@@ -75,7 +75,7 @@ public partial class BlackJackButtlerWindow
         else {
             bool hlLeave = p.HighlightLeave;
             bool removeRowAfterLeave = false;
-            bool clickedLeave = hlLeave ? BJBGui.ButtonHighlighted($"X##{p.UIID}", new Vector2(-1, 0), _config.HighlightColor, _config.HighlightTextColor) : BJBGui.Button($"X##{p.UIID}", new Vector2(-1, 0));
+            bool clickedLeave = hlLeave ? BJBGui.ButtonHighlighted($"X##{p.UIID}", new Vector2(-1, 0)) : BJBGui.Button($"X##{p.UIID}", new Vector2(-1, 0));
             if (clickedLeave) {
                 TimerManager.Event(_config, TimerSituation.PlayerLeft, p.DisplayName);
                 _newTradingPlayerKeys.Remove(GetGroupMemberKey(p.Name, p.WorldId));
@@ -160,7 +160,7 @@ public partial class BlackJackButtlerWindow
                 holdHighlighted = true;
             }
 
-            bool clickedHold = holdHighlighted ? BJBGui.ButtonHighlighted($"H##hold_{p.UIID}", _config.HighlightColor, _config.HighlightTextColor) : p.IsOnBench ? BJBGui.Button($"H##hold_{p.UIID}", BJBGui.OrangeHighlightTextColor) : BJBGui.Button($"H##hold_{p.UIID}");
+            bool clickedHold = holdHighlighted ? BJBGui.ButtonHighlighted($"H##hold_{p.UIID}") : p.IsOnBench ? BJBGui.Button($"H##hold_{p.UIID}", BJBGui.OrangeHighlightTextColor) : BJBGui.Button($"H##hold_{p.UIID}");
             if (clickedHold)
             {
                 p.HighlightPause = false;
@@ -365,7 +365,7 @@ public partial class BlackJackButtlerWindow
             ImGui.SameLine();
             if (!canTellPlayer) ImGui.BeginDisabled();
             bool hlTell = p.HighlightTell && canTellPlayer;
-            bool clickedTell = hlTell ? BJBGui.SmallButtonHighlighted($"T##tell_{p.UIID}", _config.HighlightColor, _config.HighlightTextColor) : BJBGui.SmallButton($"T##tell_{p.UIID}");
+            bool clickedTell = hlTell ? BJBGui.SmallButtonHighlighted($"T##tell_{p.UIID}") : BJBGui.SmallButton($"T##tell_{p.UIID}");
             if (clickedTell)
             {
                 p.HighlightTell = false;
@@ -444,14 +444,14 @@ public partial class BlackJackButtlerWindow
         bool betOutOfRange = p.CurrentBet < _config.MinBet || p.CurrentBet > effectiveMaxBet;
         bool hlBet = p.HighlightBet;
         if (hlBet)
-            ImGui.PushStyleColor(ImGuiCol.FrameBg, _config.HighlightColor);
+            ImGui.PushStyleColor(ImGuiCol.FrameBg, BJBGui.HighlightColor);
         long betBefore = p.CurrentBet;
         var betRingOptions = GetMoneyRingOptions();
         bool showBetRing = betRingOptions.Length > 0;
         ImGui.SetNextItemWidth(
             showBetRing ? Math.Max(32f, ImGui.GetContentRegionAvail().X - 18f - ImGui.GetStyle().ItemSpacing.X) : -1f
         );
-        Vector4? betTextColor = betOutOfRange ? new Vector4(1f, 0.55f, 0.1f, 1f) : hlBet ? _config.HighlightTextColor : null;
+        Vector4? betTextColor = betOutOfRange ? new Vector4(1f, 0.55f, 0.1f, 1f) : hlBet ? BJBGui.HighlightTextColor : null;
         bool betEdited = BJBGui.InputLongFormatted($"##bet_{p.UIID}", ref p.CurrentBet, betTextColor);
         if (betEdited)
         {

@@ -15,13 +15,18 @@ public static class NearbyAutoActManager
     private static readonly Queue<QueueItem> Queue = new();
     private static readonly HashSet<string> Queued = new(StringComparer.OrdinalIgnoreCase);
 
+    public static void Reset()
+    {
+        Inside.Clear();
+        Queue.Clear();
+        Queued.Clear();
+    }
+
     public static void Update(List<NearbyPlayerInfo> nearby, Configuration cfg)
     {
-        if (!cfg.NearbyAutoActEnabled || string.IsNullOrWhiteSpace(cfg.NearbyAutoActCommandName))
+        if (!cfg.NearbyFeatureEnabled || !cfg.NearbyAutoActEnabled || string.IsNullOrWhiteSpace(cfg.NearbyAutoActCommandName))
         {
-            Inside.Clear();
-            Queue.Clear();
-            Queued.Clear();
+            Reset();
             return;
         }
 
@@ -78,7 +83,7 @@ public static class NearbyAutoActManager
                 if (!string.IsNullOrWhiteSpace(previousName))
                     GameEngine.TargetPlayer(previousName, previousWorld);
             },
-            () => cfg.NearbyAutoActEnabled
+            () => cfg.NearbyFeatureEnabled && cfg.NearbyAutoActEnabled
         );
     }
 }

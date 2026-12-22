@@ -27,6 +27,7 @@ public partial class BlackJackButtlerWindow
                 Plugin.Instance.CloseButtonBar();
                 _save();
             }
+            _tutorial.Mark(Tour.Buttons);
             if (ImGui.IsItemHovered()) ImGui.SetTooltip("Show buttons here");
             ImGui.Spacing();
             return;
@@ -41,6 +42,7 @@ public partial class BlackJackButtlerWindow
             Plugin.Instance.OpenButtonBar();
             _save();
         }
+        _tutorial.Mark(Tour.Buttons);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Pop out buttons");
 
         ImGui.Spacing();
@@ -87,62 +89,8 @@ public partial class BlackJackButtlerWindow
 
             string displayLabel = !string.IsNullOrEmpty(group.ButtonLabel) ? group.ButtonLabel : group.Name;
 
-            if (prevWasButton)
-            {
-                if (!vertical)
-                    ImGui.SameLine();
-
-                bool estMono = group.UseCustomFont ? group.CustomUseMono : _config.CustomButtonUseMono;
-                if (estMono) ImGui.PushFont(UiBuilder.MonoFont);
-                float estScale = group.UseCustomFontScale ? group.CustomFontScale : _config.CustomButtonFontScale;
-                if (estScale != 1.0f) ImGui.SetWindowFontScale(estScale);
-
-                float estPadH = group.UseCustomPadding ? group.CustomPaddingH : _config.CustomButtonPaddingH;
-                float textWidth = ImGui.CalcTextSize(displayLabel).X;
-                float buttonWidth = textWidth + estPadH * 2 + ImGui.GetStyle().ItemSpacing.X;
-
-                if (estScale != 1.0f) ImGui.SetWindowFontScale(1.0f);
-                if (estMono) ImGui.PopFont();
-
-                if (!vertical && buttonWidth > ImGui.GetContentRegionAvail().X)
-                    ImGui.NewLine();
-            }
-
-            bool useMono = group.UseCustomFont ? group.CustomUseMono : _config.CustomButtonUseMono;
-            if (useMono) ImGui.PushFont(UiBuilder.MonoFont);
-
-            float scale = group.UseCustomFontScale ? group.CustomFontScale : _config.CustomButtonFontScale;
-            if (scale != 1.0f) ImGui.SetWindowFontScale(scale);
-
-            float padH = group.UseCustomPadding ? group.CustomPaddingH : _config.CustomButtonPaddingH;
-            float padV = group.UseCustomPadding ? group.CustomPaddingV : _config.CustomButtonPaddingV;
-            ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, new Vector2(padH, padV));
-
-            int colorPushCount = 0;
-            if (group.UseCustomButtonColor)
-            {
-                ImGui.PushStyleColor(ImGuiCol.Button, group.CustomButtonColor);
-                colorPushCount++;
-            }
-            if (group.UseCustomTextColor)
-            {
-                ImGui.PushStyleColor(ImGuiCol.Text, group.CustomTextColor);
-                colorPushCount++;
-            }
-
-            bool clicked;
             var buttonSize = _config.ButtonBarFixedWidth ? new Vector2(_config.ButtonBarFixedWidthValue, 0) : Vector2.Zero;
-
-            if (colorPushCount > 0 && group.UseCustomTextColor)
-                clicked = buttonSize.X > 0 ? ImGui.Button($"{displayLabel}##{idSuffix}_{i}", buttonSize) : ImGui.Button($"{displayLabel}##{idSuffix}_{i}");
-            else
-                clicked = buttonSize.X > 0 ? BJBGui.Button($"{displayLabel}##{idSuffix}_{i}", buttonSize) : BJBGui.Button($"{displayLabel}##{idSuffix}_{i}");
-
-            if (colorPushCount > 0) ImGui.PopStyleColor(colorPushCount);
-
-            ImGui.PopStyleVar();
-            if (scale != 1.0f) ImGui.SetWindowFontScale(1.0f);
-            if (useMono) ImGui.PopFont();
+            bool clicked = BJBGui.CustomButton($"{displayLabel}##{idSuffix}_{i}", buttonSize, group, prevWasButton && !vertical);
 
             if (clicked)
             {

@@ -20,7 +20,7 @@ public partial class BlackJackButtlerWindow
         if (!enabled) ImGui.BeginDisabled();
         bool shouldHighlight = highlightField && enabled;
 
-        bool clicked = shouldHighlight ? BJBGui.ButtonHighlighted($"{label}##btn_{label}_{p.UIID}", _config.HighlightColor, _config.HighlightTextColor) : BJBGui.Button($"{label}##btn_{label}_{p.UIID}");
+        bool clicked = shouldHighlight ? BJBGui.ButtonHighlighted($"{label}##btn_{label}_{p.UIID}") : BJBGui.Button($"{label}##btn_{label}_{p.UIID}");
 
         if (clicked)
         {

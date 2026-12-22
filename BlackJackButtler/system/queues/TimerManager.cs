@@ -5,14 +5,23 @@ using System.Threading;
 using System.Threading.Tasks;
 using BlackJackButtler.Windows;
 using BlackJackButtler.Chat;
+using Newtonsoft.Json;
 
 namespace BlackJackButtler;
 
 public enum TimerSchedule { Interval, SpecificTime, Situation }
 public enum TimerSituation { PlayerCount, PlayerJoined, PlayerAction, Trade, Withdraw, PlayerLeft }
-public enum TimerAction { Command, CustomButton, SystemEvent, PayoutAll, Chat }
+public enum TimerAction { Command, CustomButton, SystemEvent, PayoutAll, Chat, TableOpen, PFOpen }
 public enum TimerRuleMode { Ignore, Active, Inactive }
 public enum TimerCountComparison { LessThan, MoreThan }
+
+[Serializable]
+public sealed record TimerActionStep
+{
+    public TimerAction Action = TimerAction.Chat;
+    public string Value = "";
+    internal bool IsOpening => Action is TimerAction.TableOpen or TimerAction.PFOpen;
+}
 
 [Serializable]
 public sealed class TimerActiveRange
@@ -24,7 +33,7 @@ public sealed class TimerActiveRange
 }
 
 [Serializable]
-public sealed class TimerEntry
+public sealed class TimerEntry : HousingAddressBinding
 {
     public string Id = Guid.NewGuid().ToString("N");
     public string Name = "New Timer";
@@ -32,16 +41,23 @@ public sealed class TimerEntry
     public System.Numerics.Vector4 Color = new(0.35f, 0.7f, 1f, 1f);
     public TimerSchedule Schedule;
     public TimerSituation Situation;
-    public TimerAction Action = TimerAction.Chat;
-    public string ActionValue = "/echo Timer event";
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace, NullValueHandling = NullValueHandling.Ignore)]
+    public List<TimerActionStep> Actions = [new() { Value = "/echo Timer event" }];
+
+    // Older configurations and presets store one action directly on the timer.
+    [JsonProperty("Action")]
+    private TimerAction LegacyAction { set => Actions[0].Action = value; }
+    [JsonProperty("ActionValue")]
+    private string? LegacyValue { set => Actions[0].Value = value ?? ""; }
     public int IntervalSeconds = 1800;
     public DateTime Anchor = DateTime.Now;
     public bool FitToEnabled = true;
     public int RoundSeconds = 1800;
     public bool WindowEnabled = true;
     public int WindowSeconds = 300;
+    [JsonProperty(ObjectCreationHandling = ObjectCreationHandling.Replace)]
     public List<int> SpecificTimes = new() { 12 * 3600 };
-    public int DelaySeconds = 3;
+    public int DelaySeconds;
     public int PlayerCount = 1;
     public bool RestrictHours;
     public int ActiveFromSeconds;
@@ -62,6 +78,27 @@ public sealed class TimerEntry
     public TimerRuleMode PlayersRule;
     public bool StatsStateStarted = true;
     public TimerRuleMode StatsRule;
+
+    public bool IsAvailableAt(string address) => !AddressEnabled || MatchesAddress(address);
+    internal bool HasOpeningAction => Actions.Exists(step => step.IsOpening);
+
+    internal TimerEntry Duplicate()
+    {
+        var copy = (TimerEntry)MemberwiseClone();
+        copy.Id = Guid.NewGuid().ToString("N");
+        copy.Name = Name + " (Copy)";
+        copy.Enabled = false;
+        copy.ActivateOnEntry = false;
+        copy.Actions = Actions.ConvertAll(step => step with { });
+        copy.SpecificTimes = [.. SpecificTimes ?? []];
+        copy.ActiveTimes = ActiveTimes?.ConvertAll(range => new TimerActiveRange
+        {
+            Enabled = range.Enabled,
+            FromSeconds = range.FromSeconds,
+            DurationSeconds = range.DurationSeconds
+        }) ?? [];
+        return copy;
+    }
 }
 
 public static partial class TimerManager
@@ -160,14 +197,14 @@ public static partial class TimerManager
 
     private static bool MatchesCurrentRules(TimerEntry timer, BlackJackButtlerWindow window)
     {
+        if (!timer.Enabled || timer.Actions.Count == 0 || !timer.IsAvailableAt(window.TimerHousingAddress)) return false;
         EnsureRules(timer);
         var count = window.GetPlayers().Count(p => p.IsActivePlayer && !p.IsDealer);
         var tableMatch = window.IsRecognitionActive == timer.TableStateOpen;
         var playersMatch = timer.PlayersComparison == TimerCountComparison.LessThan
             ? count < timer.PlayersThreshold : count > timer.PlayersThreshold;
         var statsMatch = StatsManager.IsRunning == timer.StatsStateStarted;
-        return timer.Enabled
-            && MatchesRule(timer.TableRule, tableMatch)
+        return MatchesRule(timer.TableRule, tableMatch)
             && MatchesRule(timer.PlayersRule, playersMatch)
             && MatchesRule(timer.StatsRule, statsMatch);
     }
@@ -175,14 +212,21 @@ public static partial class TimerManager
     private static bool MatchesRule(TimerRuleMode rule, bool condition)
         => rule == TimerRuleMode.Ignore || (rule == TimerRuleMode.Active) == condition;
 
-    public static void Tick(Configuration config, BlackJackButtlerWindow window)
+    public static void Tick(Configuration config, BlackJackButtlerWindow window, bool openingsOnly = false)
     {
         var now = DateTime.Now;
         var timers = config.Timers ?? new List<TimerEntry>();
-        var count = window.GetPlayers().Count(p => p.IsInParty && !p.IsDealer && !p.IsImaginaryPlayer);
-        if (_previousPlayerCount >= 0 && count != _previousPlayerCount)
-            Event(config, TimerSituation.PlayerCount, "", count);
-        _previousPlayerCount = count;
+        if (openingsOnly)
+        {
+            if (!timers.Any(t => t.Enabled && t.HasOpeningAction)) return;
+        }
+        else
+        {
+            var count = window.GetPlayers().Count(p => p.IsInParty && !p.IsDealer && !p.IsImaginaryPlayer);
+            if (_previousPlayerCount >= 0 && count != _previousPlayerCount)
+                Event(config, TimerSituation.PlayerCount, "", count);
+            _previousPlayerCount = count;
+        }
 
         lock (Gate)
         {
@@ -194,8 +238,9 @@ public static partial class TimerManager
         }
         foreach (var timer in timers.ToArray())
         {
+            if (openingsOnly && !timer.HasOpeningAction) continue;
             var state = Observe(timer, now, out var previous, out var changed);
-            if (!CanRun(timer, window, now))
+            if (!CanRun(timer, window, now) || (timer.HasOpeningAction && !window.CanRunOpeningAction))
             {
                 lock (Gate)
                     foreach (var key in Pending.Keys.Where(k => k.StartsWith(timer.Id + ":", StringComparison.Ordinal)).ToArray())
@@ -234,7 +279,7 @@ public static partial class TimerManager
                                 && current.Version == pending.Version)
                                 current.QueuedVersion = 0;
                     }
-                    var accepted = Queue(config, window, timer, pending.Target, pending.Amount, DateTime.MaxValue,
+                    var accepted = Queue(config, window, timer, pending.Target, pending.Amount, DateTime.MaxValue, state.Revision,
                         () => { lock (Gate) return LatestEventVersion.TryGetValue(pending.Key, out var latest) && latest == pending.Version; },
                         claim: Claim, onCompleted: Completed);
                     lock (Gate)
@@ -255,9 +300,7 @@ public static partial class TimerManager
                 if (now > center.AddSeconds(tolerance)) continue;
                 if (state.LastCenter >= center) continue;
                 state.LastCenter = center;
-                var revision = state.Revision;
-                Queue(config, window, timer, "", 0, center.AddSeconds(tolerance),
-                    () => IsRevisionCurrent(timer.Id, revision));
+                Queue(config, window, timer, "", 0, center.AddSeconds(tolerance), state.Revision);
             }
         }
     }
@@ -285,43 +328,88 @@ public static partial class TimerManager
         }
     }
 
-    public static void Try(Configuration config, TimerEntry timer) => Queue(config, Plugin.Instance.GetMainWindow(), timer, "", 0, DateTime.MaxValue, null, true);
+    public static void Try(Configuration config, TimerEntry timer) =>
+        Queue(config, Plugin.Instance.GetMainWindow(), timer, "", 0, DateTime.MaxValue, 0, force: true);
 
     private static bool Queue(Configuration config, BlackJackButtlerWindow window, TimerEntry timer, string target, long amount,
-        DateTime expires, Func<bool>? extraValid, bool force = false, Func<bool>? claim = null, Action? onCompleted = null)
+        DateTime expires, int revision, Func<bool>? extraValid = null, bool force = false,
+        Func<bool>? claim = null, Action? onCompleted = null)
     {
         var id = timer.Id;
         var queueKey = "Timer:" + id + (target.Length == 0 ? "" : ":" + target.ToUpperInvariant());
-        var action = timer.Action;
-        var value = timer.ActionValue ?? "";
-        var chat = value.Replace("<s_t>", target, StringComparison.OrdinalIgnoreCase)
-                        .Replace("<s_a>", amount == 0 ? "" : amount.ToString(), StringComparison.OrdinalIgnoreCase);
-        return GameActionQueueManager.Enqueue("Timer:" + timer.Name, async () =>
+        var context = "Timer:" + timer.Name;
+        var generation = GameActionQueueManager.Generation;
+        var actions = timer.Actions.ConvertAll(step => step with { });
+        if (actions.Count == 0) return false;
+
+        // A trigger owns one queue slot. Claim it once, even when it contains several actions.
+        // TableOpen can itself change a starting condition, so only check rules at the start.
+        bool Current() => generation == GameActionQueueManager.Generation &&
+            (force || (config.Timers?.Contains(timer) == true && timer.Enabled &&
+                timer.IsAvailableAt(window.TimerHousingAddress) && IsRevisionCurrent(id, revision)));
+        bool CanStart() => Current() && (force || (DateTime.Now <= expires && CanRun(timer, window, DateTime.Now)))
+            && (extraValid?.Invoke() ?? true);
+        bool BeginStep(int index) => index == 0 ? (claim?.Invoke() ?? true) : Current();
+
+        return GameActionQueueManager.Enqueue(context, async () =>
         {
-            if (claim != null && !claim()) return;
-            var recipient = string.IsNullOrEmpty(target) ? window.GetDealer().DisplayName : target;
-            switch (action)
+            for (var i = 0; i < actions.Count; i++)
+            {
+                var step = actions[i];
+                bool more = i + 1 < actions.Count;
+                if (step.IsOpening)
+                {
+                    // The queue runs on a worker. Open the table and native PF UI on the game thread.
+                    bool started = false;
+                    await Plugin.Framework.RunOnTick(() =>
+                    {
+                        if ((i == 0 && !CanStart()) || !BeginStep(i) || !window.CanRunOpeningAction) return;
+                        if (step.Action == TimerAction.TableOpen && !window.OpenTableFromTimer()) return;
+                        if (step.Action == TimerAction.PFOpen) window.StartPartyFinderRecruitment();
+                        started = true;
+                    });
+                    if (!started) return;
+                    if (more && step.Action == TimerAction.PFOpen)
+                        while (window.IsPartyFinderBusy && Current()) await Task.Delay(50);
+                }
+                else
+                {
+                    if (!BeginStep(i)) return;
+                    await ExecuteStep(step, config, window, target, amount, context);
+                    if (step.Action == TimerAction.PayoutAll ||
+                        (step.Action != TimerAction.Chat && string.Equals(step.Value, "Payout", StringComparison.OrdinalIgnoreCase)))
+                        while (PayoutManagement.IsActive && generation == GameActionQueueManager.Generation) await Task.Delay(100);
+                }
+                if (more) await GameActionQueueManager.WaitForCommandsAsync(context, generation);
+            }
+        }, queueKey, actions[0].IsOpening ? null : CanStart, onCompleted);
+    }
+
+    private static async Task ExecuteStep(TimerActionStep step, Configuration config, BlackJackButtlerWindow window,
+        string target, long amount, string context)
+    {
+        var previous = Context.Value;
+        Context.Value = (target, amount);
+        try
+        {
+            switch (step.Action)
             {
                 case TimerAction.Command:
                 case TimerAction.CustomButton:
                 case TimerAction.SystemEvent:
-                    var previous = Context.Value;
-                    Context.Value = (target, amount);
-                    try { await CommandExecutor.ExecuteGroup(value, recipient, config); }
-                    finally { Context.Value = previous; }
+                    if (string.IsNullOrWhiteSpace(step.Value)) return;
+                    var recipient = string.IsNullOrEmpty(target) ? window.GetDealer().DisplayName : target;
+                    await CommandExecutor.ExecuteGroup(step.Value, recipient, config);
                     break;
                 case TimerAction.PayoutAll:
                     PayoutManagement.TryStartPayoutSequence(window.GetPlayers().Where(p => p.IsActivePlayer));
                     break;
                 case TimerAction.Chat:
-                    if (!string.IsNullOrWhiteSpace(chat)) await ChatCommandRouter.SendAsync(chat, config, "Timer:" + timer.Name);
+                    if (!string.IsNullOrWhiteSpace(step.Value))
+                        await ChatCommandRouter.SendAsync(step.Value, config, context);
                     break;
             }
-            if (action == TimerAction.PayoutAll || (action == TimerAction.SystemEvent && value.Equals("Payout", StringComparison.OrdinalIgnoreCase)))
-                while (PayoutManagement.IsActive) await Task.Delay(100);
-        }, queueKey,
-            () => (force || (config.Timers?.Any(t => t.Id == id && CanRun(t, window, DateTime.Now)) == true
-                              && DateTime.Now <= expires)) && (extraValid?.Invoke() ?? true),
-            onCompleted);
+        }
+        finally { Context.Value = previous; }
     }
 }

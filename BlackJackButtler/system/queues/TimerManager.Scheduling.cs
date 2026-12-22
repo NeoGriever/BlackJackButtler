@@ -22,14 +22,16 @@ public static partial class TimerManager
         EnsureActiveTimes(timer);
         EnsureRules(timer);
         return string.Join("|",
-            timer.Enabled, timer.Schedule, timer.IntervalSeconds, timer.Anchor.Ticks,
+            timer.Enabled, timer.AddressEnabled, timer.HousingAddress, timer.ActivateOnEntry,
+            timer.Schedule, timer.IntervalSeconds, timer.Anchor.Ticks,
             timer.FitToEnabled, timer.RoundSeconds, timer.WindowEnabled, timer.WindowSeconds,
             string.Join(",", timer.SpecificTimes ?? new List<int>()),
             string.Join(",", timer.ActiveTimes.Select(range =>
                 $"{range.Id}:{range.Enabled}:{range.FromSeconds}:{range.DurationSeconds}")),
             timer.TableRule, timer.TableStateOpen, timer.PlayersRule, timer.PlayersComparison,
             timer.PlayersThreshold, timer.StatsRule, timer.StatsStateStarted,
-            timer.Situation, timer.DelaySeconds, timer.PlayerCount, timer.Action, timer.ActionValue);
+            timer.Situation, timer.DelaySeconds, timer.PlayerCount,
+            string.Join("", timer.Actions.Select(step => $"{(int)step.Action}:{step.Value?.Length}:{step.Value}")));
     }
 
     private static ScheduleState Observe(TimerEntry timer, DateTime now, out DateTime previous, out bool changed)
@@ -58,6 +60,25 @@ public static partial class TimerManager
             state.LastObserved = now;
             return state;
         }
+    }
+
+    internal static bool OnHousingAddressChanged(IEnumerable<TimerEntry> timers, string previous, string current)
+    {
+        bool changed = false;
+        foreach (var timer in timers)
+        {
+            if (!timer.AddressEnabled) continue;
+            bool matches = timer.MatchesAddress(current);
+            if (matches == timer.MatchesAddress(previous)) continue;
+            if (matches && timer.ActivateOnEntry && !timer.Enabled)
+            {
+                timer.Enabled = true;
+                changed = true;
+            }
+            // Drop old events and queued actions, even if the player returns before the next tick.
+            NoteEdited(timer);
+        }
+        return changed;
     }
 
     // Called at the edit site so a queued action cannot run between an edit and the next framework tick.
@@ -156,7 +177,7 @@ public static partial class TimerManager
         return null;
     }
 
-    private static DateTime ProjectCenter(TimerEntry timer, DateTime nominal)
+    internal static DateTime ProjectCenter(TimerEntry timer, DateTime nominal)
     {
         if (!timer.FitToEnabled) return nominal;
         var round = Math.Max(1, timer.RoundSeconds);

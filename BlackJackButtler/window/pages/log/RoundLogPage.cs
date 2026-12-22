@@ -12,8 +12,10 @@ public partial class BlackJackButtlerWindow
     private void DrawRoundLogPage()
     {
         ImGui.TextUnformatted("Round Management & Timeline Control");
+        _tutorial.Mark(Tour.Rewind);
         ImGui.SameLine();
         if (BJBGui.Button("Clear History")) GameLog.Clear();
+        _tutorial.Mark(Tour.ClearHistory);
 
         ImGui.Separator();
         ImGui.TextDisabled("Rewind specific player actions. Note: This resets the entire table state to that point.");
@@ -28,6 +30,7 @@ public partial class BlackJackButtlerWindow
             ImGui.TextColored(new Vector4(0.4f, 1, 0.4f, 1), "Timeline Active: Individual rewinds available.");
         }
 
+        _tutorial.Mark(Tour.HistoryLock);
         ImGui.Spacing();
 
         var allSnaps = GameLog.GetAllSnapshots();

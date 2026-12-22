@@ -1,12 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
-using BlackJackButtler.Regex;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 
 namespace BlackJackButtler.Windows;
 
@@ -14,31 +11,59 @@ public partial class BlackJackButtlerWindow
 {
     private void DrawBettingSettings()
     {
-        if (_config.EnsureBetLimitEntriesMigration()) _save();
+        if (BJBGui.Button("Add new Preset"))
+            AddBettingPreset(BettingLimits.Effective(_config), duplicate: false);
+        _tutorial.Mark(Tour.BetPreset);
+        ImGui.Spacing();
+        foreach (var preset in _config.BettingPresets.ToArray())
+            DrawBettingPreset(preset);
+        DrawBettingPreset(_config.DefaultBettingPreset);
+    }
 
-        if (ImGui.BeginTable("bjb_bet_entries_v3", 6, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg))
+    private void AddBettingPreset(BettingPreset source, bool duplicate)
+    {
+        var name = duplicate ? $"{source.Name} (Copy)" : "New Preset";
+        _config.BettingPresets.Insert(0, new BettingPreset
+        {
+            Name = GetNextBettingPresetName(_config.BettingPresets, name),
+            Color = duplicate ? source.Color : RandomTimerColor(),
+            Entries = BettingLimits.Copy(source.Entries),
+            AddressEnabled = duplicate && source.AddressEnabled,
+            HousingAddress = duplicate ? source.HousingAddress : "",
+            ActivateOnEntry = false
+        });
+        _save();
+    }
+
+    private bool DrawBetLimitEditor(List<BetLimitEntry> entries, bool club = false, bool guided = false)
+    {
+        var changed = false;
+        var flags = ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg;
+        var compact = club && ImGui.GetContentRegionAvail().X < 720f;
+        if (ImGui.BeginTable("bjb_bet_entries_v3", 6, flags))
         {
             ImGui.TableSetupColumn("Active", ImGuiTableColumnFlags.WidthFixed, 96f);
-            ImGui.TableSetupColumn("Kind", ImGuiTableColumnFlags.WidthFixed, 100f);
-            ImGui.TableSetupColumn("VIP", ImGuiTableColumnFlags.WidthFixed, 116f);
-            ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, 200f);
+            ImGui.TableSetupColumn("Kind", ImGuiTableColumnFlags.WidthFixed, compact ? 86f : 100f);
+            ImGui.TableSetupColumn("VIP", ImGuiTableColumnFlags.WidthFixed, compact ? 76f : 116f);
+            ImGui.TableSetupColumn("Name", ImGuiTableColumnFlags.WidthFixed, compact ? 100f : 200f);
             ImGui.TableSetupColumn("Amount", ImGuiTableColumnFlags.WidthStretch, 1f);
             ImGui.TableSetupColumn(string.Empty, ImGuiTableColumnFlags.WidthFixed, 17f);
             ImGui.TableHeadersRow();
 
-            for (var i = 0; i < _config.BetLimitEntries.Count; i++)
+            for (var i = 0; i < entries.Count; i++)
             {
-                var entry = _config.BetLimitEntries[i];
+                var entry = entries[i];
                 ImGui.PushID($"v3_bet_entry_{i}");
                 ImGui.TableNextRow();
 
                 ImGui.TableNextColumn();
-                if (BJBOnOffSwitch.Draw("active", ref entry.Active, 48f)) CommitBetEntries();
+                if (BJBOnOffSwitch.Draw("active", ref entry.Active, 48f)) changed = true;
 
                 ImGui.TableNextColumn();
                 if (entry.Kind == BetLimitEntryKind.MinBet)
                 {
                     ImGui.TextDisabled("Minimum");
+                    if (guided) _tutorial.Mark(Tour.Limits);
                 }
                 else
                 {
@@ -59,12 +84,12 @@ public partial class BlackJackButtlerWindow
                         else
                         {
                             entry.Kind = BetLimitEntryKind.Vip;
-                            entry.VipLevel = GetNextVipLevel(_config.BetLimitEntries);
+                            entry.VipLevel = GetNextVipLevel(entries);
                             if (string.IsNullOrWhiteSpace(entry.Name)
                                 || entry.Name.Equals("Max", StringComparison.OrdinalIgnoreCase))
                                 entry.Name = GetDefaultVipName(entry.VipLevel);
                         }
-                        CommitBetEntries();
+                        changed = true;
                     }
                 }
 
@@ -77,7 +102,7 @@ public partial class BlackJackButtlerWindow
                     if (BJBGui.InputInt("##vip_level", ref entry.VipLevel, 1))
                     {
                         entry.VipLevel = Math.Clamp(entry.VipLevel, 1, 99);
-                        CommitBetEntries();
+                        changed = true;
                     }
                 }
 
@@ -92,7 +117,7 @@ public partial class BlackJackButtlerWindow
                             BetLimitEntryKind.Normal => "Max",
                             _ => "VIP",
                         };
-                    CommitBetEntries();
+                    changed = true;
                 }
 
                 ImGui.TableNextColumn();
@@ -103,16 +128,16 @@ public partial class BlackJackButtlerWindow
                 if (BJBGui.InputLongFormatted("##amount", ref entry.Amount))
                 {
                     entry.Amount = Math.Clamp(entry.Amount, 1, 1_000_000_000);
-                    CommitBetEntries();
+                    changed = true;
                 }
                 if (ringOptions.Length > 0)
                 {
                     ImGui.SameLine();
-                    var selection = _moneyRing.Draw($"bet_limit_{i}", ringOptions);
+                    var selection = _moneyRing.Draw($"bet_limit_{ImGui.GetID("##amount")}", ringOptions);
                     if (selection.HasValue)
                     {
                         entry.Amount = Math.Clamp(selection.Value.ApplyTo(entry.Amount), 1, 1_000_000_000);
-                        CommitBetEntries();
+                        changed = true;
                     }
                 }
 
@@ -120,8 +145,8 @@ public partial class BlackJackButtlerWindow
                 if (entry.Kind == BetLimitEntryKind.MinBet) ImGui.BeginDisabled();
                 if (BJBGui.SmallButton("X##delete"))
                 {
-                    _config.BetLimitEntries.RemoveAt(i);
-                    CommitBetEntries();
+                    entries.RemoveAt(i);
+                    changed = true;
                     ImGui.PopID();
                     break;
                 }
@@ -134,217 +159,136 @@ public partial class BlackJackButtlerWindow
 
         if (BJBGui.Button("Add Entry##v3_add_bet_entry"))
         {
-            _config.BetLimitEntries.Add(CreateNextBetLimitEntry(_config.BetLimitEntries));
-            CommitBetEntries();
+            var max = entries.LastOrDefault(e => e.Kind == BetLimitEntryKind.Normal)?.Amount ?? 500_000;
+            entries.Add(CreateNextBetLimitEntry(entries, max));
+            changed = true;
         }
 
-        Header("Betting Presets");
-        foreach (var preset in _config.BettingPresets.ToList())
-            DrawBettingPreset(preset);
-
-        if (BJBGui.Button("Save as preset##v3_save_bet_preset"))
-        {
-            var preset = new BettingPreset { Name = GetNextBettingPresetName(), AddressEnabled = false };
-            _config.BettingPresets.Add(preset);
-            UpdateBettingPreset(preset);
-        }
+        if (guided) _tutorial.Mark(Tour.AddLimit);
+        return changed;
     }
-
-    private readonly ConditionalWeakTable<BettingPreset, string> _betPresetNameDrafts = new();
 
     private void DrawBettingPreset(BettingPreset preset)
     {
+        var fallback = preset == _config.DefaultBettingPreset;
+        var guided = fallback && _tutorial.Guides(Tour.Limits);
         ImGui.PushID(RuntimeHelpers.GetHashCode(preset));
-        if (DrawBettingPresetHeader(preset))
+        bool open = false, remove = false;
+        if (ImGui.BeginTable("bet_header", 6, ImGuiTableFlags.SizingStretchProp))
         {
-            ImGui.Indent();
-            DrawBettingPresetEditor(preset);
-            ImGui.Unindent();
+            var width = ImGui.GetFrameHeight();
+            const float gap = 2f;
+            ImGui.TableSetupColumn("Color", ImGuiTableColumnFlags.WidthFixed, width);
+            ImGui.TableSetupColumn("Active", ImGuiTableColumnFlags.WidthFixed, width);
+            ImGui.TableSetupColumn("Move", ImGuiTableColumnFlags.WidthFixed, 2 * width + gap);
+            ImGui.TableSetupColumn("Preset", ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("Duplicate", ImGuiTableColumnFlags.WidthFixed, width);
+            ImGui.TableSetupColumn("Delete", ImGuiTableColumnFlags.WidthFixed, width);
+            ImGui.TableNextRow();
+            ImGui.TableNextColumn();
+            var color = preset.Color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.HeaderActive];
+            if (ImGui.ColorEdit4("##color", ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel | ImGuiColorEditFlags.AlphaBar))
+            {
+                preset.Color = color;
+                _save();
+            }
+            ImGui.TableNextColumn();
+            var active = fallback || preset.Active;
+            ImGui.BeginDisabled(fallback);
+            if (ImGui.Checkbox("##active_preset", ref active))
+                ApplyBettingPreset(active ? preset : _config.DefaultBettingPreset);
+            ImGui.EndDisabled();
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip(fallback ? "Always used when no other preset is active." : "Use these limits instead of Default.");
+
+            ImGui.TableNextColumn();
+            if (!fallback)
+            {
+                var index = _config.BettingPresets.IndexOf(preset);
+                ImGui.BeginDisabled(index == 0);
+                if (ImGui.ArrowButton("##up", ImGuiDir.Up)) MoveBettingPreset(index, -1);
+                ImGui.EndDisabled();
+                ImGui.SameLine(0, gap);
+                ImGui.BeginDisabled(index == _config.BettingPresets.Count - 1);
+                if (ImGui.ArrowButton("##dn", ImGuiDir.Down)) MoveBettingPreset(index, 1);
+                ImGui.EndDisabled();
+            }
+
+            ImGui.TableNextColumn();
+            ImGui.PushStyleColor(ImGuiCol.Header, new Vector4(color.X * .45f, color.Y * .45f, color.Z * .45f, .9f));
+            if (guided) ImGui.SetNextItemOpen(true, ImGuiCond.Always);
+            open = ImGui.CollapsingHeader($"{preset.Name}###bet_preset_header");
+            ImGui.PopStyleColor();
+            DrawAddressLabel(preset.Name, preset.HousingAddress);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip(FormatBettingPreset(preset));
+
+            ImGui.TableNextColumn();
+            if (BJBGui.Button("D##duplicate", new Vector2(width, 0))) AddBettingPreset(preset, duplicate: true);
+            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Duplicate with activation and automatic activation turned off.");
+            ImGui.TableNextColumn();
+            if (!fallback) remove = TimerDeleteButton("bet_preset");
+            ImGui.EndTable();
+        }
+        if (remove)
+        {
+            if (_pendingAddressEdit == preset) _pendingAddressEdit = null;
+            _config.BettingPresets.Remove(preset);
+            if (preset.Active) ApplyBettingPreset(_config.DefaultBettingPreset);
+            else _save();
+        }
+        else if (open || guided)
+        {
+            ImGui.Indent(TimerIndent * 2);
+            if (!fallback) DrawBettingPresetSettings(preset);
+            if (DrawBetLimitEditor(preset.Entries, guided: fallback))
+            {
+                if (preset == BettingLimits.Effective(_config)) ApplyBettingPreset(preset);
+                else _save();
+            }
+            ImGui.Unindent(TimerIndent * 2);
             ImGui.Spacing();
         }
         ImGui.PopID();
     }
 
-    private static bool DrawBettingPresetHeader(BettingPreset preset)
+    private void DrawBettingPresetSettings(BettingPreset preset)
     {
-        if (preset.Color is { } color)
-            ImGui.PushStyleColor(ImGuiCol.Header, color);
-        var open = ImGui.CollapsingHeader($"{preset.Name}###bet_preset_header");
-        if (preset.Color.HasValue) ImGui.PopStyleColor();
-
-        if (!string.IsNullOrWhiteSpace(preset.HousingAddress))
+        if (!BeginTimerFields("bet_settings")) return;
+        TimerField("Name");
+        ImGui.SetNextItemWidth(Math.Min(420f, ImGui.GetContentRegionAvail().X));
+        if (ImGui.InputText("##name", ref preset.Name, 128)) _save();
+        if (ImGui.IsItemDeactivatedAfterEdit() && (string.IsNullOrWhiteSpace(preset.Name)
+            || preset.Name.Trim().Equals("Default", StringComparison.OrdinalIgnoreCase)))
         {
-            var label = $"( {preset.HousingAddress} )";
-            var size = ImGui.CalcTextSize(label);
-            var min = ImGui.GetItemRectMin();
-            var max = ImGui.GetItemRectMax();
-            var x = max.X - size.X - ImGui.GetStyle().FramePadding.X;
-            if (x >= min.X + ImGui.GetTreeNodeToLabelSpacing() + ImGui.CalcTextSize(preset.Name).X + 12f)
-                ImGui.GetWindowDrawList().AddText(new Vector2(x, (min.Y + max.Y - size.Y) * 0.5f),
-                    ImGui.GetColorU32(ImGuiCol.Text), label);
-        }
-        if (ImGui.IsItemHovered())
-        {
-            var values = FormatBettingPreset(preset);
-            ImGui.SetTooltip(string.IsNullOrWhiteSpace(preset.HousingAddress) ? values : $"{preset.HousingAddress}\n{values}");
-        }
-        return open;
-    }
-
-    private void DrawBettingPresetEditor(BettingPreset preset)
-    {
-        if (BJBGui.Button("Activate"))
-            ApplyBettingPreset(preset);
-        ImGui.SameLine();
-        if (BJBGui.Button("Update"))
-            UpdateBettingPreset(preset);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Overwrite this preset with the current betting limits.");
-        ImGui.SameLine();
-        var ctrl = ImGui.GetIO().KeyCtrl;
-        ImGui.BeginDisabled(!ctrl);
-        var remove = BJBGui.Button("Remove");
-        ImGui.EndDisabled();
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip("Hold CTRL to remove this preset.");
-        if (ctrl && remove)
-        {
-            if (_pendingBetPresetEdit == preset) _pendingBetPresetEdit = null;
-            _config.BettingPresets.Remove(preset);
-            _save();
-            return;
-        }
-
-        ImGui.SameLine();
-        var color = preset.Color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.Header];
-        if (ImGui.ColorEdit4("##color", ref color, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel | ImGuiColorEditFlags.NoAlpha))
-        {
-            color.W = 1f;
-            preset.Color = color;
+            preset.Name = GetNextBettingPresetName(_config.BettingPresets);
             _save();
         }
-
-        var spacing = ImGui.GetStyle().ItemSpacing.X;
-        var checkbox = ImGui.GetFrameHeight();
-        var button = ImGui.CalcTextSize("Set from current").X + 2f * ImGui.GetStyle().FramePadding.X;
-        var inputWidth = Math.Clamp(ImGui.GetContentRegionAvail().X - button - 2f * checkbox - 3f * spacing, 80f, 340f);
-        var name = _betPresetNameDrafts.TryGetValue(preset, out var draft) ? draft : preset.Name;
-        ImGui.SetNextItemWidth(inputWidth + checkbox + spacing);
-        if (ImGui.InputText("##name", ref name, 64))
-            _betPresetNameDrafts.AddOrUpdate(preset, name);
-        ImGui.SameLine();
-        ImGui.BeginDisabled(string.IsNullOrWhiteSpace(name));
-        if (BJBGui.Button("Set name"))
-        {
-            preset.Name = name.Trim();
-            _betPresetNameDrafts.Remove(preset);
-            _save();
-        }
-        ImGui.EndDisabled();
-
-        DrawBettingPresetAddress(preset, inputWidth);
-    }
-
-    private void DrawBettingPresetAddress(BettingPreset preset, float inputWidth)
-    {
-        if (ImGui.Checkbox("##address_enabled", ref preset.AddressEnabled))
-            _save();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Enable address binding");
-        ImGui.SameLine();
-        ImGui.SetNextItemWidth(inputWidth);
-        if (ImGui.InputText("##address", ref preset.HousingAddress, 128))
-            _pendingBetPresetEdit = preset;
-
-        ImGui.SameLine();
-        ImGui.BeginDisabled(_housingAddress.Length == 0);
-        if (BJBGui.Button("Set from current"))
-        {
-            preset.HousingAddress = _housingAddress;
-            _save();
-        }
-        ImGui.EndDisabled();
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            ImGui.SetTooltip(_housingAddress.Length == 0 ? "No housing address detected" : _housingAddress);
-
-        ImGui.SameLine();
-        if (ImGui.Checkbox("##activate_on_entry", ref preset.ActivateOnEntry))
-            _save();
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Activate on entry");
-
+        TimerField("Location");
+        DrawAddressBinding(preset, AddressInputWidth());
         if (preset.CanActivateOnEntry() && FindBettingPresetForAddress(preset.HousingAddress) is { } first && first != preset)
             ImGui.TextColored(new Vector4(1f, 0.65f, 0.2f, 1f), $"'{first.Name}' takes priority at this address.");
+        ImGui.EndTable();
     }
 
-    private BettingPreset? _pendingBetPresetEdit;
-
-    private void SavePendingBetPresetEdit()
+    private void MoveBettingPreset(int index, int offset)
     {
-        if (_pendingBetPresetEdit is not { } preset) return;
-        _pendingBetPresetEdit = null;
-        preset.HousingAddress = preset.HousingAddress.Trim();
-        if (preset.HousingAddress.Length == 0) preset.ActivateOnEntry = false;
+        var presets = _config.BettingPresets;
+        var target = index + offset;
+        if (index < 0 || index >= presets.Count || target < 0 || target >= presets.Count) return;
+        (presets[index], presets[target]) = (presets[target], presets[index]);
         _save();
     }
 
-    private BettingPreset? FindBettingPresetForAddress(string address)
-    {
-        if (string.IsNullOrWhiteSpace(address)) return null;
-        address = address.Trim();
-        return _config.BettingPresets.FirstOrDefault(p => p.CanActivateOnEntry()
-            && string.Equals(p.HousingAddress.Trim(), address, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private void UpdateBettingPreset(BettingPreset preset)
-    {
-        preset.Entries = _config.BetLimitEntries.Select(CloneBetEntry).ToList();
-        _save();
-    }
+    private BettingPreset? FindBettingPresetForAddress(string address) =>
+        _config.BettingPresets.FirstOrDefault(p => p.CanActivateOnEntry() && p.MatchesAddress(address));
 
     private void ApplyBettingPreset(BettingPreset preset)
     {
-        _config.BetLimitEntries = preset.Entries.Select(CloneBetEntry).ToList();
-        _config.BetLimitEntriesMigrated = true;
-        CommitBetEntries();
-    }
-
-    private void CommitBetEntries()
-    {
-        _config.EnsureBetLimitEntriesMigration();
-        var minimum = _config.BetLimitEntries.FirstOrDefault(entry => entry.Kind == BetLimitEntryKind.MinBet);
-        if (minimum == null)
-        {
-            minimum = new BetLimitEntry { Active = true, Kind = BetLimitEntryKind.MinBet, Name = "Min", Amount = _config.MinBet };
-            _config.BetLimitEntries.Insert(0, minimum);
-        }
-        minimum.VipLevel = 0;
-        minimum.Name = string.IsNullOrWhiteSpace(minimum.Name) ? "Min" : minimum.Name;
-        _config.MinBet = Math.Max(1, minimum.Amount);
-
-        var normal = _config.BetLimitEntries.LastOrDefault(entry => entry.Kind == BetLimitEntryKind.Normal);
-        if (normal != null)
-        {
-            normal.VipLevel = 0;
-            normal.Name = string.IsNullOrWhiteSpace(normal.Name) ? "Max" : normal.Name;
-            _config.MaxBet = Math.Max(1, normal.Amount);
-        }
-
-        _config.VipBetTiers = _config.BetLimitEntries
-            .Where(entry => entry.Active && entry.Kind == BetLimitEntryKind.Vip && entry.VipLevel > 0)
-            .GroupBy(entry => entry.VipLevel)
-            .OrderBy(group => group.Key)
-            .Select(
-                group =>
-                {
-                    var entry = group.Last();
-                    return new VipBetTier { Name = string.IsNullOrWhiteSpace(entry.Name) ? "VIP" : entry.Name, MaxBet = entry.Amount };
-                }
-            )
-            .ToList();
-        _config.BetLimitEntriesMigrated = true;
-        _betDraftEntries = null;
+        BettingLimits.Select(_config, preset);
         _save();
     }
 
-    private BetLimitEntry CreateNextBetLimitEntry(IReadOnlyCollection<BetLimitEntry> entries)
+    private BetLimitEntry CreateNextBetLimitEntry(IReadOnlyCollection<BetLimitEntry> entries, long maxBet)
     {
         if (entries.Count == 0)
         {
@@ -364,7 +308,7 @@ public partial class BlackJackButtlerWindow
                 Active = false,
                 Kind = BetLimitEntryKind.Normal,
                 Name = "Max",
-                Amount = _config.MaxBet,
+                Amount = maxBet,
             };
         }
 
@@ -375,9 +319,11 @@ public partial class BlackJackButtlerWindow
             Kind = BetLimitEntryKind.Vip,
             VipLevel = nextVipLevel,
             Name = GetDefaultVipName(nextVipLevel),
-            Amount = _config.MaxBet,
+            Amount = maxBet,
         };
     }
+
+    private static string GetDefaultVipName(int level) => level <= 0 ? "VIP" : $"VIP {level}";
 
     private static int GetNextVipLevel(IEnumerable<BetLimitEntry> entries) => Math.Max(
         1,
@@ -388,15 +334,15 @@ public partial class BlackJackButtlerWindow
             .Max() + 1
     );
 
-    private string GetNextBettingPresetName()
+    private static string GetNextBettingPresetName(IReadOnlyList<BettingPreset> presets, string root = "New Preset")
     {
-        const string root = "New Preset";
-        if (_config.BettingPresets.All(preset => !preset.Name.Equals(root, StringComparison.OrdinalIgnoreCase)))
+        if (!root.Equals("Default", StringComparison.OrdinalIgnoreCase)
+            && presets.All(preset => !preset.Name.Equals(root, StringComparison.OrdinalIgnoreCase)))
             return root;
         for (var suffix = 2; ; suffix++)
         {
             var candidate = $"{root} {suffix}";
-            if (_config.BettingPresets.All(preset => !preset.Name.Equals(candidate, StringComparison.OrdinalIgnoreCase)))
+            if (presets.All(preset => !preset.Name.Equals(candidate, StringComparison.OrdinalIgnoreCase)))
                 return candidate;
         }
     }

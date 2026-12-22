@@ -44,9 +44,7 @@ public sealed class ThemeManager : IDisposable
         loadingImages.Clear();
         failedImages.Clear();
         themes.Clear();
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("BlackJackButtler.Themes.Base.json")!;
-        using var reader = new StreamReader(stream);
-        themes["Base"] = JsonConvert.DeserializeObject<ThemeDefinition>(reader.ReadToEnd())!;
+        themes["Base"] = Parse(ReadEmbeddedTheme("Base"));
         foreach (var path in Directory.EnumerateFiles(directory, "*.json"))
         {
             try
@@ -64,17 +62,56 @@ public sealed class ThemeManager : IDisposable
         }
     }
 
+    private static string ReadEmbeddedTheme(string name)
+    {
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"BlackJackButtler.Themes.{name}.json")!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    public bool SeedDefaultThemes()
+    {
+        foreach (var name in new[] { "Modernized", "Modernized Pro" })
+        {
+            var path = Path.Combine(directory, name + ".json");
+            if (themes.ContainsKey(name) || File.Exists(path)) continue;
+            try
+            {
+                var json = ReadEmbeddedTheme(name);
+                var theme = Parse(json);
+                using var writer = new StreamWriter(File.Open(path, FileMode.CreateNew, FileAccess.Write));
+                writer.Write(json);
+                themes[name] = theme;
+            }
+            catch (Exception ex)
+            {
+                Error = $"{name}.json: {ex.Message}";
+                return false;
+            }
+        }
+        return true;
+    }
+
     public ThemeDefinition Get(string name) => themes.TryGetValue(name, out var theme) ? theme : themes["Base"];
 
     public ThemeDefinition Resolve(IEnumerable<ThemeLayer> layers, ThemeArea area)
     {
-        var result = Clone(Get("Base"));
-        result.Colors.Clear();
+        var defaults = Get("Base");
+        var result = new ThemeDefinition
+        {
+            Name = defaults.Name,
+            Colors = new(defaults.Colors, StringComparer.OrdinalIgnoreCase),
+            Fonts = new(defaults.Fonts, StringComparer.OrdinalIgnoreCase),
+            Padding = new(defaults.Padding, StringComparer.OrdinalIgnoreCase),
+            Corners = new(defaults.Corners, StringComparer.OrdinalIgnoreCase),
+            BackgroundImage = defaults.BackgroundImage
+        };
         foreach (var layer in layers.Reverse())
         {
             if (!layer.Enabled || (layer.Areas & area) == 0 || !themes.TryGetValue(layer.Name, out var theme)) continue;
             foreach (var pair in theme.Fonts) result.Fonts[pair.Key] = pair.Value;
             foreach (var pair in theme.Colors) result.Colors[pair.Key] = pair.Value;
+            foreach (var pair in theme.Padding) result.Padding[pair.Key] = pair.Value;
             foreach (var pair in theme.Corners) result.Corners[pair.Key] = pair.Value;
             result.BackgroundImage = theme.BackgroundImage;
         }
@@ -86,19 +123,31 @@ public sealed class ThemeManager : IDisposable
         var theme = JsonConvert.DeserializeObject<ThemeDefinition>(json) ?? throw new InvalidDataException("Empty theme");
         theme.Fonts ??= new(StringComparer.OrdinalIgnoreCase);
         theme.Colors ??= new(StringComparer.OrdinalIgnoreCase);
+        theme.Padding ??= new(StringComparer.OrdinalIgnoreCase);
+        if (theme.Padding.Values.Any(value => value == null || !value.IsValid())) throw new InvalidDataException("Invalid button padding");
         theme.Corners ??= new(StringComparer.OrdinalIgnoreCase);
         if (theme.Fonts.Values.Any(value => value == null || !float.IsFinite(value.Size) || value.Size <= 0 || (value.Family != "Default" && value.Family != "Mono") || (!string.IsNullOrEmpty(value.Color) && !ThemeDefinition.TryColor(value.Color, out _)))) throw new InvalidDataException("Invalid font settings");
         if (theme.Colors.Any(pair => !IsThemeColorKey(pair.Key) || !ThemeDefinition.TryColor(pair.Value, out _))) throw new InvalidDataException("Invalid color");
         if (theme.Corners.Values.Any(value => value == null || value.Rounding is float rounding && (!float.IsFinite(rounding) || rounding < 0))) throw new InvalidDataException("Invalid corner settings");
+        // Older themes stored highlighted text separately from button fonts.
+        if (theme.Colors.Remove("HighlightText", out var highlightText))
+        {
+            if (!theme.Fonts.TryGetValue("highlightButton", out var font)) theme.Fonts["highlightButton"] = font = new();
+            if (string.IsNullOrEmpty(font.Color)) font.Color = highlightText;
+        }
         if (!string.IsNullOrEmpty(theme.HeaderColor) && !ThemeDefinition.TryColor(theme.HeaderColor, out _)) throw new InvalidDataException("Invalid header color");
         theme.BackgroundImage ??= "";
         return theme;
     }
 
-    public static bool IsThemeColorKey(string key) => Enum.TryParse<ImGuiCol>(key, true, out _)
-        || key is "SwitchSelected" or "SwitchSelectedHovered" or "SwitchSelectedActive" or "SwitchSelectedText"
-        or "DealerRow" or "PlayerInactive" or "PlayerCurrentTurn" or "PlayerOnHold" or "PlayerNormal"
-        or "HighlightButton" or "HighlightText" or "PlayerImaginaryInactive" or "PlayerImaginaryCurrentTurn" or "PlayerImaginaryOnHold" or "PlayerImaginaryNormal";
+    private static readonly HashSet<string> CustomColorKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "SwitchSelected", "SwitchSelectedHovered", "SwitchSelectedActive", "SwitchSelectedText",
+        "DealerRow", "PlayerInactive", "PlayerCurrentTurn", "PlayerOnHold", "PlayerNormal",
+        "CustomButton", "HighlightButton", "HighlightText", "PlayerImaginaryInactive", "PlayerImaginaryCurrentTurn", "PlayerImaginaryOnHold", "PlayerImaginaryNormal"
+    };
+
+    public static bool IsThemeColorKey(string key) => Enum.TryParse<ImGuiCol>(key, true, out _) || CustomColorKeys.Contains(key);
 
     private static ThemeDefinition Clone(ThemeDefinition theme) => JsonConvert.DeserializeObject<ThemeDefinition>(JsonConvert.SerializeObject(theme))!;
 
@@ -130,7 +179,7 @@ public sealed class ThemeManager : IDisposable
     private static string SerializeTheme(ThemeDefinition theme)
     {
         var root = JObject.FromObject(theme, JsonSerializer.Create(new JsonSerializerSettings
-        { ContractResolver = new CamelCasePropertyNamesContractResolver() }));
+        { ContractResolver = new DefaultContractResolver { NamingStrategy = new CamelCaseNamingStrategy() } }));
         if (root["fonts"] is JObject fonts)
             foreach (var font in fonts.Properties().ToArray())
                 if (font.Value is JObject data)
@@ -151,7 +200,7 @@ public sealed class ThemeManager : IDisposable
                 }
         foreach (var key in new[] { "backgroundImage", "headerColor" })
             if ((string?)root[key] == "") root.Remove(key);
-        foreach (var key in new[] { "fonts", "colors", "corners" })
+        foreach (var key in new[] { "fonts", "colors", "corners", "padding" })
             if (root[key] is JObject obj && !obj.Properties().Any()) root.Remove(key);
         return root.ToString(Formatting.Indented);
     }

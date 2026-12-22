@@ -1,0 +1,69 @@
+{
+  "name": "Modernized Pro",
+  "fonts": {
+    "window": {
+      "family": "Mono",
+      "color": "#E8E8E0FF"
+    },
+    "settings": {
+      "family": "Mono",
+      "color": "#E8E8E0FF"
+    },
+    "button": {
+      "family": "Mono",
+      "color": "#E8E8E0FF"
+    }
+  },
+  "colors": {
+    "windowBg": "#00000000",
+    "childBg": "#1818009F",
+    "popupBg": "#001629FF",
+    "titleBg": "#292F36FF",
+    "titleBgActive": "#333B3DFF",
+    "border": "#FFFF8CFF",
+    "text": "#FFFFFFFF",
+    "textDisabled": "#787D78FF",
+    "button": "#2A2A2AFF",
+    "buttonHovered": "#B29466FF",
+    "buttonActive": "#3E81FFFF",
+    "frameBg": "#27333AFF",
+    "frameBgHovered": "#384B54FF",
+    "frameBgActive": "#455B60FF",
+    "header": "#3A4548FF",
+    "headerHovered": "#506064FF",
+    "headerActive": "#66716BFF",
+    "tab": "#27343AFF",
+    "tabHovered": "#465B60FF",
+    "tabActive": "#3B5055FF",
+    "checkMark": "#75D98BFF",
+    "sliderGrab": "#659B61FF",
+    "sliderGrabActive": "#75D984FF",
+    "HighlightText": "#FFFFFFFF",
+    "SwitchSelected": "#51B2FFFF",
+    "SwitchSelectedHovered": "#A1FF82FF",
+    "SwitchSelectedActive": "#00CD4DFF"
+  },
+  "corners": {
+    "window": {
+      "rounding": 1.0,
+      "topLeft": false,
+      "topRight": false,
+      "bottomLeft": false,
+      "bottomRight": false,
+      "flags": 0
+    },
+    "child": {
+      "rounding": 3.0,
+      "flags": 240
+    },
+    "frame": {
+      "rounding": 32.0,
+      "flags": 240
+    },
+    "button": {
+      "rounding": 4.5,
+      "flags": 240
+    }
+  },
+  "headerColor": "#534A35FF"
+}

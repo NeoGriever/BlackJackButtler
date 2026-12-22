@@ -24,6 +24,7 @@ public partial class BlackJackButtlerWindow
             _rotationEditDegrees = NormalizeRotationDegrees(current);
             ImGui.OpenPopup($"rotation_editor_{id}");
         }
+        _tutorial.Mark(Tour.Rotation);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Configure saved facing rotation");
 

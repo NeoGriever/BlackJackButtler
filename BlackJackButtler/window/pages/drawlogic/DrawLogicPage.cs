@@ -12,6 +12,7 @@ public partial class BlackJackButtlerWindow
     private bool _showDrawLogicDoc = false;
     private string _newDrawLogicName = "";
     private string _lastDlScriptHash = "";
+    private bool _drawLogicFailed;
     private readonly Dictionary<int, bool> _dlEditOpen = new();
     private readonly Dictionary<int, string> _dlEditBuffer = new();
     private readonly Dictionary<int, string> _dlEditStatus = new();
@@ -26,13 +27,13 @@ public partial class BlackJackButtlerWindow
             _config.DrawLogicEntries.Add(
                 new DrawLogicEntry
                 {
-                    Name = "Visualize Cards",
+                    Name = DrawLogicScriptManager.DefaultScriptName,
                     IsIterate = true,
                     IsActive = true,
                     ScriptPath = path,
                 }
             );
-            _config.DrawLogicStartEntry = "Visualize Cards";
+            _config.DrawLogicStartEntry = DrawLogicScriptManager.DefaultScriptName;
         }
         _save();
     }
@@ -44,8 +45,10 @@ public partial class BlackJackButtlerWindow
         ImGui.TextUnformatted("Draw Logic");
         ImGui.SameLine();
         if (BJBGui.SmallButton("?##drawlogic_doc")) _showDrawLogicDoc = !_showDrawLogicDoc;
+        _tutorial.Mark(Tour.Docs);
         ImGui.SameLine();
         if (BJBGui.SmallButton("Debug##drawlogic_dbg")) Plugin.Instance.OpenDrawLogicDebug();
+        _tutorial.Mark(Tour.DrawerLog);
         ImGui.Separator();
         ImGui.Spacing();
 
@@ -63,8 +66,10 @@ public partial class BlackJackButtlerWindow
             _save();
         }
 
+        _tutorial.Mark(Tour.Entry);
         ImGui.SameLine();
         ImGui.Checkbox("Debug Mode##dl_debug_toggle", ref DrawLogicDebugManager.IsActive);
+        _tutorial.Mark(Tour.DrawerTests);
 
         if (DrawLogicDebugManager.IsActive)
             DrawDebugHandsPanel();
@@ -73,6 +78,7 @@ public partial class BlackJackButtlerWindow
 
         ImGui.SetNextItemWidth(300f);
         ImGui.InputText("##new_drawlogic_name", ref _newDrawLogicName, 64);
+        _tutorial.Mark(Tour.NewEntry);
         ImGui.SameLine();
         bool canAdd = !string.IsNullOrWhiteSpace(_newDrawLogicName)
             && !entries.Any(e => e.Name.Equals(_newDrawLogicName.Trim(), StringComparison.OrdinalIgnoreCase));
@@ -98,7 +104,7 @@ public partial class BlackJackButtlerWindow
             var entry = entries[i];
             ImGui.PushID($"drawlogic_{i}");
 
-            bool open = ImGui.CollapsingHeader($"{entry.Name}###dl_{i}", ImGuiTreeNodeFlags.DefaultOpen);
+            bool open = _tutorial.Header($"{entry.Name}###dl_{i}", i == 0 ? Tour.Script : null, ImGuiTreeNodeFlags.DefaultOpen);
 
             if (open)
             {
@@ -126,6 +132,7 @@ public partial class BlackJackButtlerWindow
                     _save();
                 }
 
+                if (i == 0) _tutorial.Mark(Tour.Iterate);
                 ImGui.SameLine();
                 var active = entry.IsActive;
                 if (ImGui.Checkbox("Active##dl_active", ref active))
@@ -134,9 +141,11 @@ public partial class BlackJackButtlerWindow
                     _save();
                 }
 
+                if (i == 0) _tutorial.Mark(Tour.ScriptActive);
                 var scriptPath = entry.ScriptPath;
                 ImGui.SetNextItemWidth(300f);
                 ImGui.InputText($"##dl_path_{i}", ref scriptPath, 256, ImGuiInputTextFlags.ReadOnly);
+                if (i == 0) _tutorial.Mark(Tour.ScriptPath);
                 ImGui.SameLine();
                 if (BJBGui.SmallButton($"...##dl_browse_{i}"))
                     ImGui.OpenPopup($"dl_pathpopup_{i}");
@@ -146,6 +155,7 @@ public partial class BlackJackButtlerWindow
                     entry.Script = DrawLogicScriptManager.ReloadScript(entry.ScriptPath);
                 }
                 ImGui.SameLine();
+                if (i == 0) _tutorial.Mark(Tour.ScriptReload);
                 var ctrlForDefault = ImGui.GetIO().KeyCtrl;
                 if (!ctrlForDefault) ImGui.BeginDisabled();
                 if (BJBGui.SmallButton($"Create Default##dl_default_{i}"))
@@ -159,7 +169,7 @@ public partial class BlackJackButtlerWindow
                 {
                     ImGui.EndDisabled();
                     if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                        ImGui.SetTooltip("Hold CTRL to create/overwrite default script.");
+                        ImGui.SetTooltip("Hold CTRL to load Player Hands into this entry.");
                 }
 
                 ImGui.SameLine();
@@ -181,6 +191,7 @@ public partial class BlackJackButtlerWindow
                     }
                     _save();
                 }
+                if (i == 0) _tutorial.Mark(Tour.Watch);
                 if (!autoReloadAvail)
                 {
                     ImGui.EndDisabled();
@@ -203,6 +214,7 @@ public partial class BlackJackButtlerWindow
                 }
 
                 bool editOpen = ImGui.CollapsingHeader($"Edit##dl_edit_hdr_{i}");
+                if (i == 0) _tutorial.Mark(Tour.ScriptEdit);
                 bool wasEditOpen = _dlEditOpen.GetValueOrDefault(i, false);
                 if (editOpen && !wasEditOpen)
                 {
@@ -301,6 +313,7 @@ public partial class BlackJackButtlerWindow
                 ImGui.SameLine();
                 if (isLast) ImGui.BeginDisabled();
                 if (BJBGui.SmallButton("Down##dl_down")) { swapA = i; swapB = i + 1; }
+                if (i == 0) _tutorial.Mark(Tour.ScriptOrder);
                 if (isLast) ImGui.EndDisabled();
 
                 ImGui.SameLine();
@@ -395,11 +408,15 @@ public partial class BlackJackButtlerWindow
                 _config
             );
 
+            _drawLogicFailed = false;
             foreach (var e in _config.DrawLogicEntries)
                 DrawLogicDebugManager.ValidScriptCache[e.Name] = e.Script;
         }
-        catch
+        catch (Exception ex)
         {
+            if (!_drawLogicFailed)
+                Plugin.Log.Warning(ex, $"Draw Logic failed for '{_config.DrawLogicStartEntry}'. Trying the last working script.");
+            _drawLogicFailed = true;
             var fallback = _config.DrawLogicEntries.Select(
                 e =>
                 {

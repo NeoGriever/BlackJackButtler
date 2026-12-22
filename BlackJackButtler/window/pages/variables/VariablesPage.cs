@@ -9,9 +9,11 @@ public partial class BlackJackButtlerWindow
     internal void DrawVarsPage()
     {
         ImGui.TextUnformatted("Session Variables");
+        _tutorial.Mark(Tour.Values);
         ImGui.SameLine();
         if (BJBGui.SmallButton("Pop out##bjb_vars_popup_btn"))
             ToggleVariablesPopup();
+        _tutorial.Mark(Tour.PopVariables);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip("Open variables in floating window");
         ImGui.Separator();
         ImGui.TextDisabled("These variables are stored for the current session and can be used in messages via ${name}.");

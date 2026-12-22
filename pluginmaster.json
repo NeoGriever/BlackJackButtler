@@ -10,7 +10,7 @@
       "Helper",
       "Chat"
     ],
-    "AssemblyVersion": "2.0.1.0",
+    "AssemblyVersion": "2.0.2.0",
     "TestingAssemblyVersion": "2.0.0.7",
     "RepoUrl": "https://github.com/NeoGriever/BlackJackButtler",
     "ApplicableVersion": "any",
@@ -19,7 +19,7 @@
     "IsHide": "False",
     "IsTestingExclusive": false,
     "DownloadCount": 10,
-    "LastUpdate": 1797621290,
+    "LastUpdate": 1797954047,
     "IconUrl": "https://raw.githubusercontent.com/NeoGriever/BlackJackButtler/main/plugins/BlackJackButtler/icon.png",
     "DownloadLinkInstall": "https://github.com/NeoGriever/BlackJackButtler/raw/main/plugins/BlackJackButtler/latest.zip",
     "DownloadLinkUpdate": "https://github.com/NeoGriever/BlackJackButtler/raw/main/plugins/BlackJackButtler/latest.zip",

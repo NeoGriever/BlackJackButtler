@@ -13,7 +13,7 @@ namespace BlackJackButtler.Windows;
 
 public partial class BlackJackButtlerWindow
 {
-    private enum Page { Main, Regexes, Messages, Commands , Timers, OwnButtons , Settings , Vars , RoundLog , Debug , Thanks , Stats , Presets , DrawLogic }
+    internal enum Page { Main, Regexes, Messages, Commands , Timers, OwnButtons , Settings , Vars , RoundLog , Debug , Thanks , Stats , Presets , DrawLogic }
     private Page _page = Page.Main;
 
     private readonly Configuration _config;

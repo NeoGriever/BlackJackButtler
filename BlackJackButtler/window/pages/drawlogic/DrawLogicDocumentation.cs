@@ -108,6 +108,9 @@ public partial class BlackJackButtlerWindow
         CopyRow("<rotation>", "Player rotation (radians)");
         CopyRow("<userRot>", "Player rotation (= <rotation>)");
         CopyRow("<dealerDirection>", "Direction to dealer (radians)");
+        CopyRow("<cameraPosition>.x", "Camera X world position");
+        CopyRow("<cameraPosition>.y", "Camera Y world position");
+        CopyRow("<cameraPosition>.z", "Camera Z world position");
         CopyRow("<cameraDirection>", "Direction to camera (radians)");
 
         ImGui.Spacing();
@@ -134,10 +137,11 @@ public partial class BlackJackButtlerWindow
         ImGui.TextColored(new Vector4(1f, 0.85f, 0.4f, 1f), "Config Tokens");
         ImGui.Separator();
         CopyRow("<Scale>", "DrawLogic scale setting");
-        CopyRow("<OffsetX>", "DrawLogic X offset");
-        CopyRow("<OffsetY>", "DrawLogic Y offset");
-        CopyRow("<OffsetZ>", "DrawLogic Z offset");
-        CopyRow("<OffsetR>", "DrawLogic rotation offset");
+        CopyRow("<HandSpacing>", "Vertical hand spacing in yalms before scaling");
+        CopyRow("<OffsetX>", "DrawLogic X offset (yalms)");
+        CopyRow("<OffsetY>", "DrawLogic Y offset (yalms)");
+        CopyRow("<OffsetZ>", "DrawLogic Z offset (yalms)");
+        CopyRow("<OffsetR>", "DrawLogic rotation offset in degrees");
 
         ImGui.Spacing();
         ImGui.TextColored(new Vector4(1f, 0.85f, 0.4f, 1f), "State Flags (1 = true, 0 = false)");

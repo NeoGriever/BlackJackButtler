@@ -102,7 +102,7 @@ public partial class BlackJackButtlerWindow
         if (phase == GamePhase.Payout)
         {
             bool shouldHighlight = p.HighlightPay;
-            bool clickedPay = shouldHighlight ? BJBGui.SmallButtonHighlighted($"Pay Out##{p.UIID}", _config.HighlightColor, _config.HighlightTextColor) : BJBGui.SmallButton($"Pay Out##{p.UIID}");
+            bool clickedPay = shouldHighlight ? BJBGui.SmallButtonHighlighted($"Pay Out##{p.UIID}") : BJBGui.SmallButton($"Pay Out##{p.UIID}");
             if (clickedPay)
             {
                 p.HighlightPay = false;

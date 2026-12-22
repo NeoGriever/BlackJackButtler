@@ -3,6 +3,22 @@ using System.Collections.Generic;
 
 namespace BlackJackButtler;
 
+// A null bank identifies inventory tracking, including in backups from earlier versions.
+public sealed record DetachedBank(long Received = 0, long PaidOut = 0, TimeSpan Paused = default, long? ClosingPlayerBanks = null)
+{
+    [Newtonsoft.Json.JsonIgnore]
+    public long Balance => Received - PaidOut;
+}
+
+public sealed class StatsActivity : SessionCounters
+{
+    // Detached sessions already keep these totals in their bank.
+    public long InventoryReceived;
+    public long InventoryPaidOut;
+}
+
+internal sealed record StoppedStatistics(DateTime Start, DateTime End, long Tips, DetachedBank Bank, StatsActivity? Activity = null);
+
 public static class StatsManager
 {
     public static long StartBank;
@@ -11,6 +27,11 @@ public static class StatsManager
     public static DateTime? EndTime;
     public static long Tips;
     public static bool IsRunning;
+    public static StatsActivity Activity { get; internal set; } = new();
+    public static long TradedIn => Detached?.Received ?? Activity.InventoryReceived;
+    public static long PaidOut => Detached?.PaidOut ?? Activity.InventoryPaidOut;
+    public static DetachedBank? Detached { get; internal set; }
+    internal static StoppedStatistics? LastDetached { get; private set; }
 
     private static Configuration? _config;
 
@@ -18,41 +39,88 @@ public static class StatsManager
     {
         _config = config;
         StatsReportArchive.Init(Plugin.PluginInterface.GetPluginConfigDirectory());
+        LastDetached = StatsReportArchive.LoadStopped();
     }
 
-    public static void StartSession()
+    public static void StartSession(bool resume = false)
     {
-        StartBank = GetCurrentGil();
+        if (IsRunning) return;
+        var detached = _config?.DetachedTracking == true;
+        var previous = resume && detached ? LastDetached : null;
+        if (resume && previous == null) return;
+
+        var now = DateTime.Now;
+        Detached = detached ? new DetachedBank() : null;
+        if (previous != null)
+        {
+            var gap = now > previous.End ? now - previous.End : TimeSpan.Zero;
+            Detached = previous.Bank with { Paused = previous.Bank.Paused + gap, ClosingPlayerBanks = null };
+        }
+        Activity = previous?.Activity ?? new StatsActivity();
+        StartBank = detached ? 0 : GetCurrentGil();
         EndBank = null;
-        StartTime = DateTime.Now;
+        StartTime = previous?.Start ?? now;
         EndTime = null;
-        Tips = 0;
+        Tips = previous?.Tips ?? 0;
         IsRunning = true;
+        if (detached) SetLastDetached(null);
         SaveReport();
     }
 
-    public static void StopSession()
+    public static void StopSession(long playerBanks)
     {
-        EndBank = GetCurrentGil();
+        if (!IsRunning) return;
+        if (Detached != null) Detached = Detached with { ClosingPlayerBanks = playerBanks };
+        EndBank = GetNowBank();
         EndTime = DateTime.Now;
         IsRunning = false;
         SaveReport();
+    }
+
+    internal static bool RecordTrade(PlayerState player, long delta)
+    {
+        if (!IsRunning || delta == 0 || !player.IsActivePlayer
+            || player.IsDealer || player.IsDebugPlayer || Plugin.IsDebugMode) return false;
+
+        Activity.TrackPlayer(player);
+        if (Detached == null)
+        {
+            if (delta > 0) Activity.InventoryReceived += delta;
+            else Activity.InventoryPaidOut -= delta;
+            return true;
+        }
+
+        Detached = delta > 0
+            ? Detached with { Received = Detached.Received + delta }
+            : Detached with { PaidOut = Detached.PaidOut - delta };
+        return true;
     }
 
     public static Func<IReadOnlyList<string>>? ReportLines;
 
     public static void SaveReport()
     {
+        if (!IsRunning && Detached != null && StartTime.HasValue && EndTime.HasValue)
+            SetLastDetached(new StoppedStatistics(StartTime.Value, EndTime.Value, Tips, Detached, Activity));
         if (StartTime is DateTime start && ReportLines != null)
-            StatsReportArchive.Write(start, EndTime, ReportLines());
+            StatsReportArchive.Write(start, EndTime, ReportLines(), Detached != null);
+    }
+
+    private static void SetLastDetached(StoppedStatistics? value)
+    {
+        if (LastDetached == value) return;
+        LastDetached = value;
+        StatsReportArchive.SaveStopped(value);
     }
 
     public static void Clear()
     {
+        if (IsRunning) return;
+        if (Detached != null) SetLastDetached(null);
+        Detached = null;
+        Activity = new StatsActivity();
         StartBank = 0; EndBank = null; StartTime = null; EndTime = null; Tips = 0; IsRunning = false;
     }
-
-    public static void CloseArchivedReport(DateTime start, DateTime end) => StatsReportArchive.Close(start, end);
 
     public static unsafe long GetCurrentGil()
     {
@@ -63,13 +131,13 @@ public static class StatsManager
 
     public static long GetNowBank()
     {
-        return EndBank ?? GetCurrentGil();
+        if (StartTime == null && _config?.DetachedTracking == true) return 0;
+        return EndBank ?? Detached?.Balance ?? GetCurrentGil();
     }
 
     public static void AddTip(long amount)
     {
-        Tips += amount;
-        if (Tips < 0) Tips = 0;
+        Tips = amount > 0 && Tips > long.MaxValue - amount ? long.MaxValue : Math.Max(0, Tips + amount);
         SaveReport();
     }
 
@@ -77,7 +145,9 @@ public static class StatsManager
     {
         if (StartTime == null) return TimeSpan.Zero;
         var end = EndTime ?? DateTime.Now;
-        return end - StartTime.Value;
+        var elapsed = end - StartTime.Value;
+        if (Detached == null) return elapsed;
+        return elapsed > Detached.Paused ? elapsed - Detached.Paused : TimeSpan.Zero;
     }
 
     public static double GetClippedHours(int mode)

@@ -25,6 +25,7 @@ public partial class BlackJackButtlerWindow
         BJBGui.DrawFilterBar("ownbtn", ref _filterOwnButtons, "Filter");
         ImGui.Spacing();
 
+        DrawButtonTutorialExample();
         var removeAt = -1;
         for (var index = 0; index < _config.CustomButtonEntries.Count; index++)
         {
@@ -44,6 +45,7 @@ public partial class BlackJackButtlerWindow
         ImGui.Separator();
         ImGui.SetNextItemWidth(Math.Max(160f, ImGui.GetContentRegionAvail().X - 190f));
         ImGui.InputText("##new_custom_group_name", ref _newCustomGroupName, 64);
+        _tutorial.Mark(Tour.AddGroup);
         ImGui.SameLine();
         var canAdd = IsCustomGroupNameAvailable(_newCustomGroupName);
         if (!canAdd) ImGui.BeginDisabled();
@@ -69,6 +71,7 @@ public partial class BlackJackButtlerWindow
             _config.SyncLegacyCustomButtonOrder();
             _save();
         }
+        _tutorial.Mark(Tour.Break);
     }
 
     private void DrawOwnButtonRow(int index, CustomButtonEntry entry, ref int removeAt)
@@ -175,6 +178,7 @@ public partial class BlackJackButtlerWindow
             group.IsActive = !group.IsActive;
             _save();
         }
+        if (index < 0) _tutorial.Mark(Tour.OwnEnabled);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(300f);
         var groupName = group.Name;
@@ -186,6 +190,7 @@ public partial class BlackJackButtlerWindow
         }
 
         ImGui.TextUnformatted("Label:");
+        if (index < 0) _tutorial.Mark(Tour.OwnLabel);
         ImGui.SameLine();
         ImGui.SetNextItemWidth(300f);
         if (ImGui.InputTextWithHint("##button_label", group.Name, ref group.ButtonLabel, 64))
@@ -249,6 +254,7 @@ public partial class BlackJackButtlerWindow
             group.Commands.Add(new PluginCommand { Text = "/p New step...", Delay = 1f });
             _save();
         }
+        if (index < 0) _tutorial.Mark(Tour.OwnCommand);
     }
 
     private bool DrawOwnButtonStateButton(string label, bool active, string tooltip)

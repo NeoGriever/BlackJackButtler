@@ -11,9 +11,6 @@ public partial class BlackJackButtlerWindow
 
     private void DrawShortResultEditor()
     {
-        if (!ImGui.CollapsingHeader("Short-Result configuration##short_result_configuration"))
-            return;
-
         var height = 5f * ImGui.GetFrameHeightWithSpacing() + ImGui.GetStyle().ScrollbarSize;
         ImGui.BeginGroup();
         ImGui.TextUnformatted("Example output");

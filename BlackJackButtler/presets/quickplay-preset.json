@@ -3857,10 +3857,6 @@
       ],
       "ActivePresetName": "Fast Message Preset",
       "ActivePresetId": "1897c135717a4cf58924552b350b4a11",
-      "MinBet": 50000,
-      "MaxBet": 2000000,
-      "VipBetTiers": [],
-      "BettingPresets": [],
       "MoneyRingEnabled": true,
       "MoneyRingInitialized": true,
       "MoneyRingEntries": [
@@ -3900,8 +3896,6 @@
           "Amount": 5000000
         }
       ],
-      "BetLimitEntriesMigrated": true,
-      "ShortBetFormat": true,
       "HideCardSuits": false,
       "DefaultBatchesSeeded": true,
       "DefaultRegexSeeded": true,
@@ -3942,30 +3936,6 @@
       "SmallResult": true,
       "AutoContinueMinimumPlayers": 1,
       "EnableAntiDouble": true,
-      "HighlightColor": {
-        "X": 1.0,
-        "Y": 1.0,
-        "Z": 0.0,
-        "W": 1.0
-      },
-      "HighlightTextColor": {
-        "X": 0.0,
-        "Y": 0.0,
-        "Z": 0.0,
-        "W": 1.0
-      },
-      "ButtonColor": {
-        "X": 0.26,
-        "Y": 0.26,
-        "Z": 0.26,
-        "W": 1.0
-      },
-      "ButtonTextColor": {
-        "X": 1.0,
-        "Y": 1.0,
-        "Z": 1.0,
-        "W": 1.0
-      },
       "GilVisual": 2,
       "PayoutPercent": 80.0,
       "DebugPayoutExecutor": 1,
@@ -4050,10 +4020,6 @@
       "NearbyAlertVolume": 50.0,
       "NearbyAlertCooldown": 0.3,
       "NearbyAlertSoundMode": 1,
-      "CustomButtonPaddingH": 6.0,
-      "CustomButtonPaddingV": 0.0,
-      "CustomButtonFontScale": 1.0,
-      "CustomButtonUseMono": false,
       "ButtonBarPopout": false,
       "ButtonBarNoBackground": false,
       "ButtonBarLocked": false,
@@ -4066,7 +4032,6 @@
         "Z": 0.1,
         "W": 1.0
       },
-      "SelectedFontName": "Default",
       "SelectedTheme": "Base",
       "ThemeLayers": [
         {
@@ -4082,93 +4047,17 @@
       ],
       "ThemeAreasMigrated": true,
       "ThemeDialogsMigrated": true,
-      "GeneralButtonDefaultStyle": {
-        "Background": {
-          "X": 0.26,
-          "Y": 0.26,
-          "Z": 0.26,
-          "W": 1.0
-        },
-        "Text": {
-          "X": 1.0,
-          "Y": 1.0,
-          "Z": 1.0,
-          "W": 1.0
-        },
-        "FontSize": 1.0,
-        "PaddingTop": 0,
-        "PaddingLeft": 0,
-        "PaddingBottom": 0,
-        "PaddingRight": 0
-      },
-      "GeneralButtonActiveStyle": {
-        "Background": {
-          "X": 1.0,
-          "Y": 0.5,
-          "Z": 0.0,
-          "W": 1.0
-        },
-        "Text": {
-          "X": 1.0,
-          "Y": 1.0,
-          "Z": 1.0,
-          "W": 1.0
-        },
-        "FontSize": 1.0,
-        "PaddingTop": 0,
-        "PaddingLeft": 0,
-        "PaddingBottom": 0,
-        "PaddingRight": 0
-      },
-      "GeneralButtonHighlightStyle": {
-        "Background": {
-          "X": 1.0,
-          "Y": 1.0,
-          "Z": 0.0,
-          "W": 1.0
-        },
-        "Text": {
-          "X": 0.0,
-          "Y": 0.0,
-          "Z": 0.0,
-          "W": 1.0
-        },
-        "FontSize": 1.0,
-        "PaddingTop": 0,
-        "PaddingLeft": 0,
-        "PaddingBottom": 0,
-        "PaddingRight": 0
-      },
-      "CustomButtonDefaultStyle": {
-        "Background": {
-          "X": 0.26,
-          "Y": 0.26,
-          "Z": 0.26,
-          "W": 1.0
-        },
-        "Text": {
-          "X": 1.0,
-          "Y": 1.0,
-          "Z": 1.0,
-          "W": 1.0
-        },
-        "FontSize": 1.0,
-        "PaddingTop": 0,
-        "PaddingLeft": 6,
-        "PaddingBottom": 0,
-        "PaddingRight": 6
-      },
       "DrawLogicEntries": [
         {
-          "Name": "Player Cross",
-          "Script": "// --- 1. GLOBAL SETTINGS & CAMERA MATH ---\n// Get distance to camera for dynamic line thickness\nSetVar(\"dx\", Minus(<cameraPosition>.x, <pos>.x))\nSetVar(\"dy\", Minus(<cameraPosition>.y, <pos>.y))\nSetVar(\"dz\", Minus(<cameraPosition>.z, <pos>.z))\nSetVar(\"dist\", Sqrt(Plus(Plus(Mul(GetVar(\"dx\"), GetVar(\"dx\")), Mul(GetVar(\"dy\"), GetVar(\"dy\"))), Mul(GetVar(\"dz\"), GetVar(\"dz\")))))\n\n// Dynamic Line Thickness: Thinner far away, thicker close (0.4 to 2.0 range)\nSetLineThickness(Clamp(Div(8.0, Max(1, GetVar(\"dist\"))), 0.4, 2.0))\n\nIterateHand {\n    IterateCard {\n        // --- 2. DYNAMIC RADIUS & FAN MATH ---\n        // Base radius is 0.5. If more than 6 cards, increase radius by 0.05 per card.\n        SetVar(\"extraCards\", Max(0, Minus(<CardsTotal>, 4)))\n        SetVar(\"radius\", Plus(0.4, Mul(GetVar(\"extraCards\"), 0.023)))\n\n        // Fan layout: 140 degrees total (70 left, 70 right)\n        // Convert to radians: 70 deg = ~1.2217 rad\n        SetVar(\"halfCone\", 0.65)\n        SetVar(\"divisor\", Max(Minus(<CardsTotal>, 1), 1))\n\n        // Calculate the angle 'a' within the 140-degree cone\n        // If only 1 card, it stays at the center (0 offset from camera direction)\n        SetVar(\"interpolation\", Minus(Div(<CardIndex>, GetVar(\"divisor\")), 0.5))\n        SetVar(\"a\", Mul(GetVar(\"interpolation\"), Mul(GetVar(\"halfCone\"), 2)))\n\n        // Local coordinates relative to camera direction\n        // Sin(a) is horizontal offset, -Cos(a) pulls it towards the camera\n        SetVar(\"lx\", Mul(Sin(GetVar(\"a\")), GetVar(\"radius\")))\n        SetVar(\"lz\", Mul(Cos(GetVar(\"a\")), Mul(GetVar(\"radius\"), -1)))\n\n        // World-rotation matrix based on camera direction\n        SetVar(\"wx\", Plus(Mul(GetVar(\"lx\"), Cos(<cameraDirection>)), Mul(GetVar(\"lz\"), Sin(<cameraDirection>))))\n        SetVar(\"wz\", Minus(Mul(GetVar(\"lz\"), Cos(<cameraDirection>)), Mul(GetVar(\"lx\"), Sin(<cameraDirection>))))\n\n        // --- 3. DRAWING THE CARD WITH ROUNDED CORNERS ---\n        SetDrawColor(0, 0, 0, 1) // Border Black\n        SetFillColor(1, 1, 1, 0.85) // Card Face White\n\n        SetVar(\"targetY\", Plus(Plus(<pos>.y, 1.3), Mul(<HandIndex>, 0.3)))\n        BeginShape(Plus(<pos>.x, GetVar(\"wx\")), GetVar(\"targetY\"), Plus(<pos>.z, GetVar(\"wz\")))\n\n        // Card Dimensions: Width 0.09, Height 0.16 (Half: 0.045 / 0.08)\n        // Corner Radius: 0.015\n        SetVar(\"r\", 0.015)\n        SetVar(\"hw\", 0.045)\n        SetVar(\"hh\", 0.08)\n        SetVar(\"innerW\", Minus(GetVar(\"hw\"), GetVar(\"r\")))\n        SetVar(\"innerH\", Minus(GetVar(\"hh\"), GetVar(\"r\")))\n\n        BeginPath()\n        // Start Top-Right Corner Arc (5 Segments)\n        MoveTo(GetVar(\"innerW\"), GetVar(\"hh\"), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.38)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.70)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.92)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(GetVar(\"hw\"), GetVar(\"innerH\"), 0)\n\n        // Bottom-Right Corner Arc\n        LineTo(GetVar(\"hw\"), Mul(GetVar(\"innerH\"), -1), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.92)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.70)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.38)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(GetVar(\"innerW\"), Mul(GetVar(\"hh\"), -1), 0)\n\n        // Bottom-Left Corner Arc\n        LineTo(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"hh\"), -1), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.38)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.70)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.92)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(Mul(GetVar(\"hw\"), -1), Mul(GetVar(\"innerH\"), -1), 0)\n\n        // Top-Left Corner Arc\n        LineTo(Mul(GetVar(\"hw\"), -1), GetVar(\"innerH\"), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.92)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.70)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.38)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(Mul(GetVar(\"innerW\"), -1), GetVar(\"hh\"), 0)\n        ClosePath()\n\n        // Content\n        SetDrawColor(<CardColorR>, <CardColorG>, <CardColorB>, 1)\n        SetFillColor(<CardColorR>, <CardColorG>, <CardColorB>, 0)\n        IterateLetter {\n            DrawChar(<letter>, Mul(Minus(<letterIndex>, Mul(Minus(<letterTotal>, 1), 0.5)), -0.035), 0, 0.035)\n        }\n\n        FinishShape()\n\n        // --- 4. ORIENTATION ---\n        // Rotate the shape to face the camera (0 flip to see the front)\n        Rotate(AlterRot(<cameraDirection>, 0))\n\n        Draw()\n    }\n}\n",
-          "ScriptPath": "0.txt",
+          "Name": "Player Hands",
+          "Script": "// Player Hands. Offsets and hand spacing are in yalms.\nSetVar(\"dx\", <cameraPosition>.x - <pos>.x - <OffsetX>)\nSetVar(\"dy\", <cameraPosition>.y - <pos>.y - <OffsetY> - 1.3)\nSetVar(\"dz\", <cameraPosition>.z - <pos>.z - <OffsetZ>)\nSetVar(\"dist\", Sqrt(GetVar(\"dx\") * GetVar(\"dx\") + GetVar(\"dy\") * GetVar(\"dy\") + GetVar(\"dz\") * GetVar(\"dz\")))\nSetLineThickness(Clamp(8 * <Scale> / Max(1, GetVar(\"dist\")), 0.4, 3))\n\nIterateHand {\n    IterateCard {\n        // Center single cards and spread larger hands symmetrically.\n        SetVar(\"yaw\", AlterRot(<cameraDirection>, <OffsetR>))\n        SetVar(\"span\", <CardsTotal> - 1)\n        SetVar(\"a\", (<CardIndex> - GetVar(\"span\") * 0.5) * 1.3 / Max(1, GetVar(\"span\")))\n        SetVar(\"radius\", Max(0.4, GetVar(\"span\") * 0.09) * <Scale>)\n        SetVar(\"wx\", Sin(GetVar(\"a\") - GetVar(\"yaw\")) * GetVar(\"radius\"))\n        SetVar(\"wz\", -Cos(GetVar(\"a\") - GetVar(\"yaw\")) * GetVar(\"radius\"))\n        SetVar(\"y\", <pos>.y + <OffsetY> + 1.3 + <HandIndex> * <HandSpacing> * <Scale>)\n\n        SetDrawColor(0, 0, 0, 1)\n        SetFillColor(1, 1, 1, 0.85)\n        BeginShape(<pos>.x + <OffsetX> + GetVar(\"wx\"), GetVar(\"y\"), <pos>.z + <OffsetZ> + GetVar(\"wz\"))\n        SetVar(\"r\", 0.015 * <Scale>)\n        SetVar(\"hw\", 0.045 * <Scale>)\n        SetVar(\"hh\", 0.08 * <Scale>)\n        SetVar(\"innerW\", Minus(GetVar(\"hw\"), GetVar(\"r\")))\n        SetVar(\"innerH\", Minus(GetVar(\"hh\"), GetVar(\"r\")))\n\n        BeginPath()\n        // Start Top-Right Corner Arc (5 Segments)\n        MoveTo(GetVar(\"innerW\"), GetVar(\"hh\"), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.38)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.70)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.92)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(GetVar(\"hw\"), GetVar(\"innerH\"), 0)\n\n        // Bottom-Right Corner Arc\n        LineTo(GetVar(\"hw\"), Mul(GetVar(\"innerH\"), -1), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.92)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.70)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.38)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(GetVar(\"innerW\"), Mul(GetVar(\"hh\"), -1), 0)\n\n        // Bottom-Left Corner Arc\n        LineTo(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"hh\"), -1), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.38)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.70)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.92)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(Mul(GetVar(\"hw\"), -1), Mul(GetVar(\"innerH\"), -1), 0)\n\n        // Top-Left Corner Arc\n        LineTo(Mul(GetVar(\"hw\"), -1), GetVar(\"innerH\"), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.92)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.70)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.38)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(Mul(GetVar(\"innerW\"), -1), GetVar(\"hh\"), 0)\n        ClosePath()\n\n        // Use the suit colors from Settings > Visual.\n        SetDrawColor(<CardColorR>, <CardColorG>, <CardColorB>, 1)\n        SetFillColor(<CardColorR>, <CardColorG>, <CardColorB>, 0)\n        IterateLetter {\n            DrawChar(<letter>, ((<letterTotal> - 1) * 0.5 - <letterIndex>) * 0.035 * <Scale>, 0, 0.035 * <Scale>)\n        }\n        FinishShape()\n        Rotate(GetVar(\"yaw\"))\n        Draw()\n    }\n}",
+          "ScriptPath": "player hands.txt",
           "IsIterate": true,
           "IsActive": false,
           "AutoReload": true
         }
       ],
-      "DrawLogicStartEntry": "Player Cross",
+      "DrawLogicStartEntry": "Player Hands",
       "DrawLogicSeeded": true,
       "DotTokenMigrated": true,
       "GameplayRegexPatternsMigrated": true,
@@ -4180,6 +4069,8 @@
       "HideThanksPage": false,
       "PresetsMigrated": true,
       "DrawLogicScale": 1.0,
+      "DrawLogicUsesYalms": true,
+      "DrawLogicHandSpacing": 0.3,
       "DrawLogicOffsetX": 0.0,
       "DrawLogicOffsetY": 0.0,
       "DrawLogicOffsetZ": 0.0,
@@ -4222,29 +4113,6 @@
         "Stats",
         "Presets",
         "DrawLogic"
-      ],
-      "BetLimitEntries": [
-        {
-          "Active": true,
-          "Kind": 0,
-          "VipLevel": 0,
-          "Name": "Min",
-          "Amount": 50000
-        },
-        {
-          "Active": true,
-          "Kind": 2,
-          "VipLevel": 0,
-          "Name": "Max",
-          "Amount": 2000000
-        },
-        {
-          "Active": false,
-          "Kind": 1,
-          "VipLevel": 1,
-          "Name": "VIP",
-          "Amount": 3000000
-        }
       ],
       "Version": 0
     },

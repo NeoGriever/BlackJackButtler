@@ -1,6 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using Newtonsoft.Json.Linq;
 
 namespace BlackJackButtler;
 
@@ -14,56 +18,38 @@ public static class DrawLogicScriptManager
     private static string? _autoReloadPath;
     private static DateTime _lastAutoReloadCheck;
 
-    public const string DefaultScriptFileName = "visualize cards.txt";
+    public const string DefaultScriptName = "Player Hands";
+    public const string DefaultScriptFileName = "player hands.txt";
+    // Only migrate exact bundled scripts, normalized to LF with outer whitespace removed.
+    private const string PlayerCrossHash = "7ECE276143AB49E848B33B322A30C12CF5CAB852CED0BFDF64FB06C0F087AECA";
+    private const string UnscaledPlayerHandsHash = "0DBB4E5316035F6BD77A5EB96CE0A474F4A048A5134309EFDC872FF46F78F6CF";
+    private const string FixedSpacingPlayerHandsHash = "DE76948BFC2C15F03DE1A6F5793A6D539A50E689E8AC8442D46B999EAFB77112";
+    private const string LegacyUnitsPlayerHandsHash = "EA6F003FAFD394BD2E9D4FCC6F0248BF575197B07E03D4DB7B259EF322C6CEFE";
     private const string DefaultScriptContent = """
-// --- 1. GLOBAL SETTINGS & CAMERA MATH ---
-// Get distance to camera for dynamic line thickness
-SetVar("dx", Minus(<cameraPosition>.x, <pos>.x))
-SetVar("dy", Minus(<cameraPosition>.y, <pos>.y))
-SetVar("dz", Minus(<cameraPosition>.z, <pos>.z))
-SetVar("dist", Sqrt(Plus(Plus(Mul(GetVar("dx"), GetVar("dx")), Mul(GetVar("dy"), GetVar("dy"))), Mul(GetVar("dz"), GetVar("dz")))))
-
-// Dynamic Line Thickness: Thinner far away, thicker close (0.4 to 2.0 range)
-SetLineThickness(Clamp(Div(8.0, Max(1, GetVar("dist"))), 0.4, 2.0))
+// Player Hands. Offsets and hand spacing are in yalms.
+SetVar("dx", <cameraPosition>.x - <pos>.x - <OffsetX>)
+SetVar("dy", <cameraPosition>.y - <pos>.y - <OffsetY> - 1.3)
+SetVar("dz", <cameraPosition>.z - <pos>.z - <OffsetZ>)
+SetVar("dist", Sqrt(GetVar("dx") * GetVar("dx") + GetVar("dy") * GetVar("dy") + GetVar("dz") * GetVar("dz")))
+SetLineThickness(Clamp(8 * <Scale> / Max(1, GetVar("dist")), 0.4, 3))
 
 IterateHand {
     IterateCard {
-        // --- 2. DYNAMIC RADIUS & FAN MATH ---
-        // Base radius is 0.5. If more than 6 cards, increase radius by 0.05 per card.
-        SetVar("extraCards", Max(0, Minus(<CardsTotal>, 4)))
-        SetVar("radius", Plus(0.4, Mul(GetVar("extraCards"), 0.023)))
+        // Center single cards and spread larger hands symmetrically.
+        SetVar("yaw", AlterRot(<cameraDirection>, <OffsetR>))
+        SetVar("span", <CardsTotal> - 1)
+        SetVar("a", (<CardIndex> - GetVar("span") * 0.5) * 1.3 / Max(1, GetVar("span")))
+        SetVar("radius", Max(0.4, GetVar("span") * 0.09) * <Scale>)
+        SetVar("wx", Sin(GetVar("a") - GetVar("yaw")) * GetVar("radius"))
+        SetVar("wz", -Cos(GetVar("a") - GetVar("yaw")) * GetVar("radius"))
+        SetVar("y", <pos>.y + <OffsetY> + 1.3 + <HandIndex> * <HandSpacing> * <Scale>)
 
-        // Fan layout: 140 degrees total (70 left, 70 right)
-        // Convert to radians: 70 deg = ~1.2217 rad
-        SetVar("halfCone", 0.65)
-        SetVar("divisor", Max(Minus(<CardsTotal>, 1), 1))
-
-        // Calculate the angle 'a' within the 140-degree cone
-        // If only 1 card, it stays at the center (0 offset from camera direction)
-        SetVar("interpolation", Minus(Div(<CardIndex>, GetVar("divisor")), 0.5))
-        SetVar("a", Mul(GetVar("interpolation"), Mul(GetVar("halfCone"), 2)))
-
-        // Local coordinates relative to camera direction
-        // Sin(a) is horizontal offset, -Cos(a) pulls it towards the camera
-        SetVar("lx", Mul(Sin(GetVar("a")), GetVar("radius")))
-        SetVar("lz", Mul(Cos(GetVar("a")), Mul(GetVar("radius"), -1)))
-
-        // World-rotation matrix based on camera direction
-        SetVar("wx", Plus(Mul(GetVar("lx"), Cos(<cameraDirection>)), Mul(GetVar("lz"), Sin(<cameraDirection>))))
-        SetVar("wz", Minus(Mul(GetVar("lz"), Cos(<cameraDirection>)), Mul(GetVar("lx"), Sin(<cameraDirection>))))
-
-        // --- 3. DRAWING THE CARD WITH ROUNDED CORNERS ---
-        SetDrawColor(0, 0, 0, 1) // Border Black
-        SetFillColor(1, 1, 1, 0.85) // Card Face White
-
-        SetVar("targetY", Plus(Plus(<pos>.y, 1.3), Mul(<HandIndex>, 0.3)))
-        BeginShape(Plus(<pos>.x, GetVar("wx")), GetVar("targetY"), Plus(<pos>.z, GetVar("wz")))
-
-        // Card Dimensions: Width 0.09, Height 0.16 (Half: 0.045 / 0.08)
-        // Corner Radius: 0.015
-        SetVar("r", 0.015)
-        SetVar("hw", 0.045)
-        SetVar("hh", 0.08)
+        SetDrawColor(0, 0, 0, 1)
+        SetFillColor(1, 1, 1, 0.85)
+        BeginShape(<pos>.x + <OffsetX> + GetVar("wx"), GetVar("y"), <pos>.z + <OffsetZ> + GetVar("wz"))
+        SetVar("r", 0.015 * <Scale>)
+        SetVar("hw", 0.045 * <Scale>)
+        SetVar("hh", 0.08 * <Scale>)
         SetVar("innerW", Minus(GetVar("hw"), GetVar("r")))
         SetVar("innerH", Minus(GetVar("hh"), GetVar("r")))
 
@@ -97,23 +83,17 @@ IterateHand {
         LineTo(Mul(GetVar("innerW"), -1), GetVar("hh"), 0)
         ClosePath()
 
-        // Content
+        // Use the suit colors from Settings > Visual.
         SetDrawColor(<CardColorR>, <CardColorG>, <CardColorB>, 1)
         SetFillColor(<CardColorR>, <CardColorG>, <CardColorB>, 0)
         IterateLetter {
-            DrawChar(<letter>, Mul(Minus(<letterIndex>, Mul(Minus(<letterTotal>, 1), 0.5)), -0.035), 0, 0.035)
+            DrawChar(<letter>, ((<letterTotal> - 1) * 0.5 - <letterIndex>) * 0.035 * <Scale>, 0, 0.035 * <Scale>)
         }
-
         FinishShape()
-
-        // --- 4. ORIENTATION ---
-        // Rotate the shape to face the camera (0 flip to see the front)
-        Rotate(AlterRot(<cameraDirection>, 0))
-
+        Rotate(GetVar("yaw"))
         Draw()
     }
 }
-
 """;
 
     public static void Init(string configDir, Configuration config)
@@ -122,6 +102,7 @@ IterateHand {
         _config = config;
         _baseDir = GetBaseDir(config);
         EnsureBaseDir();
+        if (UpgradeDefaults(config)) config.Save();
         MigrateInlineScripts(config.DrawLogicEntries);
     }
 
@@ -242,14 +223,16 @@ IterateHand {
 
     public static bool CheckAndApplyFileChange(DrawLogicEntry entry)
     {
-        if (_autoReloadPath != entry.ScriptPath) return false;
+        // A saved Auto-Reload checkbox can be active before the editor has been opened.
+        if (!entry.AutoReload || string.IsNullOrEmpty(entry.ScriptPath)) return false;
+        if (_autoReloadPath != entry.ScriptPath) SetAutoReload(entry.ScriptPath);
 
         var now = DateTime.UtcNow;
         if ((now - _lastAutoReloadCheck).TotalSeconds < 1.0) return false;
         _lastAutoReloadCheck = now;
 
         var content = ReloadScript(entry.ScriptPath);
-        if (content == entry.Script) return false;
+        if (content.Length == 0 || content == entry.Script) return false;
 
         entry.Script = content;
         return true;
@@ -274,11 +257,86 @@ IterateHand {
             _config?.Save();
     }
 
+    private static bool IsLegacy(string script) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(script))) is PlayerCrossHash or UnscaledPlayerHandsHash or FixedSpacingPlayerHandsHash or LegacyUnitsPlayerHandsHash;
+
+    internal static bool UpgradeDefaults(Configuration config) =>
+        UpgradeScripts(config.DrawLogicEntries, ref config.DrawLogicStartEntry, snapshot: false);
+
+    internal static void UpgradeSnapshot(JObject data)
+    {
+        if (data["DrawLogicEntries"] is not JArray scripts || !scripts.OfType<JObject>().Any(
+            e => e["Name"]?.ToString() is "Player Cross" or "Visualize Cards"
+                || (e["Name"]?.ToString() == DefaultScriptName && e["Script"]?.ToString() != DefaultScriptContent))) return;
+        if (scripts.Any(e => e is not JObject)) return;
+        List<DrawLogicEntry>? entries;
+        try { entries = scripts.ToObject<List<DrawLogicEntry>>(); }
+        catch (Newtonsoft.Json.JsonException) { return; }
+        var start = data["DrawLogicStartEntry"]?.ToString() ?? "";
+        if (entries == null || !UpgradeScripts(entries, ref start, snapshot: true)) return;
+        for (int i = 0; i < entries.Count; i++)
+        {
+            if (scripts[i]["Name"]?.ToString() != entries[i].Name)
+                scripts[i]["Name"] = entries[i].Name;
+            if (scripts[i]["Script"]?.ToString() != entries[i].Script && entries[i].Script == DefaultScriptContent)
+                scripts[i]["Script"] = entries[i].Script;
+        }
+        data["DrawLogicStartEntry"] = start;
+    }
+
+    private static bool UpgradeScripts(List<DrawLogicEntry> entries, ref string start, bool snapshot)
+    {
+        bool changed = false;
+        foreach (var entry in entries)
+        {
+            var path = entry.ScriptPath;
+            if (!string.IsNullOrEmpty(path) && Path.GetFileName(path) != path) continue;
+            var inline = (entry.Script ?? "").ReplaceLineEndings("\n").Trim();
+            if (inline.Length > 0 && inline != DefaultScriptContent && !IsLegacy(inline)) continue;
+
+            var hasFile = !string.IsNullOrEmpty(path) && File.Exists(Path.Combine(_baseDir, path));
+            var content = hasFile ? ReloadScript(path).ReplaceLineEndings("\n").Trim() : inline;
+            // An edited file takes precedence over an old cached copy.
+            if (content != DefaultScriptContent && !IsLegacy(content)) continue;
+            if (!snapshot && hasFile && content != DefaultScriptContent)
+            {
+                WriteScript(path, DefaultScriptContent);
+                if (ReadScript(path) != DefaultScriptContent) continue;
+            }
+            if (!snapshot && !hasFile)
+            {
+                entry.ScriptPath = CreateDefaultScript();
+                changed = true;
+            }
+            if (inline != DefaultScriptContent)
+            {
+                entry.Script = DefaultScriptContent;
+                changed = true;
+            }
+            if (entry.Name is "Player Cross" or "Visualize Cards")
+            {
+                var name = DefaultScriptName;
+                for (int i = 2; entries.Any(e => string.Equals(e.Name, name, StringComparison.OrdinalIgnoreCase)); i++)
+                    name = $"{DefaultScriptName} {i}";
+                if (start == entry.Name) start = name;
+                entry.Name = name;
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
     public static string CreateDefaultScript()
     {
         EnsureBaseDir();
-        WriteScript(DefaultScriptFileName, DefaultScriptContent);
-        return DefaultScriptFileName;
+        var path = DefaultScriptFileName;
+        if (File.Exists(Path.Combine(_baseDir, path)))
+        {
+            if (ReloadScript(path).ReplaceLineEndings("\n").Trim() == DefaultScriptContent) return path;
+            path = CreateNewFile(0);
+        }
+        WriteScript(path, DefaultScriptContent);
+        return path;
     }
 
     public static string GetBaseDirDisplay() => _baseDir;

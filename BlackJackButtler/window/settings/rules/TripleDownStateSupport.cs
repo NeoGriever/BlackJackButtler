@@ -75,14 +75,14 @@ public partial class BlackJackButtlerWindow
             ImGui.TextUnformatted("Triple Down state parts are ready.");
 
         if (!needsRepair) ImGui.BeginDisabled();
-        if (ImGui.Button("Create missing State Commands and switch to them##triple_down_create_states"))
+        if (BJBGui.Button("Create missing State Commands and switch to them##triple_down_create_states"))
             CreateMissingTripleDownStates(missing, adaptFromStateHs: false);
         if (!needsRepair) ImGui.EndDisabled();
 
         ImGui.SameLine();
         if (!needsRepair || _tripleDownStateAdaptFailed) ImGui.BeginDisabled();
         if (_tripleDownStateAdaptFailed) ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1f, 0.2f, 0.2f, 1f));
-        if (ImGui.Button(
+        if (BJBGui.Button(
             _tripleDownStateAdaptFailed ? "Sadly, this failed##triple_down_adapt_states" : "Try to adapt##triple_down_adapt_states"
         ))
             CreateMissingTripleDownStates(missing, adaptFromStateHs: true);

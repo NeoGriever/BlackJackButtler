@@ -184,34 +184,7 @@ public static class GameActionQueueManager
                             $"ExecutorRunning={CommandExecutor.IsRunning} | FollowUpPending={CommandExecutor.IsFollowUpPending}"
                     );
 
-                    var waitLogged = false;
-                    while (CommandExecutor.IsRunning || CommandExecutor.IsFollowUpPending)
-                    {
-                        if (!waitLogged)
-                        {
-                            Log(
-                                $"Waiting after '{item.Context}' | ExecutorRunning={CommandExecutor.IsRunning} | " +
-                                    $"FollowUpPending={CommandExecutor.IsFollowUpPending} | Continuations={_activeContinuations}"
-                            );
-                            waitLogged = true;
-                        }
-                        if (item.Generation != Generation)
-                        {
-                            Log($"Wait aborted '{item.Context}': generation changed");
-                            break;
-                        }
-                        if (!CommandExecutor.IsRunning
-                            && CommandExecutor.IsFollowUpPending
-                            && Volatile.Read(ref _activeContinuations) == 0)
-                        {
-                            Log($"Cleared stale follow-up flag after '{item.Context}'");
-                            CommandExecutor.ClearFollowUpPending();
-                            break;
-                        }
-                        await Task.Delay(25);
-                    }
-                    if (waitLogged)
-                        Log($"Wait completed '{item.Context}' | Elapsed={stopwatch.ElapsedMilliseconds}ms");
+                    await WaitForCommandsAsync(item.Context, item.Generation);
                 }
                 catch (Exception ex)
                 {
@@ -238,6 +211,34 @@ public static class GameActionQueueManager
             if (!Queue.IsEmpty)
                 EnsureProcessing();
         }
+    }
+
+    internal static async Task WaitForCommandsAsync(string context, int generation)
+    {
+        if (!CommandExecutor.IsRunning && !CommandExecutor.IsFollowUpPending) return;
+        var stopwatch = Stopwatch.StartNew();
+        Log(
+            $"Waiting after '{context}' | ExecutorRunning={CommandExecutor.IsRunning} | " +
+                $"FollowUpPending={CommandExecutor.IsFollowUpPending} | Continuations={_activeContinuations}"
+        );
+        while (CommandExecutor.IsRunning || CommandExecutor.IsFollowUpPending)
+        {
+            if (generation != Generation)
+            {
+                Log($"Wait aborted '{context}': generation changed");
+                break;
+            }
+            if (!CommandExecutor.IsRunning
+                && CommandExecutor.IsFollowUpPending
+                && Volatile.Read(ref _activeContinuations) == 0)
+            {
+                Log($"Cleared stale follow-up flag after '{context}'");
+                CommandExecutor.ClearFollowUpPending();
+                break;
+            }
+            await Task.Delay(25);
+        }
+        Log($"Wait completed '{context}' | Elapsed={stopwatch.ElapsedMilliseconds}ms");
     }
 
     private static void InvokeCompletion(QueueItem item)

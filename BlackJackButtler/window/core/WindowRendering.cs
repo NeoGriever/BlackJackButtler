@@ -103,14 +103,7 @@ public partial class BlackJackButtlerWindow
             ImGui.SameLine();
         }
 
-        BJBGui.ButtonTextColor = CurrentTheme.Fonts.TryGetValue("button", out var themeButtonFont) && Themes.ThemeDefinition.TryColor(themeButtonFont.Color, out var themeButtonText)
-            ? themeButtonText : _config.ButtonTextColor;
         BJBGui.GilVisual = _config.GilVisual;
-        var btnHover  = new Vector4(Math.Min(_config.ButtonColor.X * 1.2f, 1f), Math.Min(_config.ButtonColor.Y * 1.2f, 1f), Math.Min(_config.ButtonColor.Z * 1.2f, 1f), _config.ButtonColor.W);
-        var btnActive = new Vector4(_config.ButtonColor.X * 0.85f, _config.ButtonColor.Y * 0.85f, _config.ButtonColor.Z * 0.85f, _config.ButtonColor.W);
-        ImGui.PushStyleColor(ImGuiCol.Button,        ThemeButtonColor("Button", _config.ButtonColor));
-        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, ThemeButtonColor("ButtonHovered", btnHover));
-        ImGui.PushStyleColor(ImGuiCol.ButtonActive,  ThemeButtonColor("ButtonActive", btnActive));
         BeginThemedContentChild(childHeight);
 
         if (burgerMode)
@@ -148,8 +141,6 @@ public partial class BlackJackButtlerWindow
             ImGui.Separator();
         }
 
-        DrawNextTimerCountdown();
-
         if(level >= UserLevel.Dev && !_config.dismissDevWarning) {
             ImGui.TextColored(new Vector4(1.0f, 0.0f, 0.0f, 1.0f), "!!! Warning !!!");
             ImGui.TextColored(new Vector4(1.0f, 0.4f, 0.0f, 1.0f), "You are in dev mode!");
@@ -171,6 +162,7 @@ public partial class BlackJackButtlerWindow
             ImGui.BeginChild("bjb.page", new Vector2(0f, 0f), false);
         }
 
+        _tutorial.BeginFrame();
         switch (_page)
         {
             case Page.Main:         DrawMainPage(); break;
@@ -184,7 +176,7 @@ public partial class BlackJackButtlerWindow
             case Page.RoundLog:     DrawRoundLogPage(); break;
             case Page.Debug:        DrawDebugPage(); break;
             case Page.Thanks:
-                if (_config.HideThanksPage) { _page = Page.Main; DrawMainPage(); }
+                if (_config.HideThanksPage && !ShowTourPage(Page.Thanks)) { _page = Page.Main; DrawMainPage(); }
                 else DrawThanksPage();
                 break;
             case Page.Stats:        DrawStatsPage(); break;
@@ -198,9 +190,20 @@ public partial class BlackJackButtlerWindow
             ImGui.PopStyleVar();
         }
         ImGui.EndChild();
-        ImGui.PopStyleColor(3);
+        DrawClubAssistant();
 
         DrawStatusBar();
+        DrawDetachedStartPopup();
+        bool wasGuided = _tutorial.Active;
+        _tutorial.Draw();
+        if (_tutorial.RequestedTab is { } tab && tab.Page != _page)
+        {
+            _page = tab.Page;
+            _topTabsForceReselect = true;
+        }
+        else if (wasGuided && !_tutorial.Active) LeaveHiddenTourPage();
+        UpdateDebugTutorial();
+        if (_tutorial.Current?.Section != Tour.Preview.Section) _tutorialPresets = null;
 
         _fileDialogManager.Draw();
         PayoutManagement.DrawHelperWindow();
@@ -210,16 +213,5 @@ public partial class BlackJackButtlerWindow
         DrawVarRefPanel();
         DrawDrawLogicDocPanel();
         ExecuteDrawLogic();
-    }
-
-    private void DrawNextTimerCountdown()
-    {
-        var now = DateTime.Now;
-        var next = TimerManager.NextDue(_config, this, now);
-        if (!next.HasValue) return;
-
-        var seconds = Math.Max(0L, (long)Math.Ceiling((next.Value.Due - now).TotalSeconds));
-        var label = $"{seconds / 3600:00}:{seconds / 60 % 60:00}:{seconds % 60:00} - {next.Value.Timer.Name}";
-        ImGui.TextColored(next.Value.Timer.Color, label);
     }
 }

@@ -40,15 +40,11 @@ public abstract class ThemedWindow : Window
         PushRounding(theme, "child", ImGuiStyleVar.ChildRounding);
         PushRounding(theme, "frame", ImGuiStyleVar.FrameRounding);
         PushRounding(theme, "button", ImGuiStyleVar.FrameRounding);
-        BJBGui.ThemeHighlightButton = theme.Colors.TryGetValue("HighlightButton", out var highlightButton) && ThemeDefinition.TryColor(highlightButton, out var hb) ? hb : null;
-        BJBGui.ThemeHighlightText = theme.Colors.TryGetValue("HighlightText", out var highlightText) && ThemeDefinition.TryColor(highlightText, out var ht) ? ht : null;
+        BJBGui.SetButtonTheme(theme);
         BJBOnOffSwitch.ThemeSelected = ThemeColor(theme, "SwitchSelected", new Vector4(1f, .5f, 0f, 1f));
         BJBOnOffSwitch.ThemeSelectedHovered = ThemeColor(theme, "SwitchSelectedHovered", new Vector4(1f, .6f, .1f, 1f));
         BJBOnOffSwitch.ThemeSelectedActive = ThemeColor(theme, "SwitchSelectedActive", new Vector4(.9f, .4f, 0f, 1f));
         BJBOnOffSwitch.ThemeSelectedText = ThemeColor(theme, "SwitchSelectedText", new Vector4(0f, 0f, 0f, 1f));
-        BJBGui.ThemeButtonCorners = theme.Corners.TryGetValue("button", out var corners) ? corners : null;
-        BJBGui.ThemeButtonFont = theme.Fonts.TryGetValue("button", out var buttonFont) ? buttonFont : null;
-        BJBGui.ButtonTextColor = buttonFont != null && ThemeDefinition.TryColor(buttonFont.Color, out var buttonColor) ? buttonColor : Plugin.Instance.Configuration.ButtonTextColor;
         if (theme.Fonts.TryGetValue("window", out var font) && font.Family == "Mono")
         {
             ImGui.PushFont(UiBuilder.MonoFont);
@@ -80,10 +76,8 @@ public abstract class ThemedWindow : Window
         ImGui.PopStyleColor(colorCount);
         varCount = 0;
         colorCount = 0;
-        BJBGui.ThemeHighlightButton = BJBGui.ThemeHighlightText = null;
+        BJBGui.SetButtonTheme(null);
         BJBOnOffSwitch.ThemeSelected = BJBOnOffSwitch.ThemeSelectedHovered = BJBOnOffSwitch.ThemeSelectedActive = BJBOnOffSwitch.ThemeSelectedText = null;
-        BJBGui.ThemeButtonCorners = null;
-        BJBGui.ThemeButtonFont = null;
         BJBGui.ThemeWindowFontScale = 1f;
     }
 

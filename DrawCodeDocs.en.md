@@ -161,6 +161,8 @@ Operators: `+`, `-`, `*`, `/`, `%` and parentheses are also supported.
 | `<pos>.x` | Player X world position |
 | `<pos>.y` | Player Y world position |
 | `<pos>.z` | Player Z world position |
+| `<cameraPosition>.x`, `.y`, `.z` | Camera position in world coordinates |
+| `<cameraDirection>` | Camera direction in radians |
 | `<rotation>` | Player rotation (radians) |
 
 ### Player Tokens
@@ -189,10 +191,13 @@ Operators: `+`, `-`, `*`, `/`, `%` and parentheses are also supported.
 | Token | Description |
 |-------|-------------|
 | `<Scale>` | DrawLogic scale setting |
+| `<HandSpacing>` | Vertical distance between hands in yalms before scaling |
 | `<OffsetX>` | DrawLogic X offset |
 | `<OffsetY>` | DrawLogic Y offset |
 | `<OffsetZ>` | DrawLogic Z offset |
-| `<OffsetR>` | DrawLogic rotation offset |
+| `<OffsetR>` | DrawLogic rotation offset in degrees |
+
+**Player Hands** uses the X, Y and Z offsets directly in yalms.
 
 ### State Flags (1 = true, 0 = false)
 

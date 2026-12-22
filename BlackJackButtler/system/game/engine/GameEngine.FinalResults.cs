@@ -187,6 +187,11 @@ public static partial class GameEngine
 
         ActivityLogManager.LogRoundEnd(dealer, players);
         SessionManager.Table.RecordRound(players);
+        if (StatsManager.IsRunning && !Plugin.IsDebugMode)
+        {
+            StatsManager.Activity.TrackPlayers(players);
+            StatsManager.Activity.CountHands(players);
+        }
         PlayerHistoryManager.Record(RoundLogManager.AddRound(dealer, players, cfg));
 
         SaveSessionIfNeeded(players);

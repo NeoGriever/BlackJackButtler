@@ -8,6 +8,7 @@ public partial class BlackJackButtlerWindow
     private void DrawMoneyRingSettings()
     {
         DrawSettingsToggle("Money Ring", "money_ring_enabled", ref _config.MoneyRingEnabled);
+        _tutorial.Mark(Tour.RingEnable);
         _config.MoneyRingEntries ??= Configuration.CreateDefaultMoneyRingEntries();
 
         if (ImGui.BeginTable("money_ring_entries", 5, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg))
@@ -31,6 +32,7 @@ public partial class BlackJackButtlerWindow
                 ImGui.TableNextColumn();
                 ImGui.SetNextItemWidth(-1f);
                 if (ImGui.InputText("##label", ref entry.Label, 24)) _save();
+                if (i == 0) _tutorial.Mark(Tour.RingAmount);
 
                 ImGui.TableNextColumn();
                 ImGui.SetNextItemWidth(-1f);
@@ -76,6 +78,7 @@ public partial class BlackJackButtlerWindow
             _config.MoneyRingEntries.Add(new MoneyRingEntry { Label = "New", Amount = 50_000 });
             _save();
         }
+        _tutorial.Mark(Tour.RingAdd);
         ImGui.SameLine();
         if (BJBGui.Button("Reset default##money_ring_reset"))
         {

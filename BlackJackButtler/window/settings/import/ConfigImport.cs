@@ -19,6 +19,7 @@ public partial class BlackJackButtlerWindow
 
     private void ApplyScalars(JObject j)
     {
+        PresetStorage.UpgradeDrawLogicUnits(j);
         TryApply<PartyFinderSettings>(j, nameof(Configuration.PartyFinder), v => _config.PartyFinder = v ?? new());
         TryApply<bool>  (j, "FirstDealThenPlay",                      v => _config.FirstDealThenPlay = v);
         TryApply<bool>  (j, "PlayerRollingForThemselves",             v => _config.PlayerRollingForThemselves = v);
@@ -71,10 +72,6 @@ public partial class BlackJackButtlerWindow
         TryApply<bool>  (j, "SmallResult",                            v => _config.SmallResult = v);
         TryApply<ShortResultSettings>(j, "ShortResults",              v => _config.ShortResults = v ?? new());
         TryApply<float> (j, "CommandSpeedMultiplier",                  v => _config.CommandSpeedMultiplier = v);
-        TryApply<Vector4>(j, "HighlightColor",                        v => _config.HighlightColor = v);
-        TryApply<Vector4>(j, "HighlightTextColor",                    v => _config.HighlightTextColor = v);
-        TryApply<Vector4>(j, "ButtonColor",                           v => _config.ButtonColor = v);
-        TryApply<Vector4>(j, "ButtonTextColor",                       v => _config.ButtonTextColor = v);
         TryApply<bool>  (j, "HideStandardBatches",                    v => _config.HideStandardBatches = v);
         TryApply<bool>  (j, "AllowEditingStandardRegex",               v => _config.AllowEditingStandardRegex = v);
         TryApply<UserLevel>(j, "CurrentLevel",                        v => _config.CurrentLevel = v);
@@ -100,11 +97,6 @@ public partial class BlackJackButtlerWindow
         TryApply<string>(j, "NearbyAutoActCommandName",               v => _config.NearbyAutoActCommandName = v);
         TryApply<string>(j, "AllianceNearbyCommandName",              v => _config.AllianceNearbyCommandName = v);
         TryApply<float> (j, "NearbyAutoActTimeoutMinutes",            v => _config.NearbyAutoActTimeoutMinutes = Math.Clamp(v, 1f, 1440f));
-        TryApply<float> (j, "CustomButtonPaddingH",                   v => _config.CustomButtonPaddingH = v);
-        TryApply<float> (j, "CustomButtonPaddingV",                   v => _config.CustomButtonPaddingV = v);
-        TryApply<float> (j, "CustomButtonFontScale",                  v => _config.CustomButtonFontScale = v);
-        TryApply<bool>  (j, "CustomButtonUseMono",                    v => _config.CustomButtonUseMono = v);
-        TryApply<string>(j, "SelectedFontName",                       v => _config.SelectedFontName = v);
         TryApply<ButtonBarLayout>(j, "ButtonBarLayout",               v => _config.ButtonBarLayout = v);
         TryApply<bool>  (j, "ButtonBarFixedWidth",                    v => _config.ButtonBarFixedWidth = v);
         TryApply<float> (j, "ButtonBarFixedWidthValue",               v => _config.ButtonBarFixedWidthValue = v);
@@ -113,6 +105,12 @@ public partial class BlackJackButtlerWindow
         TryApply<bool>  (j, "LookEveryTime",                         v => _config.LookEveryTime = v);
         TryApply<bool>  (j, "UnlockWaitTimer",                       v => _config.UnlockWaitTimer = v);
         TryApply<float> (j, "PayoutPercent",                           v => _config.PayoutPercent = v);
+        TryApply<bool>(j, nameof(Configuration.StatsOldLayout), v => _config.StatsOldLayout = v);
+        TryApply<bool>(j, nameof(Configuration.StatsSubtractPlayerBanks), v => _config.StatsSubtractPlayerBanks = v);
+        TryApply<bool>(j, nameof(Configuration.StatsHouseBankEnabled), v => _config.StatsHouseBankEnabled = v);
+        TryApply<long>(j, nameof(Configuration.StatsHouseBank), v => _config.StatsHouseBank = Math.Max(0, v));
+        TryApply<bool>(j, nameof(Configuration.UseFixedWage), v => _config.UseFixedWage = v);
+        TryApply<long>(j, nameof(Configuration.FixedWage), v => _config.FixedWage = Math.Max(0, v));
         TryApply<long>  (j, "GilPerHour",                             v => _config.GilPerHour = v);
         TryApply<int>   (j, "ClipHoursMode",                          v => _config.ClipHoursMode = v);
         TryApply<bool>  (j, "NearbyAlertEnabled",                    v => _config.NearbyAlertEnabled = v);
@@ -129,6 +127,7 @@ public partial class BlackJackButtlerWindow
         TryApply<float> (j, "AutoContinueBarHeight",                  v => _config.AutoContinueBarHeight = v);
         TryApply<bool>  (j, "AutoContinueBarShowText",                v => _config.AutoContinueBarShowText = v);
         TryApply<float> (j, "DrawLogicScale",                          v => _config.DrawLogicScale = v);
+        TryApply<float> (j, "DrawLogicHandSpacing",                    v => _config.DrawLogicHandSpacing = Math.Clamp(v, 0f, 1f));
         TryApply<float> (j, "DrawLogicOffsetX",                        v => _config.DrawLogicOffsetX = v);
         TryApply<float> (j, "DrawLogicOffsetY",                        v => _config.DrawLogicOffsetY = v);
         TryApply<float> (j, "DrawLogicOffsetZ",                        v => _config.DrawLogicOffsetZ = v);
@@ -144,8 +143,22 @@ public partial class BlackJackButtlerWindow
         TryApply<bool>  (j, "UtcOffsetConfigured",                       v => _config.UtcOffsetConfigured = v);
         TryApply<bool>  (j, "BetLimitEntriesMigrated",                   v => _config.BetLimitEntriesMigrated = v);
         TryApply<bool>  (j, "StartStatisticsAtTableOpen",                v => _config.StartStatisticsAtTableOpen = v);
+        if (!StatsManager.IsRunning)
+            TryApply<bool>(j, "DetachedTracking", v => _config.DetachedTracking = v);
         TryApply<bool>  (j, "MoneyRingEnabled",                          v => _config.MoneyRingEnabled = v);
         TryApply<bool>  (j, "MoneyRingInitialized",                      v => _config.MoneyRingInitialized = v);
+    }
+
+    private void ImportBettingPresets(JObject data)
+    {
+        if (data["DefaultBettingPreset"] is JObject fallback)
+            _config.DefaultBettingPreset = fallback.ToObject<BettingPreset>()!;
+        else if (data.ContainsKey("BetLimitEntries"))
+        {
+            _config.DefaultBettingPreset.Entries = BettingLimits.Copy(_config.BetLimitEntries);
+            foreach (var preset in _config.BettingPresets) preset.Active = false;
+        }
+        BettingLimits.Initialize(_config);
     }
 
     private void DoFullReplace() {
@@ -200,6 +213,7 @@ public partial class BlackJackButtlerWindow
             _config.NearbyAutoActIgnoreList = _tempImportJson["NearbyAutoActIgnoreList"]!.ToObject<List<string>>()!;
 
         _config.EnsureLayout3Migrations();
+        ImportBettingPresets(_tempImportJson);
 
         _save();
     }
@@ -264,6 +278,7 @@ public partial class BlackJackButtlerWindow
             _config.NearbyAutoActIgnoreList = _tempImportJson["NearbyAutoActIgnoreList"]!.ToObject<List<string>>()!;
 
         _config.EnsureLayout3Migrations();
+        ImportBettingPresets(_tempImportJson);
 
         _save();
     }

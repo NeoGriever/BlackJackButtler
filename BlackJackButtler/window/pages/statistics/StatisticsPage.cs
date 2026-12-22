@@ -12,10 +12,10 @@ namespace BlackJackButtler.Windows;
 
 public partial class BlackJackButtlerWindow
 {
-    private int _clipHoursMode = -1;
     private string? _selectedReportPath;
     private bool _startTimeEdited;
     private DateTime _lastReportWrite = DateTime.MinValue;
+    private bool _requestDetachedStart;
     private long _editStartBankValue;
     private bool _confirmEraseNormalStatsLog;
     private long _customTipValue = 100000;
@@ -34,10 +34,10 @@ public partial class BlackJackButtlerWindow
             new PieAmountOption(500_000, "500k"), new PieAmountOption(1_000_000, "1m"),
         };
     }
-    private bool DrawStatisticsRing(string id, ref long value)
+    private bool DrawStatisticsRing(string id, ref long value, bool adjustmentsOnly = false)
     {
         ImGui.SameLine();
-        var selected = _moneyRing.Draw("stats_" + id, StatisticsRingOptions());
+        var selected = _moneyRing.Draw("stats_" + id, StatisticsRingOptions(), adjustmentsOnly);
         if (selected == null) return false;
         value = Math.Max(0, selected.Value.ApplyTo(value));
         return true;
@@ -46,27 +46,24 @@ public partial class BlackJackButtlerWindow
 
     private void DrawStatsPage()
     {
-        if (_clipHoursMode < 0)
-            _clipHoursMode = _config.ClipHoursMode;
-
         if (ImGui.BeginTabBar("##stats_tabs"))
         {
-            if (ImGui.BeginTabItem("Stats"))
+            if (ImGui.BeginTabItem("Stats", _tutorial.TabFlags(Tour.Reports)))
             {
                 DrawStatsTab();
                 ImGui.EndTabItem();
             }
-            if (ImGui.BeginTabItem("Round Log"))
+            if (ImGui.BeginTabItem("Round Log", _tutorial.TabFlags(Tour.LogPath, Tour.DetailsPath)))
             {
                 DrawRoundLogTab();
                 ImGui.EndTabItem();
             }
-            if (ImGui.BeginTabItem("Round History"))
+            if (ImGui.BeginTabItem("Round History", _tutorial.TabFlags(Tour.Rewind)))
             {
                 DrawRoundLogPage();
                 ImGui.EndTabItem();
             }
-            if (ImGui.BeginTabItem("User Statistics"))
+            if (ImGui.BeginTabItem("User Statistics", _tutorial.TabFlags(Tour.Analyze)))
             {
                 DrawUserStatisticsTab();
                 ImGui.EndTabItem();
@@ -75,22 +72,125 @@ public partial class BlackJackButtlerWindow
         }
     }
 
-    private void StartBankStatistics()
+    private void StartBankStatistics(bool fromTimer = false)
     {
-        StatsManager.StartSession();
+        if (StatsManager.IsRunning) return;
+        _requestDetachedStart = _config.DetachedTracking && !fromTimer;
+        if (!_requestDetachedStart)
+            BeginBankStatistics(resume: false);
+    }
+
+    private void BeginBankStatistics(bool resume)
+    {
+        StatsManager.StartSession(resume);
         _selectedReportPath = null;
-        _startTimeEdited = false;
+        _startTimeEdited = _editingTips = _focusTipsInput = false;
+        _startTimeInputError = null;
+        SaveSessionFromUI();
+    }
+
+    // Manual starts from Main and Stats share this dialog.
+    private void DrawDetachedStartPopup()
+    {
+        const string title = "Start detached tracking";
+        if (_requestDetachedStart)
+        {
+            _requestDetachedStart = false;
+            ImGui.OpenPopup(title);
+        }
+        if (!ImGui.BeginPopupModal(title, ImGuiWindowFlags.AlwaysAutoResize)) return;
+        // A scheduled opening can start statistics while the manual choice is still visible.
+        if (StatsManager.IsRunning)
+        {
+            ImGui.CloseCurrentPopup();
+            ImGui.EndPopup();
+            return;
+        }
+
+        ImGui.TextUnformatted("Only trades with active players change the dealer bank.");
+        ImGui.TextUnformatted("New statistics start at zero gil and reset tips and time.");
+        if (StatsManager.LastDetached is { } previous)
+        {
+            ImGui.Separator();
+            ImGui.TextUnformatted($"Last session stopped on {previous.End:yyyy-MM-dd HH:mm}");
+            ImGui.TextUnformatted($"Dealer bank   {previous.Bank.Balance:N0} gil     Tips   {previous.Tips:N0} gil");
+            ImGui.TextUnformatted("Continue keeps these values and excludes the break from wages.");
+        }
+        ImGui.Spacing();
+        bool resume = StatsManager.LastDetached != null && BJBGui.Button("Continue");
+        if (StatsManager.LastDetached != null) ImGui.SameLine();
+        bool start = BJBGui.Button("Start new at 0");
+        ImGui.SameLine();
+        bool cancel = BJBGui.Button("Cancel") || ImGui.IsKeyPressed(ImGuiKey.Escape);
+        if (resume || start || cancel)
+        {
+            if (!cancel) BeginBankStatistics(resume);
+            ImGui.CloseCurrentPopup();
+        }
+        ImGui.EndPopup();
+    }
+
+    private void DrawDetachedTrackingToggle()
+    {
+        bool running = StatsManager.IsRunning;
+        bool selected = running ? StatsManager.Detached != null : _config.DetachedTracking;
+        ImGui.BeginDisabled(running);
+        ImGui.BeginGroup();
+        ImGui.TextUnformatted("Detached tracking");
+        ImGui.SameLine(260f);
+        if (BJBOnOffSwitch.Draw("stats_detached", ref selected) && !running)
+        {
+            _config.DetachedTracking = selected;
+            _save();
+        }
+        ImGui.EndGroup();
+        _tutorial.Mark(Tour.DetachedTracking);
+        ImGui.EndDisabled();
+        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+            ImGui.SetTooltip(running ? "End the current statistics before changing tracking mode."
+                : "On tracks trades with active players. Off tracks your inventory gil.");
     }
 
     private void DrawStatsTab()
     {
         ImGui.Spacing();
 
+        var oldLayout = _config.StatsOldLayout;
+        if (oldLayout)
+        {
+            DrawStatisticsReports(oldLayout);
+            DrawLegacyStatsControls();
+        }
+        else
+        {
+            DrawCompactStatsControls();
+            DrawStatisticsReports(oldLayout);
+        }
+
+        if (StatsManager.IsRunning && (DateTime.Now - _lastReportWrite).TotalMinutes >= 1)
+        {
+            StatsManager.SaveReport();
+            _lastReportWrite = DateTime.Now;
+        }
+        if (StatsManager.StartTime != null && _selectedReportPath == null)
+            DrawCalculation(StatsManager.GetTimePassed());
+        else if (_selectedReportPath == null && _tutorial.Guides(Tour.Difference))
+            DrawTutorialReport();
+    }
+
+    private bool OlderReportSelected => _selectedReportPath != null &&
+        !Path.GetFileName(_selectedReportPath).StartsWith(DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), StringComparison.Ordinal);
+
+    private bool RequiresStatsClear => OlderReportSelected && !_config.DetachedTracking;
+
+    private void DrawStatisticsReports(bool oldLayout)
+    {
         var reports = StatsReportArchive.Files;
+        if (oldLayout && reports.Count == 0) DrawStatsLayoutChoice(sameLine: false);
         if (reports.Count > 0)
         {
             var preview = _selectedReportPath == null ? "Current statistics" : Path.GetFileName(_selectedReportPath);
-            ImGui.SetNextItemWidth(310f);
+            ImGui.SetNextItemWidth(Math.Min(310f, Math.Max(100f, ImGui.GetContentRegionAvail().X - (oldLayout ? 150f : 0f))));
             if (ImGui.BeginCombo("##statistics_reports", preview))
             {
                 if (ImGui.Selectable("Current statistics", _selectedReportPath == null)) _selectedReportPath = null;
@@ -98,71 +198,65 @@ public partial class BlackJackButtlerWindow
                     if (ImGui.Selectable(Path.GetFileName(path), path == _selectedReportPath)) _selectedReportPath = path;
                 ImGui.EndCombo();
             }
+            _tutorial.Mark(Tour.Reports);
+            if (oldLayout) DrawStatsLayoutChoice(sameLine: true);
             if (_selectedReportPath != null && File.Exists(_selectedReportPath))
             {
+                if (oldLayout) _tutorial.Layout = Tour.ArchivedStatsOrder;
                 DrawStatisticsReportLines(File.ReadAllLines(_selectedReportPath)
                     .Select(line => (text: line, color: (Vector4?)null)).ToArray());
             }
         }
-        var olderSelection = _selectedReportPath != null &&
-            !Path.GetFileName(_selectedReportPath).StartsWith(DateTime.Today.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), StringComparison.Ordinal);
-        if (!StatsManager.IsRunning && (StatsManager.StartTime != null || olderSelection) && BJBGui.Button("Clear Statistics"))
+        bool canClear = !StatsManager.IsRunning && (StatsManager.StartTime != null || OlderReportSelected);
+        if (canClear && BJBGui.Button("Clear Statistics"))
         {
             StatsManager.Clear();
             _selectedReportPath = null;
             _startTimeEdited = false;
             SaveSessionFromUI();
         }
-        if (olderSelection) ImGui.TextDisabled("Clear Statistics before starting a new session.");
-        ImGui.BeginDisabled(StatsManager.IsRunning || olderSelection);
-        if (BJBGui.Button("Start Bank"))
-        {
-            StartBankStatistics();
-            SaveSessionFromUI();
-        }
+        if (canClear) _tutorial.Mark(Tour.ClearStats);
+        if (RequiresStatsClear) ImGui.TextDisabled("Clear Statistics before starting a new session.");
+    }
+
+    private void StopBankStatistics()
+    {
+        StatsManager.StopSession(StatsManager.Detached == null ? 0 : PlayerBankTotal());
+        SaveSessionFromUI();
+    }
+
+    private void DrawLegacyStatsControls()
+    {
+        ImGui.BeginDisabled(StatsManager.IsRunning || RequiresStatsClear);
+        if (BJBGui.Button("Start Bank")) StartBankStatistics();
+        _tutorial.Mark(Tour.StartBank);
         ImGui.EndDisabled();
 
         ImGui.SameLine();
 
         ImGui.BeginDisabled(!StatsManager.IsRunning);
-        if (BJBGui.Button("End Bank"))
-        {
-            StatsManager.StopSession();
-            SaveSessionFromUI();
-        }
+        if (BJBGui.Button("End Bank")) StopBankStatistics();
+        _tutorial.Mark(Tour.EndBank);
         ImGui.EndDisabled();
 
+        DrawDetachedTrackingToggle();
         DrawStartStatisticsToggle();
+        _tutorial.Mark(Tour.StatsOnOpen);
 
         if (StatsManager.StartTime != null)
         {
             ImGui.TextUnformatted($"Start Bank:      {StatsManager.StartBank:N0}");
-            ImGui.SameLine();
-            ImGui.PushFont(UiBuilder.IconFont);
-            if (BJBGui.SmallButton(FontAwesomeIcon.PencilAlt.ToIconString() + "##edit_start_bank"))
+            _tutorial.Mark(Tour.OpeningBalance);
+            if (StatsManager.Detached is { } bank)
             {
-                _editStartBankValue = StatsManager.StartBank;
-                ImGui.OpenPopup("edit_start_bank_popup");
+                ImGui.TextUnformatted($"Detached bank:   {bank.Balance:N0} gil");
+                _tutorial.Mark(Tour.DetachedBalance);
+                ImGui.TextDisabled($"Received   {bank.Received:N0} gil     Paid out   {bank.PaidOut:N0} gil");
             }
-            ImGui.PopFont();
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip("Edit Start Bank");
-
-            if (ImGui.BeginPopup("edit_start_bank_popup"))
-            {
-                ImGui.TextUnformatted("Start Bank:");
-                ImGui.SetNextItemWidth(200f);
-                BJBGui.InputLongFormatted("##edit_start_bank_input", ref _editStartBankValue);
-                DrawStatisticsRing("start_bank", ref _editStartBankValue);
-                if (BJBGui.SmallButton("OK##edit_start_bank_ok") || ImGui.IsKeyPressed(ImGuiKey.Enter))
-                {
-                    StatsManager.StartBank = _editStartBankValue;
-                    SaveSessionFromUI();
-                    ImGui.CloseCurrentPopup();
-                }
-                ImGui.EndPopup();
-            }
+            else DrawStartBankEditor();
 
             ImGui.TextUnformatted($"Start Time:      {StatsManager.StartTime.Value.ToString("M/d/yyyy h:mmtt", CultureInfo.InvariantCulture).ToLower()}");
+            _tutorial.Mark(Tour.OpeningTime);
             ImGui.SameLine();
             ImGui.SetNextItemWidth(180f);
             if (!_startTimeEdited)
@@ -189,7 +283,13 @@ public partial class BlackJackButtlerWindow
                 ))
                 {
                     var newStart = DateTime.SpecifyKind(parsed, DateTimeKind.Local);
-                    if (StatsManager.StartTime is DateTime oldStart && oldStart != newStart) StatsReportArchive.MoveStart(oldStart, newStart);
+                    if (StatsManager.StartTime is DateTime oldStart && oldStart != newStart)
+                    {
+                        // Keep the unique part of a detached report name across manual time edits.
+                        if (StatsManager.Detached != null)
+                            newStart = newStart.AddTicks(oldStart.Ticks % TimeSpan.TicksPerSecond);
+                        StatsReportArchive.MoveStart(oldStart, newStart, StatsManager.Detached != null);
+                    }
                     StatsManager.StartTime = newStart;
                     _startTimeInputError = null;
                     _startTimeEdited = true;
@@ -207,6 +307,7 @@ public partial class BlackJackButtlerWindow
         ImGui.Separator();
 
         ImGui.TextUnformatted("Tips:");
+        _tutorial.Mark(Tour.Tips);
         ImGui.SameLine();
         if (_editingTips)
         {
@@ -218,7 +319,7 @@ public partial class BlackJackButtlerWindow
             ImGui.SetNextItemWidth(180f);
             var submitted = ImGui.InputText("##tips_direct_input", ref _tipsInput, 32, ImGuiInputTextFlags.AutoSelectAll | ImGuiInputTextFlags.EnterReturnsTrue);
             ImGui.SameLine();
-            var tipSelection = _moneyRing.Draw("stats_tips_direct", StatisticsRingOptions());
+            var tipSelection = _moneyRing.Draw("stats_tips_direct", StatisticsRingOptions(), adjustmentsOnly: true);
             if (tipSelection.HasValue)
             {
                 long.TryParse(_tipsInput.Replace(",", "", StringComparison.Ordinal), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var currentTip);
@@ -258,7 +359,9 @@ public partial class BlackJackButtlerWindow
         for (var i = 0; i < tipButtons.Length; i++)
         {
             if (i > 0) ImGui.SameLine();
-            if (!BJBGui.SmallButton(tipButtons[i].Label)) continue;
+            bool clicked = BJBGui.SmallButton(tipButtons[i].Label);
+            if (i == 0) _tutorial.Mark(Tour.TipButtons);
+            if (!clicked) continue;
             StatsManager.AddTip(holdingShift ? -tipButtons[i].Amount : tipButtons[i].Amount);
             SaveSessionFromUI();
         }
@@ -266,12 +369,13 @@ public partial class BlackJackButtlerWindow
         if (BJBGui.SmallButton("Custom"))
             ImGui.OpenPopup("custom_tip_popup");
 
+        _tutorial.Mark(Tour.TipCustom);
         if (ImGui.BeginPopup("custom_tip_popup"))
         {
             ImGui.TextUnformatted("Tip amount:");
             ImGui.SetNextItemWidth(180f);
             BJBGui.InputLongFormatted("##custom_tip_value", ref _customTipValue);
-            DrawStatisticsRing("custom_tip", ref _customTipValue);
+            DrawStatisticsRing("custom_tip", ref _customTipValue, adjustmentsOnly: true);
             if (_customTipValue < 0) _customTipValue = 0;
             if (BJBGui.SmallButton("Add##custom_tip_add") || ImGui.IsKeyPressed(ImGuiKey.Enter))
             {
@@ -297,7 +401,9 @@ public partial class BlackJackButtlerWindow
             _save();
         }
 
+        _tutorial.Mark(Tour.Share);
         ImGui.TextUnformatted("Fixed Wage");
+        _tutorial.Mark(Tour.Wage);
         ImGui.SameLine(170f);
         if (BJBOnOffSwitch.Draw("stats_fixed_wage", ref _config.UseFixedWage)) _save();
         ImGui.SameLine();
@@ -337,49 +443,47 @@ public partial class BlackJackButtlerWindow
 
         var timePassed = StatsManager.GetTimePassed();
         ImGui.TextUnformatted($"Time passed:     {(int)timePassed.TotalHours:D2}:{timePassed.Minutes:D2}");
+        _tutorial.Mark(Tour.Elapsed);
 
         if (!_config.UseFixedWage)
         {
             ImGui.TextUnformatted("Clip intervals:");
+            _tutorial.Mark(Tour.Rounding);
             ImGui.SameLine();
 
-            string[] modes = { "Up", "Down", "Even" };
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < RoundingModes.Length; i++)
             {
                 if (i > 0) ImGui.SameLine();
-                bool selected = _clipHoursMode == i;
-                if (selected)
+                bool selected = _config.ClipHoursMode == i;
+                if (selected ? BJBGui.SmallButtonHighlighted(RoundingModes[i]) : BJBGui.SmallButton(RoundingModes[i]))
                 {
-                    ImGui.PushStyleColor(ImGuiCol.Button, _config.HighlightColor);
-                    ImGui.PushStyleColor(ImGuiCol.Text, _config.HighlightTextColor);
-                }
-                if (ImGui.SmallButton(modes[i]))
-                {
-                    _clipHoursMode = i;
                     _config.ClipHoursMode = i;
                     _save();
                 }
-                if (selected) ImGui.PopStyleColor(2);
+                if (ImGui.IsItemHovered()) ImGui.SetTooltip(RoundingExamples[i]);
             }
         }
 
         ImGui.Spacing();
 
-        if (ImGui.CollapsingHeader("Stats Settings##stats_settings"))
+        if (_tutorial.Header("Stats Settings##stats_settings", Tour.StatsOptions))
         {
             if (ImGui.Checkbox("Subtract player banks from profit", ref _config.StatsSubtractPlayerBanks)) _save();
+            _tutorial.Mark(Tour.Subtract);
             if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("When enabled, the sum of all player banks is subtracted from\nthe manager's on-hand difference before profit is calculated.");
+                ImGui.SetTooltip("Subtract outstanding player credit from the bank difference before calculating profit.");
 
             ImGui.TextUnformatted("House Bank (gil)");
+            _tutorial.Mark(Tour.HouseBank);
             ImGui.SameLine(200f);
             ImGui.SetNextItemWidth(200f);
-            long houseVal = _config.StatsHouseBank;
+            long houseVal = EffectiveHouseBank;
             var changedhouse_bank = BJBGui.InputLongFormatted("##house_bank", ref houseVal);
             changedhouse_bank |= DrawStatisticsRing("house_bank", ref houseVal);
             if (changedhouse_bank)
             {
                 _config.StatsHouseBank = Math.Max(0, houseVal);
+                _config.StatsHouseBankEnabled = true;
                 _save();
             }
             if (ImGui.IsItemHovered())
@@ -387,21 +491,40 @@ public partial class BlackJackButtlerWindow
         }
 
         ImGui.Spacing();
+    }
 
-        if (StatsManager.IsRunning && (DateTime.Now - _lastReportWrite).TotalMinutes >= 1)
+    private void DrawStartBankEditor()
+    {
+        ImGui.SameLine();
+        ImGui.PushFont(UiBuilder.IconFont);
+        if (BJBGui.SmallButton(FontAwesomeIcon.PencilAlt.ToIconString() + "##edit_start_bank"))
         {
-            StatsManager.SaveReport();
-            _lastReportWrite = DateTime.Now;
+            _editStartBankValue = StatsManager.StartBank;
+            ImGui.OpenPopup("edit_start_bank_popup");
         }
-        if (StatsManager.StartTime != null && _selectedReportPath == null)
-            DrawCalculation(timePassed);
+        ImGui.PopFont();
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip("Edit Start Bank");
+
+        if (!ImGui.BeginPopup("edit_start_bank_popup")) return;
+        ImGui.TextUnformatted("Start Bank:");
+        ImGui.SetNextItemWidth(200f);
+        BJBGui.InputLongFormatted("##edit_start_bank_input", ref _editStartBankValue);
+        DrawStatisticsRing("start_bank", ref _editStartBankValue);
+        if (BJBGui.SmallButton("OK##edit_start_bank_ok") || ImGui.IsKeyPressed(ImGuiKey.Enter))
+        {
+            StatsManager.StartBank = _editStartBankValue;
+            SaveSessionFromUI();
+            ImGui.CloseCurrentPopup();
+        }
+        ImGui.EndPopup();
     }
 
     private void DrawUserStatisticsTab()
     {
         DrawLifetimePlayerStatistics();
         ImGui.Separator();
-        if (ImGui.CollapsingHeader("Session trade statistics"))
+        var tradesOpen = _tutorial.Header("Session trade statistics", Tour.Trades);
+        if (tradesOpen)
             DrawSessionTradeStatistics();
     }
 
@@ -411,6 +534,7 @@ public partial class BlackJackButtlerWindow
         ImGui.BeginDisabled(progress.Running);
         if (BJBGui.Button("Analyze existing round log"))
             PlayerHistoryManager.StartImport(Plugin.PluginInterface.GetPluginConfigDirectory());
+        _tutorial.Mark(Tour.Analyze);
         ImGui.EndDisabled();
         if (progress.Running || progress.Total > 0)
         {
@@ -420,6 +544,7 @@ public partial class BlackJackButtlerWindow
         }
         if (progress.Error.Length > 0) ImGui.TextColored(new Vector4(1, .3f, .3f, 1), progress.Error);
         ImGui.TextDisabled("Older round entries are reconstructed from their text. Tie rules and individual split payouts may be approximate.");
+        _tutorial.Mark(Tour.Lifetime);
         var players = PlayerHistoryManager.Players;
         if (players.Count == 0) { ImGui.TextDisabled("No player rounds recorded yet."); return; }
         foreach (var p in players)
@@ -460,6 +585,7 @@ public partial class BlackJackButtlerWindow
                        ?? sessions[0];
 
         ImGui.TextUnformatted("Session");
+        _tutorial.Mark(Tour.TradeSession);
         ImGui.SameLine(100f);
         ImGui.SetNextItemWidth(360f);
         var preview = FormatUserStatisticsSessionLabel(selected);
@@ -495,6 +621,7 @@ public partial class BlackJackButtlerWindow
             );
         }
         if (UserStatisticsManager.IsActive) ImGui.EndDisabled();
+        _tutorial.Mark(Tour.TradeSave);
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             ImGui.SetTooltip(
                 UserStatisticsManager.IsActive ? "Deactivate Group Detector before exporting user statistics." : "Export the selected user statistics text file."
@@ -546,13 +673,13 @@ public partial class BlackJackButtlerWindow
 
         if (ImGui.BeginTabBar("##stats_log_tabs"))
         {
-            if (ImGui.BeginTabItem("Normal Log"))
+            if (ImGui.BeginTabItem("Normal Log", _tutorial.TabFlags(Tour.LogPath)))
             {
                 DrawStatsLogViewer(debugLog: false);
                 ImGui.EndTabItem();
             }
 
-            if (ImGui.BeginTabItem("Debug Log"))
+            if (ImGui.BeginTabItem("Debug Log", _tutorial.TabFlags(Tour.DetailsPath)))
             {
                 DrawStatsLogViewer(debugLog: true);
                 ImGui.EndTabItem();
@@ -567,6 +694,7 @@ public partial class BlackJackButtlerWindow
         var path = debugLog ? StatsLogManager.DebugLogPath : StatsLogManager.NormalLogPath;
         ImGui.TextUnformatted(string.IsNullOrWhiteSpace(path) ? "No statistics log active." : path);
 
+        _tutorial.Mark(debugLog ? Tour.DetailsPath : Tour.LogPath);
         if (BJBGui.SmallButton($"Copy All##statslog_copy_{debugLog}"))
         {
             var sb = new StringBuilder();
@@ -576,9 +704,11 @@ public partial class BlackJackButtlerWindow
             sb.AppendLine("```");
             ImGui.SetClipboardText(sb.ToString());
         }
+        _tutorial.Mark(debugLog ? Tour.DetailsCopy : Tour.LogCopy);
         ImGui.SameLine();
         if (BJBGui.SmallButton($"Export HTML##statslog_html_{debugLog}"))
             StatsLogManager.ExportCurrentHtml(debugLog);
+        _tutorial.Mark(debugLog ? Tour.DetailsExport : Tour.LogExport);
 
         if (!debugLog)
         {
@@ -588,6 +718,7 @@ public partial class BlackJackButtlerWindow
                 _confirmEraseNormalStatsLog = true;
                 ImGui.OpenPopup("Erase current normal statistics log?");
             }
+            _tutorial.Mark(Tour.LogErase);
         }
 
         if (ImGui.BeginPopupModal("Erase current normal statistics log?", ref _confirmEraseNormalStatsLog, ImGuiWindowFlags.AlwaysAutoResize))
@@ -625,13 +756,19 @@ public partial class BlackJackButtlerWindow
         ImGui.EndChild();
     }
 
+    private long PlayerBankTotal()
+    {
+        if (StatsManager.Detached is not { } bank) return _players.Sum(player => player.Bank);
+        return bank.ClosingPlayerBanks ?? _players.Where(p => !p.IsDealer && !p.IsDebugPlayer).Sum(p => p.Bank);
+    }
+
     private (long Now, long Start, long BankSum, long House, long Difference, long Tips, long Profit, long Wage, long Payout, long Result)
         CalculateBankStatistics()
     {
         var now = StatsManager.GetNowBank();
         var start = StatsManager.StartBank;
-        var bankSum = _config.StatsSubtractPlayerBanks ? _players.Sum(player => player.Bank) : 0;
-        var house = _config.StatsHouseBank;
+        var bankSum = _config.StatsSubtractPlayerBanks ? PlayerBankTotal() : 0;
+        var house = EffectiveHouseBank;
         var difference = now - start - bankSum - house;
         var tips = StatsManager.Tips;
         var profit = difference - tips;
@@ -675,9 +812,15 @@ public partial class BlackJackButtlerWindow
             add(bottom);
         }
         heading("Dealing Result");
-        add(top); add(row("Bank", "")); add(middle);
+        add(top); add(row(StatsManager.Detached != null ? "Detached bank" : "Bank", "")); add(middle);
         add(row("Start Bank:", signed(start)));
-        add(row("End Bank:", "- " + fixedAmount(now)));
+        if (StatsManager.Detached is { } bank)
+        {
+            add(row("Received:", signed(bank.Received)));
+            add(row("Paid out:", "- " + fixedAmount(bank.PaidOut)));
+            add(row("End Bank:", signed(now)));
+        }
+        else add(row("End Bank:", "- " + fixedAmount(now)));
         if (_config.StatsSubtractPlayerBanks && bankSum > 0) add(row("Player banks:", "- " + fixedAmount(bankSum)));
         if (house > 0) add(row("House bank:", "- " + fixedAmount(house)));
         add(middle); add(row("Difference:", signed(difference)), difference >= 0 ? green : red); add(bottom);
@@ -697,9 +840,10 @@ public partial class BlackJackButtlerWindow
         DrawStatisticsReportLines(lines);
         if (BJBGui.Button("Copy"))
             ImGui.SetClipboardText("```\n" + string.Join("\n", lines.Select(line => line.text)) + "\n```");
+        _tutorial.Mark(Tour.CopyReport);
     }
 
-    private static void DrawStatisticsReportLines(IReadOnlyList<(string text, Vector4? color)> lines)
+    private void DrawStatisticsReportLines(IReadOnlyList<(string text, Vector4? color)> lines)
     {
         ImGui.PushFont(UiBuilder.MonoFont);
         var lineHeight = ImGui.GetTextLineHeightWithSpacing();
@@ -731,6 +875,13 @@ public partial class BlackJackButtlerWindow
             else if (line.StartsWith('│'))
             {
                 var content = line[2..^2];
+                if (_tutorial.Guides(Tour.Difference))
+                {
+                    if (content.StartsWith("Difference:", StringComparison.Ordinal)) _tutorial.Mark(Tour.Difference);
+                    else if (content.StartsWith("Profit ", StringComparison.Ordinal)) _tutorial.Mark(Tour.Profit);
+                    else if (content.StartsWith("Calculation ", StringComparison.Ordinal)) _tutorial.Mark(Tour.Calculation);
+                    else if (content.StartsWith("Result ", StringComparison.Ordinal)) _tutorial.Mark(Tour.Result);
+                }
                 var textColor = ImGui.GetColorU32(color ?? ImGui.GetStyle().Colors[(int)ImGuiCol.Text]);
                 draw.AddText(position + new Vector2(12f, 0f), textColor, content);
             }

@@ -1,5 +1,6 @@
 using System;
 using System.Numerics;
+using System.Collections.Generic;
 using BlackJackButtler.Themes;
 using Dalamud.Bindings.ImGui;
 
@@ -9,120 +10,101 @@ public partial class BlackJackButtlerWindow
 {
     private void DrawThemeUiEditor(string name, ThemeDefinition theme, bool readOnly = false)
     {
-        DrawThemeColorGroup(name, theme, "List header", readOnly, "HeaderColor");
-        DrawThemeFontGroup(name, theme, "Window", "window", readOnly);
-        DrawThemeFontGroup(name, theme, "Settings", "settings", readOnly);
-        DrawThemeFontGroup(name, theme, "Buttons", "button", readOnly);
-        DrawThemeColorGroup(name, theme, "General colors", readOnly, "WindowBg", "ChildBg", "PopupBg", "Text", "TextDisabled", "Border");
-        DrawThemeColorGroup(name, theme, "Buttons", readOnly, "Button", "ButtonHovered", "ButtonActive", "HighlightButton", "HighlightText");
-        DrawThemeColorGroup(name, theme, "Switches", readOnly, "SwitchSelected", "SwitchSelectedHovered", "SwitchSelectedActive", "SwitchSelectedText");
-        DrawThemeColorGroup(name, theme, "Player table", readOnly, "DealerRow", "PlayerInactive", "PlayerCurrentTurn", "PlayerOnHold", "PlayerNormal", "PlayerImaginaryInactive", "PlayerImaginaryCurrentTurn", "PlayerImaginaryOnHold", "PlayerImaginaryNormal");
-        DrawThemeColorGroup(name, theme, "Fields", readOnly, "FrameBg", "FrameBgHovered", "FrameBgActive", "CheckMark", "SliderGrab", "SliderGrabActive");
-        DrawThemeColorGroup(name, theme, "Tabs and lists", readOnly, "Header", "HeaderHovered", "HeaderActive", "Tab", "TabHovered", "TabActive");
-        DrawThemeCornersGroup(name, theme, "Window", "window", true, readOnly);
-        DrawThemeCornersGroup(name, theme, "Content", "child", true, readOnly);
-        DrawThemeCornersGroup(name, theme, "Fields", "frame", false, readOnly);
-        DrawThemeCornersGroup(name, theme, "Buttons", "button", true, readOnly);
-        Header("Background image");
-        ImGui.Indent(16f);
-        if (BeginThemeFields("image"))
+        var defaults = _themes.Get("Base");
+        void Fields(string title, Action draw) => SettingsSection(title, () =>
         {
-            ThemeFieldRow("Path or URL");
-            var source = theme.BackgroundImage;
-            if (readOnly && string.IsNullOrEmpty(source)) ImGui.TextDisabled("None");
+            if (!BeginThemeFields(title)) return;
+            ImGui.BeginDisabled(readOnly);
+            draw();
+            ImGui.EndDisabled();
+            ImGui.EndTable();
+        });
+
+        void Color(string key, string label)
+        {
+            ThemeFieldRow(label);
+            var text = key == "HeaderColor" ? theme.HeaderColor
+                : theme.Colors.GetValueOrDefault(key) ?? defaults.Colors.GetValueOrDefault(key);
+            if (readOnly && string.IsNullOrEmpty(text))
+            {
+                ImGui.TextDisabled("Inherited");
+                return;
+            }
+            var fallback = key == "HeaderColor" ? ImGuiCol.Header
+                : Enum.TryParse<ImGuiCol>(key, true, out var slot) ? slot : ImGuiCol.Text;
+            var color = ThemeDefinition.TryColor(text, out var parsed) ? parsed : ImGui.GetStyle().Colors[(int)fallback];
+            ImGui.SetNextItemWidth(-1);
+            if (!ImGui.ColorEdit4("##" + key, ref color)) return;
+            if (key == "HeaderColor") theme.HeaderColor = ToThemeColor(color);
+            else theme.Colors[key] = ToThemeColor(color);
+            SaveThemeUi(name, theme);
+        }
+
+        void Colors(string title, params string[] keys) => Fields(title, () =>
+        {
+            foreach (var key in keys) Color(key, key);
+        });
+
+        void Font(string key)
+        {
+            var font = theme.Fonts.GetValueOrDefault(key) ?? defaults.Fonts.GetValueOrDefault(key) ?? new ThemeFont();
+            var family = font.Family == "Mono" ? 1 : 0;
+            var size = font.Size;
+            var color = ThemeDefinition.TryColor(font.Color, out var parsed) ? parsed
+                : ThemeDefinition.TryColor(defaults.Fonts.GetValueOrDefault(key)?.Color, out parsed) ? parsed
+                : ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
+            ThemeFieldRow("Font");
+            ImGui.SetNextItemWidth(-1);
+            var changed = ImGui.Combo("##family", ref family, "Default\0Mono\0");
+            ThemeFieldRow("Font size");
+            ImGui.SetNextItemWidth(-1);
+            changed |= ImGui.DragFloat("##size", ref size, 0.01f, 0.5f, 3f, "%.2fx");
+            ThemeFieldRow("Text color");
+            if (readOnly && string.IsNullOrEmpty(font.Color)) ImGui.TextDisabled("Inherited");
             else
             {
                 ImGui.SetNextItemWidth(-1);
-                if (ImGui.InputText("##image_source", ref source, 2048))
+                if (ImGui.ColorEdit4("##font_color", ref color))
                 {
-                    theme.BackgroundImage = source;
-                    SaveThemeUi(name, theme);
+                    font = font with { Color = ToThemeColor(color) };
+                    changed = true;
                 }
             }
-            ImGui.EndTable();
+            if (!changed) return;
+            theme.Fonts[key] = font with { Family = family == 1 ? "Mono" : "Default", Size = Math.Clamp(size, 0.5f, 3f) };
+            SaveThemeUi(name, theme);
         }
-        ImGui.Unindent(16f);
-    }
 
-    private void DrawThemeFontGroup(string name, ThemeDefinition theme, string title, string key, bool readOnly)
-    {
-        Header(title + " font");
-        ImGui.Indent(16f);
-        if (!theme.Fonts.TryGetValue(key, out var font)) theme.Fonts[key] = font = new ThemeFont();
-        if (BeginThemeFields("font_" + key))
+        void ButtonFields(string title, string key) => Fields(title, () =>
         {
-            ThemeFieldRow("Family");
-            var family = font.Family == "Mono" ? 1 : 0;
-            ImGui.SetNextItemWidth(-1);
-            if (ImGui.Combo("##family", ref family, "Default\0Mono\0"))
+            Color(key, "Background");
+            if (key == "button") Color("ButtonHovered", "Hovered");
+            Font(key);
+            var padding = theme.Padding.GetValueOrDefault(key) ?? defaults.Padding[key];
+            float Side(string side, float value)
             {
-                font.Family = family == 1 ? "Mono" : "Default";
-                SaveThemeUi(name, theme);
-            }
-            ThemeFieldRow("Size");
-            var size = font.Size;
-            ImGui.SetNextItemWidth(-1);
-            if (ImGui.DragFloat("##size", ref size, 0.01f, 0.5f, 3f, "%.2fx"))
-            {
-                font.Size = Math.Clamp(size, 0.5f, 3f);
-                SaveThemeUi(name, theme);
-            }
-            ThemeFieldRow("Color");
-            if (readOnly && string.IsNullOrEmpty(font.Color))
-            {
-                ImGui.TextDisabled("Inherited");
-                ImGui.EndTable();
-                ImGui.Unindent(16f);
-                return;
-            }
-            var color = ThemeDefinition.TryColor(font.Color, out var parsed) ? parsed : ImGui.GetStyle().Colors[(int)ImGuiCol.Text];
-            ImGui.SetNextItemWidth(-1);
-            if (ImGui.ColorEdit4("##font_color", ref color))
-            {
-                font.Color = ToThemeColor(color);
-                SaveThemeUi(name, theme);
-            }
-            ImGui.EndTable();
-        }
-        ImGui.Unindent(16f);
-    }
-
-    private void DrawThemeColorGroup(string name, ThemeDefinition theme, string title, bool readOnly, params string[] keys)
-    {
-        Header(title);
-        ImGui.Indent(16f);
-        if (BeginThemeFields("colors_" + title))
-        {
-            foreach (var key in keys)
-            {
-                ThemeFieldRow(key == "HeaderColor" ? "Collapsed bar" : key);
-                var text = key == "HeaderColor" ? theme.HeaderColor : theme.Colors.TryGetValue(key, out var stored) ? stored : null;
-                if (readOnly && string.IsNullOrEmpty(text))
-                {
-                    ImGui.TextDisabled("Inherited");
-                    continue;
-                }
-                var fallback = key == "HeaderColor" ? ImGui.GetStyle().Colors[(int)ImGuiCol.Header] : Enum.TryParse<ImGuiCol>(key, out var slot) ? ImGui.GetStyle().Colors[(int)slot] : Vector4.One;
-                var color = ThemeDefinition.TryColor(text, out var parsed) ? parsed : fallback;
+                ThemeFieldRow("Padding " + side);
                 ImGui.SetNextItemWidth(-1);
-                if (!ImGui.ColorEdit4("##" + key, ref color)) continue;
-                if (key == "HeaderColor") theme.HeaderColor = ToThemeColor(color);
-                else theme.Colors[key] = ToThemeColor(color);
-                SaveThemeUi(name, theme);
+                ImGui.DragFloat("##" + side, ref value, 0.25f, 0f, 25f, "%.1f px");
+                return Math.Clamp(value, 0f, 25f);
             }
-            ImGui.EndTable();
-        }
-        ImGui.Unindent(16f);
-    }
+            var updated = new ThemePadding
+            {
+                Top = Side("top", padding.Top),
+                Right = Side("right", padding.Right),
+                Bottom = Side("bottom", padding.Bottom),
+                Left = Side("left", padding.Left)
+            };
+            if (updated == padding) return;
+            theme.Padding[key] = updated;
+            SaveThemeUi(name, theme);
+        });
 
-    private void DrawThemeCornersGroup(string name, ThemeDefinition theme, string title, string key, bool individual, bool readOnly)
-    {
-        Header(title + " corners");
-        ImGui.Indent(16f);
-        if (!theme.Corners.TryGetValue(key, out var corners)) theme.Corners[key] = corners = new ThemeCorners();
-        if (BeginThemeFields("corners_" + key))
+        void Corners(string title, string key, bool individual = true) => Fields(title, () =>
         {
+            var corners = theme.Corners.GetValueOrDefault(key) ?? new ThemeCorners();
             ThemeFieldRow("Rounding");
+            var changed = false;
             if (readOnly && corners.Rounding == null) ImGui.TextDisabled("Inherited");
             else
             {
@@ -131,27 +113,74 @@ public partial class BlackJackButtlerWindow
                 if (ImGui.DragFloat("##rounding", ref rounding, 0.25f, 0f, 32f, "%.1f px"))
                 {
                     corners.Rounding = Math.Clamp(rounding, 0f, 32f);
-                    SaveThemeUi(name, theme);
+                    changed = true;
                 }
             }
             if (individual)
             {
-                DrawCornerToggle(name, theme, "Top left", corners.TopLeft, value => corners.TopLeft = value);
-                DrawCornerToggle(name, theme, "Top right", corners.TopRight, value => corners.TopRight = value);
-                DrawCornerToggle(name, theme, "Bottom left", corners.BottomLeft, value => corners.BottomLeft = value);
-                DrawCornerToggle(name, theme, "Bottom right", corners.BottomRight, value => corners.BottomRight = value);
+                bool Toggle(string label, bool value)
+                {
+                    ThemeFieldRow(label);
+                    changed |= ImGui.Checkbox("##" + label, ref value);
+                    return value;
+                }
+                corners.TopLeft = Toggle("Top left", corners.TopLeft);
+                corners.TopRight = Toggle("Top right", corners.TopRight);
+                corners.BottomLeft = Toggle("Bottom left", corners.BottomLeft);
+                corners.BottomRight = Toggle("Bottom right", corners.BottomRight);
             }
-            ImGui.EndTable();
-        }
-        ImGui.Unindent(16f);
-    }
+            if (!changed) return;
+            theme.Corners[key] = corners;
+            SaveThemeUi(name, theme);
+        });
 
-    private void DrawCornerToggle(string name, ThemeDefinition theme, string label, bool value, Action<bool> apply)
-    {
-        ThemeFieldRow(label);
-        if (!ImGui.Checkbox("##" + label.Replace(' ', '_'), ref value)) return;
-        apply(value);
-        SaveThemeUi(name, theme);
+        SettingsSection("Appearance", () =>
+        {
+            Fields("List header", () => Color("HeaderColor", "Collapsed bar"));
+            Colors("General colors", "WindowBg", "ChildBg", "PopupBg", "Text", "TextDisabled", "Border");
+            Fields("Background image", () =>
+            {
+                ThemeFieldRow("Path or URL");
+                var source = theme.BackgroundImage;
+                if (readOnly && string.IsNullOrEmpty(source)) ImGui.TextDisabled("None");
+                else
+                {
+                    ImGui.SetNextItemWidth(-1);
+                    if (!ImGui.InputText("##image_source", ref source, 2048)) return;
+                    theme.BackgroundImage = source;
+                    SaveThemeUi(name, theme);
+                }
+            });
+        });
+        SettingsSection("Fonts", () =>
+        {
+            Fields("Window", () => Font("window"));
+            Fields("Settings", () => Font("settings"));
+        });
+        SettingsSection("Buttons", () =>
+        {
+            SettingsSection("General Buttons", () =>
+            {
+                ButtonFields("Default", "button");
+                ButtonFields("Active", "buttonActive");
+                ButtonFields("Highlight", "highlightButton");
+            });
+            ButtonFields("Custom Buttons", "customButton");
+        });
+        SettingsSection("Controls", () =>
+        {
+            Colors("Switches", "SwitchSelected", "SwitchSelectedHovered", "SwitchSelectedActive", "SwitchSelectedText");
+            Colors("Player table", "DealerRow", "PlayerInactive", "PlayerCurrentTurn", "PlayerOnHold", "PlayerNormal", "PlayerImaginaryInactive", "PlayerImaginaryCurrentTurn", "PlayerImaginaryOnHold", "PlayerImaginaryNormal");
+            Colors("Fields", "FrameBg", "FrameBgHovered", "FrameBgActive", "CheckMark", "SliderGrab", "SliderGrabActive");
+            Colors("Tabs and lists", "Header", "HeaderHovered", "HeaderActive", "Tab", "TabHovered", "TabActive");
+        });
+        SettingsSection("Corners", () =>
+        {
+            Corners("Window", "window");
+            Corners("Content", "child");
+            Corners("Fields", "frame", false);
+            Corners("Buttons", "button");
+        });
     }
 
     private static bool BeginThemeFields(string id)
@@ -172,7 +201,11 @@ public partial class BlackJackButtlerWindow
 
     private static string ToThemeColor(Vector4 color) => $"#{(byte)(Math.Clamp(color.X, 0f, 1f) * 255f):X2}{(byte)(Math.Clamp(color.Y, 0f, 1f) * 255f):X2}{(byte)(Math.Clamp(color.Z, 0f, 1f) * 255f):X2}{(byte)(Math.Clamp(color.W, 0f, 1f) * 255f):X2}";
 
-    private void SaveThemeUi(string name, ThemeDefinition theme) => RunThemeAction(() => _themes.Save(name, theme));
+    private void SaveThemeUi(string name, ThemeDefinition theme) => RunThemeAction(() =>
+    {
+        _themes.Save(name, theme);
+        _themeJsonDrafts.Remove(name);
+    });
 
     private void DrawThemeJsonEditor(string name)
     {

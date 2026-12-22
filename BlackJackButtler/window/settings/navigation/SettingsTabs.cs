@@ -16,29 +16,29 @@ public partial class BlackJackButtlerWindow
         if (!ImGui.BeginTabBar("##settings_v3_tabs"))
             return;
 
-        DrawSettingsTab(0, "Main", () => DrawGeneralSettings(level));
-        DrawSettingsTab(3, "Bet", DrawBettingSettings);
-        DrawSettingsTab(10, "PF", DrawPartyFinderSettings);
+        DrawSettingsTab(0, "Main", Tour.Level, () => DrawGeneralSettings(level));
+        DrawSettingsTab(3, "Bet", Tour.Limits, DrawBettingSettings);
+        DrawSettingsTab(10, "PF", Tour.Recruitment, DrawPartyFinderSettings);
         DrawTabGap("##gap_rules");
-        DrawSettingsTab(2, "Rules", DrawRulesSettings);
-        DrawSettingsTab(1, "Auto", DrawAutomationSettings);
+        DrawSettingsTab(2, "Rules", Tour.DealOrder, DrawRulesSettings);
+        DrawSettingsTab(1, "Auto", Tour.Reactions, DrawAutomationSettings);
         DrawTabGap("##gap_nearby");
-        DrawSettingsTab(5, "Nearby", DrawNearbySettingsContent);
-        DrawSettingsTab(4, "Time", DrawTimeDelaySettings);
-        DrawSettingsTab(7, "Theme", DrawThemeSettings);
-        DrawSettingsTab(8, "System", () => DrawSystemSettings(level));
+        if (_config.NearbyFeatureEnabled) DrawSettingsTab(5, "Nearby", Tour.ShowNearby, DrawNearbySettingsContent);
+        DrawSettingsTab(4, "Time", Tour.Zone, DrawTimeDelaySettings);
+        DrawSettingsTab(7, "Theme", Tour.NewTheme, DrawThemeSettings);
+        DrawSettingsTab(8, "System", Tour.Ring, () => DrawSystemSettings(level));
         DrawTabGap("##gap_visual");
-        DrawSettingsTab(6, "Visual", DrawVisualSettings);
+        DrawSettingsTab(6, "Visual", Tour.Lock, DrawVisualSettings);
 #if DEBUG
-        DrawSettingsTab(9, "DEBUG", DrawSettingsDebugTab);
+        DrawSettingsTab(9, "DEBUG", Tour.Executor, DrawSettingsDebugTab);
 #endif
 
         ImGui.EndTabBar();
     }
 
-    private void DrawSettingsTab(int index, string label, Action draw)
+    private void DrawSettingsTab(int index, string label, TutorialStep first, Action draw)
     {
-        if (!ImGui.BeginTabItem(label))
+        if (!ImGui.BeginTabItem(label, _tutorial.TabFlags(first)))
             return;
 
         _settingsTabIndex = index;
@@ -50,6 +50,7 @@ public partial class BlackJackButtlerWindow
     private void DrawGeneralSettings(int level)
     {
         ImGui.TextUnformatted("User Level");
+        _tutorial.Mark(Tour.Level);
         DrawEnumButtons(
             "user_level_v3",
             ref level,
@@ -64,6 +65,7 @@ public partial class BlackJackButtlerWindow
 
         ImGui.Spacing();
         ImGui.TextUnformatted("Menu Style");
+        _tutorial.Mark(Tour.Menu);
         var menuStyle = (int)_config.MenuStyle;
         DrawEnumButtons(
             "menu_style_v3",
@@ -78,6 +80,7 @@ public partial class BlackJackButtlerWindow
 
         ImGui.Spacing();
         ImGui.TextUnformatted("Gil Display");
+        _tutorial.Mark(Tour.Gil);
         var gilVisual = (int)_config.GilVisual;
         ImGui.PushFont(UiBuilder.MonoFont);
         DrawEnumButtons(

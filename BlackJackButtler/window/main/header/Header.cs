@@ -48,6 +48,7 @@ public partial class BlackJackButtlerWindow
             SetGroupDetectorActive(!IsRecognitionActive);
         }
         ImGui.PopStyleColor();
+        _tutorial.Mark(Tour.Table);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(isOn ? "Group Detector: ON — click to deactivate" : "Group Detector: OFF — click to activate");
 
         bool hasResidualData =
@@ -66,6 +67,7 @@ public partial class BlackJackButtlerWindow
                 ImGui.OpenPopup("bjb.clean_data.confirm.v2");
             }
             ImGui.PopStyleColor(2);
+            _tutorial.Mark(Tour.Clear);
             if (ImGui.IsItemHovered()) ImGui.SetTooltip("Clean players and DrawLogic debug data left over while Group Detector is off.");
             DrawMainHeaderSeparator();
         }
@@ -76,6 +78,7 @@ public partial class BlackJackButtlerWindow
             {
                 ImGui.SameLine();
                 DrawMainHeaderToggle("APH##v2_aph", ref _config.AutoInitialDeal, "Auto Player Hand", MainHeaderButtonWidth);
+                _tutorial.Mark(Tour.AutoHands);
             }
             else _config.AutoInitialDeal = false;
 
@@ -83,6 +86,7 @@ public partial class BlackJackButtlerWindow
             {
                 ImGui.SameLine();
                 DrawMainHeaderToggle("ADD##v2_add", ref _config.AutoDealerDraw, $"Auto Dealer Draw (until {(_config.DealerSoftRule ? "soft" : "hard")} {_config.DealerDrawsUntil})", MainHeaderButtonWidth);
+                _tutorial.Mark(Tour.AutoDealer);
             }
             else _config.AutoDealerDraw = false;
 
@@ -90,6 +94,7 @@ public partial class BlackJackButtlerWindow
             {
                 ImGui.SameLine();
                 DrawMainHeaderToggle("AC##v2_ac", ref _config.AutoContinue, $"Auto Continue (after {_config.AutoContinueDelay:0}s)", MainHeaderButtonWidth);
+                _tutorial.Mark(Tour.AutoContinue);
             }
             else _config.AutoContinue = false;
 
@@ -103,6 +108,7 @@ public partial class BlackJackButtlerWindow
                 ImGui.SameLine();
                 bool prevAutoRun = _config.AutoRun;
                 DrawMainHeaderToggle("AR##v2_ar", ref _config.AutoRun, "Auto Run", MainHeaderButtonWidth);
+                _tutorial.Mark(Tour.AutoRun);
                 if (_config.AutoRun != prevAutoRun)
                     Plugin.Instance.ResetAutoActionState(cancelCurrentGroup: !_config.AutoRun);
             }
@@ -119,6 +125,7 @@ public partial class BlackJackButtlerWindow
             BankTellQueueManager.EnqueueMany(snapshot, _config, "MainV2All");
         }
         if (!canTell) ImGui.EndDisabled();
+        _tutorial.Mark(Tour.BankTell);
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Bank /tell cycle");
 
         ImGui.SameLine();
@@ -137,6 +144,7 @@ public partial class BlackJackButtlerWindow
             ImGui.Button("STOP##v2_stop_dis", new Vector2(MainHeaderButtonWidth, 0));
             ImGui.EndDisabled();
         }
+        _tutorial.Mark(Tour.Stop);
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Stop currently running commands");
 
         DrawMainHeaderSeparator();
@@ -150,6 +158,7 @@ public partial class BlackJackButtlerWindow
             _save();
         }
         if (tblOn) ImGui.PopStyleColor();
+        _tutorial.Mark(Tour.Popout);
         if (ImGui.IsItemHovered()) ImGui.SetTooltip(
             tblOn ? "Table is open in popup — click to close" : "Open dealer/player table as popup window"
         );
@@ -157,7 +166,7 @@ public partial class BlackJackButtlerWindow
         ImGui.SameLine();
         DrawRotationButton("v2", new Vector2(MainHeaderButtonWidth, 0));
 
-        if (_config.ShowNearbyPlayers)
+        if (_config.NearbyFeatureEnabled && _config.ShowNearbyPlayers)
         {
             ImGui.SameLine();
             bool nbyOn = _config.NearbyPopout;
@@ -169,6 +178,7 @@ public partial class BlackJackButtlerWindow
                 _save();
             }
             if (nbyOn) ImGui.PopStyleColor();
+            _tutorial.Mark(Tour.NearbyWindow);
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(
                 nbyOn ? "Nearby Players is open in popup — click to close" : "Open Nearby Players as popup window"
             );
@@ -176,6 +186,7 @@ public partial class BlackJackButtlerWindow
             ImGui.SameLine();
             if (BJBGui.Button("CFG##v2_nearby_cfg", new Vector2(MainHeaderButtonWidth, 0)))
                 _showNearbySettingsWindow = true;
+            _tutorial.Mark(Tour.NearbyConfig);
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip("Detection Radius and Nearby Players configuration");
 
@@ -186,6 +197,7 @@ public partial class BlackJackButtlerWindow
                 "Sticky sorting: keep the current Nearby Players order while enabled",
                 MainHeaderButtonWidth
             );
+            _tutorial.Mark(Tour.Sticky);
         }
 
         var spacing = ImGui.GetStyle().ItemSpacing.X;
@@ -196,6 +208,7 @@ public partial class BlackJackButtlerWindow
             ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), pfX));
 
         DrawPartyFinderButton();
+        _tutorial.Mark(Tour.Recruit);
     }
 
     private void DrawPartyFinderButton()
@@ -214,7 +227,7 @@ public partial class BlackJackButtlerWindow
         }
 
         ImGui.BeginDisabled(recruiting || _partyFinder.IsBusy);
-        if (BJBGui.Button("PF##v2_party_finder", size)) _partyFinder.Start(_config.PartyFinder);
+        if (BJBGui.Button("PF##v2_party_finder", size)) StartPartyFinderRecruitment();
         ImGui.EndDisabled();
         if (!ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) return;
         if (recruiting)
@@ -228,6 +241,12 @@ public partial class BlackJackButtlerWindow
     }
 
     private readonly PartyFinderRecruitment _partyFinder = new();
+
+    internal void StartPartyFinderRecruitment()
+    {
+        _partyFinder.Start(_config.PartyFinder);
+        if (_partyFinder.IsBusy) Plugin.Instance.UpdateEventHooks();
+    }
 
     internal bool IsPartyFinderBusy => _partyFinder.IsBusy;
     internal void UpdatePartyFinder() => _partyFinder.Update();

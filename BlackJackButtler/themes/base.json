@@ -1,3 +1,22 @@
 {
-  "name": "Base"
+  "name": "Base",
+  "colors": {
+    "Button": "#424242FF",
+    "ButtonHovered": "#505050FF",
+    "ButtonActive": "#FF8000FF",
+    "HighlightButton": "#FFFF00FF",
+    "CustomButton": "#424242FF"
+  },
+  "fonts": {
+    "button": { "family": "Default", "size": 1, "color": "#FFFFFFFF" },
+    "buttonActive": { "family": "Default", "size": 1, "color": "#FFFFFFFF" },
+    "highlightButton": { "family": "Default", "size": 1, "color": "#000000FF" },
+    "customButton": { "family": "Default", "size": 1, "color": "#FFFFFFFF" }
+  },
+  "padding": {
+    "button": { "top": 2, "right": 4, "bottom": 2, "left": 4 },
+    "buttonActive": { "top": 2, "right": 4, "bottom": 2, "left": 4 },
+    "highlightButton": { "top": 2, "right": 4, "bottom": 2, "left": 4 },
+    "customButton": { "top": 2, "right": 4, "bottom": 2, "left": 4 }
+  }
 }
