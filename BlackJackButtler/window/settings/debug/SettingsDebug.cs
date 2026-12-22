@@ -15,6 +15,7 @@ public partial class BlackJackButtlerWindow
     private void DrawSettingsDebugTab()
     {
         ImGui.TextUnformatted("Payout executor override");
+        _tutorial.Mark(Tour.Executor);
         ImGui.SameLine(300f);
         var payoutExecutor = (int)_config.DebugPayoutExecutor;
         ImGui.SetNextItemWidth(260f);
@@ -32,12 +33,15 @@ public partial class BlackJackButtlerWindow
             _config.DebugTradeLogging = tradeLogging;
             _save();
         }
+        _tutorial.Mark(Tour.TradeLog);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Disabled on every plugin load. Enables detailed PayoutManagement and ModularTrade entries in /xllog and the BJB debug log.");
 
         var dropbox = PayoutManagement.GetDropboxStatus();
         ImGui.TextDisabled($"Dropbox installed: {(dropbox.Installed ? "Yes" : "No")}");
+        _tutorial.Mark(Tour.Installed);
         ImGui.TextDisabled($"Dropbox active: {(dropbox.Active ? "Yes" : "No")}");
+        _tutorial.Mark(Tour.Active);
     }
 #endif
 }

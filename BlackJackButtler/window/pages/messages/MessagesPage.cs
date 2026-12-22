@@ -24,15 +24,17 @@ public partial class BlackJackButtlerWindow
         ImGui.TextUnformatted("Message Batches");
         ImGui.SameLine();
         if (BJBGui.SmallButton("?##varref_msg")) _showVarRefPanel = !_showVarRefPanel;
+        _tutorial.Mark(Tour.MessageHelp);
         ImGui.Separator();
 
         var io = ImGui.GetIO();
 
         if (ImGui.BeginTabBar("##message_batch_tabs"))
         {
-            if (ImGui.BeginTabItem("Standard"))
+            if (ImGui.BeginTabItem("Standard", _tutorial.TabFlags(Tour.MessageHelp)))
             {
                 BJBGui.DrawFilterBar("messages_standard", ref _filterMessages, "Search batch name or message...");
+                _tutorial.Mark(Tour.MessageFilter);
                 ImGui.SameLine();
                 DrawRestoreDefaultMessagesButton(io.KeyCtrl && io.KeyShift);
                 ImGui.Spacing();
@@ -40,16 +42,19 @@ public partial class BlackJackButtlerWindow
                 ImGui.EndTabItem();
             }
 
-            if (ImGui.BeginTabItem("Custom"))
+            if (ImGui.BeginTabItem("Custom", _tutorial.TabFlags(Tour.CustomMessageFilter)))
             {
                 BJBGui.DrawFilterBar("messages_custom", ref _filterMessages, "Search batch name or message...");
+                _tutorial.Mark(Tour.CustomMessageFilter);
                 ImGui.SameLine();
                 if (BJBGui.Button("+ New Batch"))
                 {
                     _config.MessageBatches.Add(new MessageBatch());
                     _save();
                 }
+                _tutorial.Mark(Tour.NewBatch);
                 ImGui.Spacing();
+                DrawMessageTutorialExample();
                 DrawMessageBatches(standard: false, io.KeyCtrl);
                 ImGui.EndTabItem();
             }
@@ -124,7 +129,8 @@ public partial class BlackJackButtlerWindow
         {
             var batch = _config.MessageBatches[i];
             var isStandard = IsStandardBatch(batch.Name);
-            if (isStandard != standard || !BJBGui.MatchesFilter(_filterMessages, batch.Name, batch.Messages))
+            bool guided = isStandard && batch.Name.Equals("Dividor", StringComparison.OrdinalIgnoreCase) && _tutorial.Guides(Tour.Dividor);
+            if (isStandard != standard || (!guided && !BJBGui.MatchesFilter(_filterMessages, batch.Name, batch.Messages)))
                 continue;
 
             ImGui.PushID($"batch_{i}");
@@ -141,7 +147,7 @@ public partial class BlackJackButtlerWindow
             if (!string.IsNullOrEmpty(_filterMessages))
                 ImGui.SetNextItemOpen(true, ImGuiCond.Always);
 
-            var open = ImGui.CollapsingHeader($"{(isStandard ? "● " : "")}{batch.Name} [{modeName}]###batch_header");
+            var open = _tutorial.Header($"{(isStandard ? "● " : "")}{batch.Name} [{modeName}]###batch_header", guided ? Tour.Dividor : null);
             if (isStandard) ImGui.PopStyleColor();
 
             if (open)
@@ -159,7 +165,7 @@ public partial class BlackJackButtlerWindow
                 if (_messageTextEditors.TryGetValue(batch, out var textEditor))
                     DrawMessageTextEditor(batch, textEditor);
                 else
-                    DrawMessageListEditor(batch, isStandard, ctrlHeld, i);
+                    DrawMessageListEditor(batch, isStandard, ctrlHeld, i, guided);
             }
 
             ImGui.PopID();
@@ -167,7 +173,7 @@ public partial class BlackJackButtlerWindow
         }
     }
 
-    private void DrawMessageListEditor(MessageBatch batch, bool isStandard, bool ctrlHeld, int batchIndex)
+    private void DrawMessageListEditor(MessageBatch batch, bool isStandard, bool ctrlHeld, int batchIndex, bool guided)
     {
         for (var messageIndex = 0; messageIndex < batch.Messages.Count; messageIndex++)
         {
@@ -178,6 +184,7 @@ public partial class BlackJackButtlerWindow
                 batch.Messages[messageIndex] = message;
                 _save();
             }
+            if (guided && messageIndex == 0) _tutorial.Mark(isStandard ? Tour.MessageLine : Tour.BatchLines);
             ImGui.SameLine();
             if (BJBGui.Button($"X##msg_{messageIndex}"))
             {
@@ -193,6 +200,7 @@ public partial class BlackJackButtlerWindow
             batch.Messages.Add(string.Empty);
             _save();
         }
+        if (guided && isStandard) _tutorial.Mark(Tour.MessageAdd);
         ImGui.SameLine();
         ImGui.TextUnformatted("Mode:");
         ImGui.SameLine();
@@ -204,6 +212,7 @@ public partial class BlackJackButtlerWindow
             _save();
         }
 
+        if (guided) _tutorial.Mark(isStandard ? Tour.MessageMode : Tour.BatchMode);
         ImGui.SameLine();
         if (BJBGui.Button("Text Edit Mode"))
             _messageTextEditors[batch] = new MessageBatchTextEditState
@@ -212,7 +221,8 @@ public partial class BlackJackButtlerWindow
                 Draft = BuildMessageText(batch),
             };
 
-        if (isStandard)
+        if (guided && isStandard) _tutorial.Mark(Tour.MessageEdit);
+        if (isStandard || batchIndex < 0)
             return;
 
         ImGui.Spacing();

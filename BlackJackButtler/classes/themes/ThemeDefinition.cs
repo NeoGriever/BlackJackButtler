@@ -11,6 +11,7 @@ public sealed class ThemeDefinition
     public string Name { get; set; } = "";
     public Dictionary<string, ThemeFont> Fonts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, string> Colors { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, ThemePadding> Padding { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, ThemeCorners> Corners { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public string BackgroundImage { get; set; } = "";
     public string HeaderColor { get; set; } = "";
@@ -28,11 +29,22 @@ public sealed class ThemeDefinition
     }
 }
 
-public sealed class ThemeFont
+public sealed record ThemeFont
 {
     public string Family { get; set; } = "Default";
     public float Size { get; set; } = 1f;
     public string Color { get; set; } = "";
+}
+
+public sealed record ThemePadding
+{
+    public float Top { get; set; } = 2f;
+    public float Right { get; set; } = 4f;
+    public float Bottom { get; set; } = 2f;
+    public float Left { get; set; } = 4f;
+
+    internal bool IsValid() => Top is >= 0 and <= 25 && Right is >= 0 and <= 25
+        && Bottom is >= 0 and <= 25 && Left is >= 0 and <= 25;
 }
 
 public sealed class ThemeCorners

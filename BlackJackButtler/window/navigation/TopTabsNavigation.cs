@@ -31,13 +31,25 @@ public partial class BlackJackButtlerWindow
             var first = items.Count > 0;
             foreach (var (page, label) in group)
             {
-                if (page == Page.Thanks && _config.HideThanksPage) continue;
-                if (page != Page.Main && !ShouldShowPage(page, level)) continue;
+                if (!ShowTourPage(page) && !IsPageVisible(page, level)) continue;
                 items.Add(new(page, label, first));
                 first = false;
             }
         }
         return items;
+    }
+
+    private bool IsPageVisible(Page page, UserLevel level) =>
+        page == Page.Main || (page != Page.Thanks || !_config.HideThanksPage) && ShouldShowPage(page, level);
+
+    // A user can switch to local help on a page revealed by the full tour.
+    private bool ShowTourPage(Page page) => _tutorial.FullTour || (_tutorial.Active && page == _page);
+
+    private void LeaveHiddenTourPage()
+    {
+        if (IsPageVisible(_page, _config.CurrentLevel)) return;
+        _page = Page.Main;
+        _topTabsForceReselect = true;
     }
 
     private void DrawVerticalNavigation(UserLevel level, bool burger)
@@ -114,7 +126,9 @@ public partial class BlackJackButtlerWindow
                 if (highlightSource) ImGui.PopStyleColor();
                 if (open)
                 {
-                    if (page != _page)
+                    // SetSelected takes effect on the next tab layout. A stale tab must
+                    // not undo a requested page change and start that tab's tutorial.
+                    if (!forceSelect && page != _page)
                     {
                         if (CanNavigateFromCurrentPage(page)) _page = page;
                         else _topTabsForceReselect = true;

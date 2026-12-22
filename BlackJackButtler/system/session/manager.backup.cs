@@ -24,6 +24,8 @@ public class SessionSnapshot
     public DateTime? StatsEndTime { get; set; }
     public long StatsTips { get; set; }
     public bool StatsIsRunning { get; set; }
+    public StatsActivity? StatsActivity { get; set; }
+    public DetachedBank? StatsDetachedBank { get; set; }
     public string? UserStatisticsFilePath { get; set; }
 }
 
@@ -57,6 +59,8 @@ public static class SessionManager
         {
             if (isRecognitionActive)
                 Table.TrackPlayers(players);
+            if (StatsManager.IsRunning && isRecognitionActive)
+                StatsManager.Activity.TrackPlayers(players);
             var snapshot = new SessionSnapshot
             {
                 Timestamp = DateTime.UtcNow,
@@ -73,6 +77,8 @@ public static class SessionManager
                 StatsEndTime = StatsManager.EndTime,
                 StatsTips = StatsManager.Tips,
                 StatsIsRunning = StatsManager.IsRunning,
+                StatsDetachedBank = StatsManager.Detached,
+                StatsActivity = StatsManager.Activity,
                 UserStatisticsFilePath = UserStatisticsManager.CurrentFilePath
             };
 
@@ -167,7 +173,7 @@ public static class SessionManager
     {
         var snapshot = LoadSession();
         if (snapshot?.StatsStartTime is DateTime start && snapshot.StatsIsRunning)
-            StatsManager.CloseArchivedReport(start, DateTime.Now);
+            StatsReportArchive.Close(start, DateTime.Now, snapshot.StatsDetachedBank != null);
         ClearSession();
     }
 
@@ -205,6 +211,13 @@ public static class SessionManager
             StatsManager.EndTime = snapshot.StatsEndTime;
             StatsManager.Tips = snapshot.StatsTips;
             StatsManager.IsRunning = snapshot.StatsIsRunning;
+            StatsManager.Detached = snapshot.StatsDetachedBank;
+            StatsManager.Activity = snapshot.StatsActivity ?? new StatsActivity();
+            if (snapshot.StatsActivity == null && snapshot.StatsStartTime != null && snapshot.Table is { } oldTable)
+            {
+                StatsManager.Activity.HandsPlayed = oldTable.HandsPlayed;
+                StatsManager.Activity.PlayerKeys.UnionWith(oldTable.PlayerKeys);
+            }
             tableOpen = snapshot.IsRecognitionActive;
             Table = snapshot.Table ?? new TableSession();
             if (tableOpen)

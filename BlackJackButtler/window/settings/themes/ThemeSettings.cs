@@ -22,6 +22,11 @@ public partial class BlackJackButtlerWindow
     {
         _config.ThemeLayers ??= new();
         var changed = false;
+        if (!_config.DefaultThemesSeeded && _themes.SeedDefaultThemes())
+        {
+            _config.DefaultThemesSeeded = true;
+            changed = true;
+        }
         if (!_config.ThemeAreasMigrated)
         {
             foreach (var layer in _config.ThemeLayers)
@@ -68,12 +73,14 @@ public partial class BlackJackButtlerWindow
         ImGui.InputText("##new_theme_name", ref _newThemeName, 64);
         ImGui.SameLine();
         if (BJBGui.Button("Create from Base")) RunThemeAction(() => AddTheme(_themes.CreateCopy(_newThemeName)));
+        _tutorial.Mark(Tour.NewTheme);
         ImGui.SameLine();
         if (BJBGui.Button("Import clipboard")) RunThemeAction(() => AddTheme(_themes.Import(ImGui.GetClipboardText(), "Imported Theme")));
         ImGui.SameLine();
         if (BJBGui.Button("Import file")) OpenThemeImportDialog();
         ImGui.SameLine();
         if (BJBGui.Button("Reload files")) RunThemeAction(() => { _themes.Reload(); EnsureThemeLayers(); });
+        _tutorial.Mark(Tour.Reload);
 
         if (!string.IsNullOrEmpty(_themes.Error)) ImGui.TextColored(new Vector4(1f, 0.4f, 0.3f, 1f), _themes.Error);
         if (!string.IsNullOrEmpty(_themeSettingsError)) ImGui.TextColored(new Vector4(1f, 0.4f, 0.3f, 1f), _themeSettingsError);
@@ -139,9 +146,7 @@ public partial class BlackJackButtlerWindow
         if (layer == null)
         {
             if (BJBGui.Button("Duplicate Base")) RunThemeAction(() => AddTheme(_themes.Import(_themes.Export("Base"), "Base Copy")));
-            ImGui.BeginDisabled();
             DrawThemeUiEditor(name, theme, true);
-            ImGui.EndDisabled();
         }
         else
         {

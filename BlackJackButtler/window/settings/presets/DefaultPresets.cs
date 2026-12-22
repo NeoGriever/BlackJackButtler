@@ -149,7 +149,8 @@ public partial class BlackJackButtlerWindow
         var snapshot = JObject.FromObject(snapshotConfig);
         snapshot.Remove("Presets");
         snapshot.Remove(nameof(Configuration.PartyFinder));
-        snapshot.Remove("Timers");
+        snapshot.Remove(nameof(Configuration.Tutorial));
+        PresetStorage.Sanitize(snapshot, keepBets: false);
         return snapshot;
     }
 
@@ -274,7 +275,9 @@ public partial class BlackJackButtlerWindow
             }
 
             if (!presetChanged) continue;
-            preset.SnapshotJson = JsonConvert.SerializeObject(snapshot, Formatting.None);
+            var updated = JObject.FromObject(snapshot);
+            updated.Remove(nameof(Configuration.Tutorial));
+            preset.SnapshotJson = updated.ToString(Formatting.None);
             preset.UpdatedAt = DateTime.UtcNow;
             changed = true;
         }

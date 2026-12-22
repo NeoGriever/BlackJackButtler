@@ -1,11 +1,6 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using System.Numerics;
-using BlackJackButtler.Regex;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
 
 namespace BlackJackButtler.Windows;
 
@@ -13,130 +8,108 @@ public partial class BlackJackButtlerWindow
 {
     private void DrawRulesSettings()
     {
-        Header("Dealing Behavior");
-        Indent(
-            () =>
+        SettingsSection("Dealing Behavior", Tour.DealOrder, () =>
+        {
+            DrawDealingOrderSelector("v3_dealing_order");
+            DrawSettingsToggle("Player Self Rolling", "self_rolling", ref _config.PlayerRollingForThemselves);
+            _tutorial.Mark(Tour.SelfRoll);
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("Players roll their own required cards with /dice 13, /dice alliance 13, or the native /random command.\nDealer rolls are unchanged.");
+            DrawSettingsToggle("Hide Card Suits", "hide_suits", ref _config.HideCardSuits);
+            _tutorial.Mark(Tour.SuitsHidden);
+        });
+
+        SettingsSection("Dealer Rules", Tour.Stand, () =>
+        {
+            ImGui.TextUnformatted("Dealer stands on");
+            _tutorial.Mark(Tour.Stand);
+            ImGui.SameLine(260f);
+            ImGui.SetNextItemWidth(90f);
+            if (BJBGui.InputInt("##v3_dealer_draws_until", ref _config.DealerDrawsUntil, 1, defaultValue: 17))
             {
-                DrawDealingOrderSelector("v3_dealing_order");
-                DrawSettingsToggle("Player Self Rolling", "self_rolling", ref _config.PlayerRollingForThemselves);
-                if (ImGui.IsItemHovered())
-                    ImGui.SetTooltip("Players roll their own required cards with /dice 13, /dice alliance 13, or the native /random command.\nDealer rolls are unchanged.");
-                DrawSettingsToggle("Hide Card Suits", "hide_suits", ref _config.HideCardSuits);
+                _config.DealerDrawsUntil = Math.Clamp(_config.DealerDrawsUntil, 2, 21);
+                _save();
+            }
+            ImGui.SameLine();
+            DrawRuleActionButton("Soft", "soft", ref _config.DealerSoftRule);
+        });
+
+        SettingsSection("Game Settings", Tour.WinRate, DrawGameRules);
+    }
+
+    private void DrawGameRules()
+    {
+        SettingsSection("Win", Tour.WinRate, () =>
+            MultiplierInput("Payout", ref _config.MultiplierNormalWin, 1f, "v3_win"));
+
+        SettingsSection("BlackJack", Tour.Priority, DrawBlackjackRules);
+
+        SettingsSection("Charlie", Tour.Charlie, () =>
+        {
+            DrawSettingsToggle("Enabled", "charlie", ref _config.EnableCharlie);
+            DrawSettingsToggle("Instant win", "charlie_instant", ref _config.CharlieInstantWin);
+            DrawRuleInteger("Cards", "charlie_cards", ref _config.CharlieCardCount, 3, 9, 5);
+            MultiplierInput("Payout", ref _config.MultiplierCharlieWin, 1.5f, "v3_charlie_payout");
+        });
+
+        SettingsSection("Split", Tour.Split, () =>
+        {
+            DrawSettingsToggle("Enabled", "split", ref _config.EnableSplit);
+            DrawSettingsToggle("Identical Split only", "identical_split", ref _config.IdenticalSplitOnly);
+            DrawRuleInteger("Max Hands", "max_hands", ref _config.MaxHandsPerPlayer, 2, 10, 3);
+            MultiplierInput("Payout", ref _config.MultiplierSplitWin, 1f, "v3_split_payout");
+        });
+
+        SettingsSection("Double Down", Tour.Double, () =>
+        {
+            DrawSettingsToggle("Enabled", "double_down", ref _config.EnableDoubleDown);
+            DrawSettingsToggle("Allow DD after Split", "double_after_split", ref _config.AllowDoubleDownAfterSplit);
+            DrawSettingsToggle("Refund DD on Push", "refund_double_down", ref _config.RefundFullDoubleDownOnPush);
+            MultiplierInput("Payout", ref _config.MultiplierDoubleDownWin, 1f, "v3_dd_payout");
+        });
+
+        SettingsSection("Triple Down", Tour.Triple, () =>
+        {
+            DrawSettingsToggle("Enabled", "triple_down", ref _config.EnableTripleDown);
+            DrawTripleDownStateRepairNotice();
+            DrawTripleDownPointsLimit();
+            DrawSettingsToggle("Allow TD after Split", "triple_after_split", ref _config.AllowTripleDownAfterSplit);
+            DrawSettingsToggle("Refund TD on Push", "refund_triple_down", ref _config.RefundFullTripleDownOnPush);
+            MultiplierInput("Payout", ref _config.MultiplierTripleDownWin, 1f, "v3_td_payout");
+        });
+
+        SettingsSection("Result", Tour.ShortResults, () =>
+        {
+            DrawSettingsToggle("Short Result Messages", "short_results", ref _config.SmallResult);
+            SettingsSection("Short-Result configuration##short_result_configuration", DrawShortResultEditor);
+        });
+    }
+
+    private void DrawBlackjackRules()
+    {
+        var tie = (int)_config.BlackjackTieRule;
+        ImGui.TextUnformatted("BlackJack Priority");
+        _tutorial.Mark(Tour.Priority);
+        ImGui.SameLine(260f);
+        DrawEnumButtons(
+            "bj_tie_v3",
+            ref tie,
+            new[] { "Push", "Player", "Dealer", "Regular" },
+            idx =>
+            {
+                _config.BlackjackTieRule = (BlackjackTieRule)idx;
+                _save();
             }
         );
 
-        Header("Dealer Rules");
-        Indent(
-            () =>
-            {
-                ImGui.TextUnformatted("Dealer stands on");
-                ImGui.SameLine(260f);
-                ImGui.SetNextItemWidth(90f);
-                if (BJBGui.InputInt("##v3_dealer_draws_until", ref _config.DealerDrawsUntil, 1, defaultValue: 17))
-                {
-                    _config.DealerDrawsUntil = Math.Clamp(_config.DealerDrawsUntil, 2, 21);
-                    _save();
-                }
-                ImGui.SameLine();
-                DrawRuleActionButton("Soft", "soft", ref _config.DealerSoftRule);
-            }
-        );
+        SettingsSection("Natural", Tour.Natural, () =>
+            MultiplierInput("Payout", ref _config.MultiplierBlackjackWin, 1.5f, "v3_natbj"));
 
-        Header("Game Settings");
-        Indent(
-            () =>
-            {
-                Header("Win");
-                Indent(() => MultiplierInput("Payout", ref _config.MultiplierNormalWin, 1f, "v3_win"));
-
-                Header("BlackJack");
-                Indent(
-                    () =>
-                    {
-                        var tie = (int)_config.BlackjackTieRule;
-                        ImGui.TextUnformatted("BlackJack Priority");
-                        ImGui.SameLine(260f);
-                        DrawEnumButtons(
-                            "bj_tie_v3",
-                            ref tie,
-                            new[] { "Push", "Player", "Dealer", "Regular" },
-                            idx =>
-                            {
-                                _config.BlackjackTieRule = (BlackjackTieRule)idx;
-                                _save();
-                            }
-                        );
-
-                        Header("Natural");
-                        Indent(() => MultiplierInput("Payout", ref _config.MultiplierBlackjackWin, 1.5f, "v3_natbj"));
-
-                        Header("Dirty");
-                        Indent(
-                            () =>
-                            {
-                                DrawSettingsToggle("Enabled", "dirty", ref _config.EnableDirtyBlackjack);
-                                MultiplierInput("Payout", ref _config.MultiplierDirtyBlackjackWin, 1f, "v3_dirtybj");
-                            }
-                        );
-                    }
-                );
-
-                Header("Charlie");
-                Indent(
-                    () =>
-                    {
-                        DrawSettingsToggle("Enabled", "charlie", ref _config.EnableCharlie);
-                        DrawSettingsToggle("Instant win", "charlie_instant", ref _config.CharlieInstantWin);
-                        DrawRuleInteger("Cards", "charlie_cards", ref _config.CharlieCardCount, 3, 9, 5);
-                        MultiplierInput("Payout", ref _config.MultiplierCharlieWin, 1.5f, "v3_charlie_payout");
-                    }
-                );
-
-                Header("Split");
-                Indent(
-                    () =>
-                    {
-                        DrawSettingsToggle("Enabled", "split", ref _config.EnableSplit);
-                        DrawSettingsToggle("Identical Split only", "identical_split", ref _config.IdenticalSplitOnly);
-                        DrawRuleInteger("Max Hands", "max_hands", ref _config.MaxHandsPerPlayer, 2, 10, 3);
-                        MultiplierInput("Payout", ref _config.MultiplierSplitWin, 1f, "v3_split_payout");
-                    }
-                );
-
-                Header("Double Down");
-                Indent(
-                    () =>
-                    {
-                        DrawSettingsToggle("Enabled", "double_down", ref _config.EnableDoubleDown);
-                        DrawSettingsToggle("Allow DD after Split", "double_after_split", ref _config.AllowDoubleDownAfterSplit);
-                        DrawSettingsToggle("Refund DD on Push", "refund_double_down", ref _config.RefundFullDoubleDownOnPush);
-                        MultiplierInput("Payout", ref _config.MultiplierDoubleDownWin, 1f, "v3_dd_payout");
-                    }
-                );
-
-                Header("Triple Down");
-                Indent(
-                    () =>
-                    {
-                        DrawSettingsToggle("Enabled", "triple_down", ref _config.EnableTripleDown);
-                        DrawTripleDownStateRepairNotice();
-                        DrawTripleDownPointsLimit();
-                        DrawSettingsToggle("Allow TD after Split", "triple_after_split", ref _config.AllowTripleDownAfterSplit);
-                        DrawSettingsToggle("Refund TD on Push", "refund_triple_down", ref _config.RefundFullTripleDownOnPush);
-                        MultiplierInput("Payout", ref _config.MultiplierTripleDownWin, 1f, "v3_td_payout");
-                    }
-                );
-
-                Header("Result");
-                Indent(
-                    () =>
-                    {
-                        DrawSettingsToggle("Short Result Messages", "short_results", ref _config.SmallResult);
-                        DrawShortResultEditor();
-                    }
-                );
-            }
-        );
+        SettingsSection("Dirty", () =>
+        {
+            DrawSettingsToggle("Enabled", "dirty", ref _config.EnableDirtyBlackjack);
+            MultiplierInput("Payout", ref _config.MultiplierDirtyBlackjackWin, 1f, "v3_dirtybj");
+        });
     }
 
     private void DrawTripleDownPointsLimit()
@@ -158,6 +131,7 @@ public partial class BlackJackButtlerWindow
     private void DrawDealingOrderSelector(string id, float labelColumn = 260f)
     {
         ImGui.TextUnformatted("Dealing order");
+        _tutorial.Mark(Tour.DealOrder);
         ImGui.SameLine(labelColumn);
         var individual = !_config.FirstDealThenPlay;
         if (BJBOnOffSwitch.Draw(id, ref individual, "Individual", "Party", 68f))

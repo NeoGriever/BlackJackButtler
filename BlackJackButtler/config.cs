@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Runtime.Serialization;
 using Dalamud.Configuration;
 using BlackJackButtler.Regex;
 
@@ -140,6 +141,7 @@ public sealed class Configuration : IPluginConfiguration
 
     public List<VipBetTier> VipBetTiers = new();
     public List<BettingPreset> BettingPresets = new();
+    public BettingPreset DefaultBettingPreset = new() { Name = "Default", Active = true, AddressEnabled = false };
     public bool MoneyRingEnabled = true;
     public bool MoneyRingInitialized;
     public List<MoneyRingEntry> MoneyRingEntries = new();
@@ -191,10 +193,6 @@ public sealed class Configuration : IPluginConfiguration
     public ShortResultSettings ShortResults = new();
     public int AutoContinueMinimumPlayers = 1;
     public bool EnableAntiDouble = false;
-    public Vector4 HighlightColor = new Vector4(1.0f, 1.0f, 0.0f, 1.0f);
-    public Vector4 HighlightTextColor = new Vector4(0f, 0f, 0f, 1f);
-    public Vector4 ButtonColor     = new Vector4(0.26f, 0.26f, 0.26f, 1.0f);
-    public Vector4 ButtonTextColor = new Vector4(1.0f,  1.0f,  1.0f,  1.0f);
     public GilVisualMode GilVisual = GilVisualMode.FixedGroup;
 
     public float PayoutPercent = 30f;
@@ -216,11 +214,15 @@ public sealed class Configuration : IPluginConfiguration
 
     public bool dismissDevWarning = false;
     public bool StartStatisticsAtTableOpen = false;
+    public bool DetachedTracking = false;
     public bool HashedStats = true;
+    public bool StatsOldLayout;
     public bool StatsSubtractPlayerBanks = true;
+    public bool StatsHouseBankEnabled = true;
     public long StatsHouseBank = 0;
 
     public string LastSeenVersion = "";
+    public Windows.TutorialPreferences Tutorial = new();
     public bool DisableUpdatePopup = false;
 
     public bool UseBurgerMenu = false;
@@ -239,6 +241,7 @@ public sealed class Configuration : IPluginConfiguration
 
     public List<string> NearbyFavorites = new();
     public float NearbyDistanceCap = 2.5f;
+    public bool NearbyFeatureEnabled;
     public bool ShowNearbyPlayers = true;
     public int NearbyInitialVisibility = 0; // 0: Open, 1: Closed, 2: Last
     public bool NearbyLastVisible = true;
@@ -279,10 +282,6 @@ public sealed class Configuration : IPluginConfiguration
     public float NearbyAlertCooldown = 0.30f;
     public NearbyAlertSoundMode NearbyAlertSoundMode = NearbyAlertSoundMode.Random;
 
-    public float CustomButtonPaddingH = 4.0f;
-    public float CustomButtonPaddingV = 2.0f;
-    public float CustomButtonFontScale = 1.0f;
-    public bool CustomButtonUseMono = false;
 
     public bool ButtonBarPopout = false;
     public bool ButtonBarNoBackground = false;
@@ -291,15 +290,11 @@ public sealed class Configuration : IPluginConfiguration
     public bool ButtonBarFixedWidth = false;
     public float ButtonBarFixedWidthValue = 200f;
     public Vector4 ButtonBarBackgroundColor = new(0.1f, 0.1f, 0.1f, 1f);
-    public string SelectedFontName = "Default";
     public string SelectedTheme = "Base";
     public List<ThemeLayer> ThemeLayers = new();
+    public bool DefaultThemesSeeded = false;
     public bool ThemeAreasMigrated = false;
     public bool ThemeDialogsMigrated = false;
-    public ButtonStyleConfig GeneralButtonDefaultStyle = ButtonStyleConfig.Default();
-    public ButtonStyleConfig GeneralButtonActiveStyle = ButtonStyleConfig.Active();
-    public ButtonStyleConfig GeneralButtonHighlightStyle = ButtonStyleConfig.Highlight();
-    public ButtonStyleConfig CustomButtonDefaultStyle = ButtonStyleConfig.Default();
 
     public List<DrawLogicEntry> DrawLogicEntries = new();
     public string DrawLogicStartEntry = "";
@@ -315,7 +310,32 @@ public sealed class Configuration : IPluginConfiguration
     public bool HideThanksPage = false;
     public bool PresetsMigrated = false;
 
+    public const float DefaultHandSpacing = 0.30f;
+    public bool DrawLogicUsesYalms = true;
+
+    [OnDeserializing]
+    private void ReadDrawLogicDefaults(StreamingContext context)
+    {
+        DrawLogicUsesYalms = false;
+        DrawLogicHandSpacing = float.NaN;
+    }
+
+    [OnDeserialized]
+    private void UpgradeDrawLogicUnits(StreamingContext context)
+    {
+        if (!DrawLogicUsesYalms)
+        {
+            DrawLogicOffsetX /= 100f;
+            DrawLogicOffsetY /= 100f;
+            DrawLogicOffsetZ /= 100f;
+            DrawLogicHandSpacing /= 100f;
+            DrawLogicUsesYalms = true;
+        }
+        if (!float.IsFinite(DrawLogicHandSpacing)) DrawLogicHandSpacing = DefaultHandSpacing;
+    }
+
     public float DrawLogicScale = 1.0f;
+    public float DrawLogicHandSpacing = DefaultHandSpacing;
     public float DrawLogicOffsetX = 0.0f;
     public float DrawLogicOffsetY = 0.0f;
     public float DrawLogicOffsetZ = 0.0f;
@@ -818,7 +838,6 @@ public sealed class PresetEntry
     public bool ApplySettingsVisual = true;
     public bool ApplySettingsSystem = false;
     public bool ApplyDrawLogic = false;
-    public bool ApplyTimers = true;
 
     public DateTime CreatedAt = DateTime.UtcNow;
     public DateTime UpdatedAt = DateTime.UtcNow;
@@ -864,17 +883,28 @@ public sealed class BetLimitEntry
 }
 
 [Serializable]
-public sealed class BettingPreset
+public abstract class HousingAddressBinding
 {
-    public string Name = "New Preset";
     public string HousingAddress = string.Empty;
-    // Keep existing automatic bindings working when loading presets from older versions.
-    public bool AddressEnabled = true;
+    public bool AddressEnabled;
     public bool ActivateOnEntry;
-    public List<BetLimitEntry> Entries = new();
-    public Vector4? Color = null;
 
     public bool CanActivateOnEntry() => AddressEnabled && ActivateOnEntry && !string.IsNullOrWhiteSpace(HousingAddress);
+
+    public bool MatchesAddress(string address) => !string.IsNullOrWhiteSpace(HousingAddress)
+        && string.Equals(HousingAddress.Trim(), address.Trim(), StringComparison.OrdinalIgnoreCase);
+}
+
+[Serializable]
+public sealed class BettingPreset : HousingAddressBinding
+{
+    // Keep automatic bindings from before the address checkbox was introduced.
+    public BettingPreset() => AddressEnabled = true;
+    public bool Active;
+
+    public string Name = "New Preset";
+    public List<BetLimitEntry> Entries = new();
+    public Vector4? Color = null;
 }
 
 [Serializable]
@@ -883,30 +913,4 @@ public sealed class NearbyAlertSoundEntry
     public string Path = string.Empty;
     public bool Enabled = true;
     public float Volume = 100f;
-}
-
-[Serializable]
-public sealed class ButtonStyleConfig
-{
-    public Vector4 Background = new(0.26f, 0.26f, 0.26f, 1f);
-    public Vector4 Text = new(1f, 1f, 1f, 1f);
-    public float FontSize = 1f;
-    public int PaddingTop = 0;
-    public int PaddingLeft = 0;
-    public int PaddingBottom = 0;
-    public int PaddingRight = 0;
-
-    public static ButtonStyleConfig Default() => new();
-
-    public static ButtonStyleConfig Active() => new()
-    {
-        Background = new Vector4(1.0f, 0.5f, 0.0f, 1f),
-        Text = new Vector4(1f, 1f, 1f, 1f),
-    };
-
-    public static ButtonStyleConfig Highlight() => new()
-    {
-        Background = new Vector4(1.0f, 1.0f, 0.0f, 1f),
-        Text = new Vector4(0f, 0f, 0f, 1f),
-    };
 }

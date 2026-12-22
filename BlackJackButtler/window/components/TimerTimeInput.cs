@@ -1,114 +1,65 @@
 using System;
-using System.Numerics;
 using Dalamud.Bindings.ImGui;
 
 namespace BlackJackButtler.Windows;
 
-// A fixed three-column time editor. All positions are relative to the group's origin.
 internal static class TimerTimeInput
 {
-    public const float FieldWidth = 62f;
-    public const float ColumnGap = 12f;
-    public const float Width = FieldWidth * 3f + ColumnGap * 2f;
-    private const float ArrowWidth = 40f;
-    private const float ArrowHeight = 18f;
-    private const float VerticalGap = 2f;
-    public static float Height => ArrowHeight * 2f + ImGui.GetFrameHeight() + VerticalGap * 2f;
-
-    public static bool Draw(string id, ref int totalSeconds, int minimum, int maximum, bool disabled = false)
+    // Keep saved schedules in seconds. Only an explicit edit changes an older, finer-grained time.
+    public static bool Draw(string id, ref int totalSeconds, int minMinutes, int maxMinutes, bool disabled = false)
     {
         ImGui.PushID(id);
         if (disabled) ImGui.BeginDisabled();
         ImGui.BeginGroup();
-        var origin = ImGui.GetCursorPos();
-        var inputTop = ArrowHeight + VerticalGap;
-        var inputHeight = ImGui.GetFrameHeight();
-        var downTop = inputTop + inputHeight + VerticalGap;
-        var parts = new[] { totalSeconds / 3600, totalSeconds / 60 % 60, totalSeconds % 60 };
-        var changed = false;
-
-        for (var index = 0; index < 3; index++)
+        var minutes = Math.Clamp(totalSeconds / 60, minMinutes, maxMinutes);
+        var hours = minutes / 60;
+        minutes %= 60;
+        var changed = DrawPart("Hours", ref hours, maxMinutes >= 6000);
+        ImGui.SameLine(0, 4);
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted(":");
+        ImGui.SameLine(0, 4);
+        changed |= DrawPart("Minutes", ref minutes, false);
+        if (changed)
+            totalSeconds = Math.Clamp(hours * 60 + minutes, minMinutes, maxMinutes) * 60;
+        if (totalSeconds % 60 != 0)
         {
-            ImGui.PushID(index);
-            var x = index * (FieldWidth + ColumnGap);
-            ImGui.SetCursorPos(origin + new Vector2(x + (FieldWidth - ArrowWidth) * .5f, 0f));
-            if (DrawArrow("up", true)) { parts[index]++; changed = true; }
-
-            ImGui.SetCursorPos(origin + new Vector2(x, inputTop));
-            ImGui.SetNextItemWidth(FieldWidth);
-            if (ImGui.InputInt("##value", ref parts[index], 0, 0)) changed = true;
-            DrawRightAlignedValue(parts[index]);
-
-            ImGui.SetCursorPos(origin + new Vector2(x + (FieldWidth - ArrowWidth) * .5f, downTop));
-            if (DrawArrow("down", false)) { parts[index]--; changed = true; }
-            ImGui.PopID();
-        }
-
-        for (var index = 0; index < 2; index++)
-        {
-            var x = (index + 1) * FieldWidth + index * ColumnGap + 3f;
-            ImGui.SetCursorPos(origin + new Vector2(x, inputTop + (inputHeight - ImGui.GetTextLineHeight()) * .5f));
-            ImGui.TextUnformatted(":");
+            ImGui.SameLine();
+            ImGui.TextDisabled("*");
+            if (ImGui.IsItemHovered())
+                ImGui.SetTooltip("This saved time has sub-minute precision. Editing it will use whole minutes.");
         }
         ImGui.EndGroup();
         if (disabled) ImGui.EndDisabled();
         ImGui.PopID();
-
-        if (!changed) return false;
-        totalSeconds = Math.Clamp(parts[0] * 3600 + parts[1] * 60 + parts[2], minimum, maximum);
-        return true;
-    }
-
-    public static bool DrawNumber(string id, ref int value, float width, int minimum = 0)
-    {
-        ImGui.PushID(id);
-        ImGui.SetNextItemWidth(width);
-        var changed = ImGui.InputInt("##number", ref value, 0, 0);
-        value = Math.Max(minimum, value);
-        DrawRightAlignedValue(value);
-        ImGui.PopID();
         return changed;
     }
 
-    private static bool DrawArrow(string id, bool up)
+    private static bool DrawPart(string label, ref int value, bool longHours)
     {
-        ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(.13f, .43f, .63f, 1f));
-        ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(.19f, .56f, .77f, 1f));
-        ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(.10f, .34f, .54f, 1f));
-        ImGui.PushStyleVar(ImGuiStyleVar.FrameRounding, 4f);
-        var clicked = ImGui.Button($"##{id}", new Vector2(ArrowWidth, ArrowHeight));
-        var min = ImGui.GetItemRectMin();
-        var midX = min.X + ArrowWidth * .5f;
-        var midY = min.Y + ArrowHeight * .5f;
-        var ink = ImGui.GetColorU32(new Vector4(.04f, .10f, .14f, 1f));
-        var draw = ImGui.GetWindowDrawList();
-        if (up)
-        {
-            draw.AddLine(new Vector2(midX - 5f, midY + 2f), new Vector2(midX, midY - 3f), ink, 2f);
-            draw.AddLine(new Vector2(midX, midY - 3f), new Vector2(midX + 5f, midY + 2f), ink, 2f);
-        }
-        else
-        {
-            draw.AddLine(new Vector2(midX - 5f, midY - 2f), new Vector2(midX, midY + 3f), ink, 2f);
-            draw.AddLine(new Vector2(midX, midY + 3f), new Vector2(midX + 5f, midY - 2f), ink, 2f);
-        }
-        ImGui.PopStyleVar();
-        ImGui.PopStyleColor(3);
-        return clicked;
+        ImGui.PushID(label);
+        bool down = ImGui.ArrowButton("##down", ImGuiDir.Down);
+        ImGui.SameLine(0, 2);
+        ImGui.SetNextItemWidth(ImGui.CalcTextSize("000").X + ImGui.GetStyle().FramePadding.X * 2 + 4);
+        string text = value.ToString("D2");
+        bool edited = ImGui.InputText("##value", ref text, longHours ? 4 : 3,
+            ImGuiInputTextFlags.CharsDecimal | ImGuiInputTextFlags.AutoSelectAll);
+        if (ImGui.IsItemHovered()) ImGui.SetTooltip(label);
+        ImGui.SameLine(0, 2);
+        bool up = ImGui.ArrowButton("##up", ImGuiDir.Up);
+        ImGui.PopID();
+
+        if (up || down) value += up ? 1 : -1;
+        else if (edited && int.TryParse(text, out var input)) value = Math.Max(0, input);
+        else return false;
+        return true;
     }
 
-    private static void DrawRightAlignedValue(int value)
+    public static bool DrawNumber(string id, ref int value, float width)
     {
-        if (ImGui.IsItemActive()) return;
-        var min = ImGui.GetItemRectMin();
-        var max = ImGui.GetItemRectMax();
-        var hovered = ImGui.IsItemHovered();
-        var background = ImGui.GetColorU32(hovered ? ImGuiCol.FrameBgHovered : ImGuiCol.FrameBg);
-        var draw = ImGui.GetWindowDrawList();
-        draw.AddRectFilled(min + new Vector2(2f, 2f), max - new Vector2(2f, 2f), background);
-        var text = value.ToString("D2");
-        var textSize = ImGui.CalcTextSize(text);
-        draw.AddText(new Vector2(max.X - textSize.X - 5f, min.Y + (max.Y - min.Y - textSize.Y) * .5f),
-            ImGui.GetColorU32(ImGuiCol.Text), text);
+        ImGui.SetNextItemWidth(width);
+        if (!ImGui.InputInt($"##{id}", ref value, 0, 0)) return false;
+        value = Math.Max(0, value);
+        return true;
     }
 }

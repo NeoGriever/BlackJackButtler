@@ -10,50 +10,111 @@ namespace BlackJackButtler.Windows;
 
 internal static class BJBGui
 {
-    public static Vector4 ButtonTextColor = new Vector4(1f, 1f, 1f, 1f);
+    public static Vector4 ButtonTextColor { get; private set; } = Vector4.One;
     public static readonly Vector4 OrangeHighlightTextColor = new Vector4(0f, 0f, 0f, 1f);
     public static GilVisualMode GilVisual = GilVisualMode.FixedGroup;
-    public static Vector4? ThemeHighlightButton;
-    public static Vector4? ThemeHighlightText;
-    public static ThemeCorners? ThemeButtonCorners;
-    public static ThemeFont? ThemeButtonFont;
+    private static ThemeDefinition? buttonTheme;
     public static float ThemeWindowFontScale = 1f;
+    public static Vector4 HighlightColor { get; private set; } = new(1, 1, 0, 1);
+    public static Vector4 HighlightTextColor { get; private set; } = new(0, 0, 0, 1);
 
-    private static bool DrawButton(string label, Vector2 size, bool small = false)
+    public static void SetButtonTheme(ThemeDefinition? theme)
     {
-        var font = ThemeButtonFont;
-        var pushMono = font != null && font.Family.Equals("Mono", StringComparison.OrdinalIgnoreCase);
-        if (pushMono) ImGui.PushFont(UiBuilder.MonoFont);
-        var scale = font == null ? ThemeWindowFontScale : Math.Clamp(font.Size, 0.5f, 3f);
-        if (font != null) ImGui.SetWindowFontScale(scale);
-        var fontColor = Vector4.Zero;
-        var pushColor = font != null && ThemeDefinition.TryColor(font.Color, out fontColor);
-        if (pushColor) ImGui.PushStyleColor(ImGuiCol.Text, fontColor);
-        var corners = ThemeButtonCorners;
-        var custom = corners?.Rounding is > 0f && !(corners.TopLeft && corners.TopRight && corners.BottomLeft && corners.BottomRight);
-        bool clicked;
-        if (!custom)
+        buttonTheme = theme;
+        ButtonTextColor = FontColor("button", Vector4.One);
+        HighlightTextColor = FontColor("highlightButton", new Vector4(0, 0, 0, 1));
+        HighlightColor = ThemeDefinition.TryColor(theme?.Colors.GetValueOrDefault("HighlightButton"), out var bg)
+            ? bg : new Vector4(1, 1, 0, 1);
+    }
+
+    private static Vector4 FontColor(string key, Vector4 fallback) =>
+        ThemeDefinition.TryColor(buttonTheme?.Fonts.GetValueOrDefault(key)?.Color, out var color) ? color : fallback;
+
+    private static bool DrawButton(string label, Vector2 size, bool small = false, Vector4? textColor = null,
+        bool highlight = false, CommandGroup? group = null, bool wrap = false)
+    {
+        var activeId = ImGuiP.GetActiveID();
+        var active = activeId != 0 && activeId == ImGui.GetID(label);
+        var key = group != null ? "customButton" : active ? "buttonActive" : highlight ? "highlightButton" : "button";
+        var font = buttonTheme?.Fonts.GetValueOrDefault(key);
+        var padding = buttonTheme?.Padding.GetValueOrDefault(key);
+        var mono = group?.UseCustomFont == true ? group.CustomUseMono : font?.Family == "Mono";
+        var scale = group?.UseCustomFontScale == true ? group.CustomFontScale : font?.Size ?? ThemeWindowFontScale;
+        var targetFont = mono ? UiBuilder.MonoFont : UiBuilder.DefaultFont;
+        var currentFont = ImGui.GetFont();
+        var pushFont = font != null && currentFont != targetFont && currentFont != UiBuilder.IconFont;
+        if (pushFont) ImGui.PushFont(targetFont);
+        if (scale != ThemeWindowFontScale) ImGui.SetWindowFontScale(Math.Clamp(scale, 0.5f, 3f));
+
+        var text = key switch
         {
-            clicked = small ? ImGui.SmallButton(label) : ImGui.Button(label, size);
-        }
-        else
+            "customButton" when group?.UseCustomTextColor == true => group.CustomTextColor,
+            "highlightButton" => HighlightTextColor,
+            "button" => textColor ?? ButtonTextColor,
+            _ => FontColor(key, Vector4.One)
+        };
+        ImGui.PushStyleColor(ImGuiCol.Text, text);
+        if (highlight) ImGui.PushStyleColor(ImGuiCol.Button, HighlightColor);
+        if (group != null)
         {
-            var visible = label.Split(new[] { "##" }, 2, StringSplitOptions.None)[0];
-            var textSize = ImGui.CalcTextSize(visible);
-            var padding = ImGui.GetStyle().FramePadding;
-            var actualSize = new Vector2(size.X > 0 ? size.X : textSize.X + 2f * padding.X, size.Y > 0 ? size.Y : textSize.Y + (small ? 0f : 2f * padding.Y));
-            clicked = ImGui.InvisibleButton(label, actualSize);
-            var slot = ImGui.IsItemActive() ? ImGuiCol.ButtonActive : ImGui.IsItemHovered() ? ImGuiCol.ButtonHovered : ImGuiCol.Button;
-            var start = ImGui.GetItemRectMin();
-            var end = ImGui.GetItemRectMax();
-            ImGui.GetWindowDrawList().AddRectFilled(start, end, ImGui.GetColorU32(slot), corners!.Rounding!.Value, corners.Flags);
-            ImGui.GetWindowDrawList().AddText(start + (actualSize - textSize) * 0.5f, ImGui.GetColorU32(ImGuiCol.Text), visible);
+            var bg = group.UseCustomButtonColor ? group.CustomButtonColor
+                : ThemeDefinition.TryColor(buttonTheme?.Colors.GetValueOrDefault("CustomButton"), out var color)
+                    ? color : ImGui.GetStyle().Colors[(int)ImGuiCol.Button];
+            ImGui.PushStyleColor(ImGuiCol.Button, bg);
         }
-        if (pushColor) ImGui.PopStyleColor();
-        if (font != null) ImGui.SetWindowFontScale(ThemeWindowFontScale);
-        if (pushMono) ImGui.PopFont();
+
+        var pad = ImGui.GetStyle().FramePadding;
+        var offset = Vector2.Zero;
+        if (group?.UseCustomPadding == true)
+            pad = new Vector2(group.CustomPaddingH, group.CustomPaddingV);
+        else if (padding != null)
+        {
+            pad = new Vector2(padding.Left + padding.Right, padding.Top + padding.Bottom) * 0.5f;
+            offset = new Vector2(padding.Left - padding.Right, padding.Top - padding.Bottom) * 0.5f;
+        }
+        if (small) pad.Y = offset.Y = 0;
+        ImGui.PushStyleVar(ImGuiStyleVar.FramePadding, pad);
+
+        var clicked = RenderButton(label, size, small, wrap, pad, offset);
+        ImGui.PopStyleVar();
+        ImGui.PopStyleColor(highlight || group != null ? 2 : 1);
+        if (scale != ThemeWindowFontScale) ImGui.SetWindowFontScale(ThemeWindowFontScale);
+        if (pushFont) ImGui.PopFont();
         return clicked;
     }
+
+    private static bool RenderButton(string label, Vector2 size, bool small, bool wrap, Vector2 pad, Vector2 offset)
+    {
+        var corners = buttonTheme?.Corners.GetValueOrDefault("button");
+        var customCorners = corners?.Rounding is > 0f && !(corners.TopLeft && corners.TopRight && corners.BottomLeft && corners.BottomRight);
+        var textSize = wrap || customCorners || offset != Vector2.Zero ? ImGui.CalcTextSize(label, true) : default;
+        if (wrap)
+        {
+            ImGui.SameLine();
+            if ((size.X > 0 ? size.X : textSize.X + pad.X * 2) > ImGui.GetContentRegionAvail().X) ImGui.NewLine();
+        }
+
+        if (!customCorners && offset == Vector2.Zero)
+            return small ? ImGui.SmallButton(label) : ImGui.Button(label, size);
+
+        var hidden = label.IndexOf("##", StringComparison.Ordinal);
+        var visible = hidden < 0 ? label : label[..hidden];
+        var actualSize = new Vector2(size.X == 0 ? Math.Max(1f, textSize.X + 2 * pad.X) : size.X,
+            size.Y == 0 ? textSize.Y + 2 * pad.Y : size.Y);
+        var clicked = ImGui.InvisibleButton(label, actualSize);
+        var slot = ImGui.IsItemActive() ? ImGuiCol.ButtonActive : ImGui.IsItemHovered() ? ImGuiCol.ButtonHovered : ImGuiCol.Button;
+        var start = ImGui.GetItemRectMin();
+        var end = ImGui.GetItemRectMax();
+        var draw = ImGui.GetWindowDrawList();
+        var flags = customCorners ? corners!.Flags : ImDrawFlags.RoundCornersAll;
+        draw.AddRectFilled(start, end, ImGui.GetColorU32(slot), corners?.Rounding ?? ImGui.GetStyle().FrameRounding,
+            flags == 0 ? ImDrawFlags.RoundCornersNone : flags);
+        draw.PushClipRect(start, end, true);
+        draw.AddText(start + (end - start - textSize) * 0.5f + offset, ImGui.GetColorU32(ImGuiCol.Text), visible);
+        draw.PopClipRect();
+        return clicked;
+    }
+
     private sealed class LongInputState
     {
         public bool IsEditing;
@@ -90,6 +151,7 @@ internal static class BJBGui
     public static void DrawFilterBar(string id, ref string filter, string placeholder = "Search...")
     {
         ImGui.PushStyleColor(ImGuiCol.Text, ButtonTextColor);
+        ImGui.BeginGroup();
         ImGui.SetNextItemWidth(300f);
         ImGui.InputTextWithHint($"##bjb_filter_{id}", placeholder, ref filter, 128);
         ImGui.PopStyleColor();
@@ -98,82 +160,19 @@ internal static class BJBGui
             ImGui.SameLine();
             if (ImGui.SmallButton($"X##bjb_filter_clear_{id}")) filter = string.Empty;
         }
+        ImGui.EndGroup();
     }
 
-    public static bool Button(string label)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Text, ButtonTextColor);
-        var r = DrawButton(label, default);
-        ImGui.PopStyleColor();
-        return r;
-    }
-
-    public static bool Button(string label, Vector2 size)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Text, ButtonTextColor);
-        var r = DrawButton(label, size);
-        ImGui.PopStyleColor();
-        return r;
-    }
-
-    public static bool Button(string label, Vector2 size, Vector4 textColor)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
-        var r = DrawButton(label, size);
-        ImGui.PopStyleColor();
-        return r;
-    }
-
-    public static bool Button(string label, Vector4 textColor)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
-        var r = DrawButton(label, default);
-        ImGui.PopStyleColor();
-        return r;
-    }
-
-    public static bool ButtonHighlighted(string label, Vector4 buttonColor, Vector4 textColor)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Button, ThemeHighlightButton ?? buttonColor);
-        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
-        var r = DrawButton(label, default);
-        ImGui.PopStyleColor(2);
-        return r;
-    }
-
-    public static bool ButtonHighlighted(string label, Vector2 size, Vector4 buttonColor, Vector4 textColor)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Button, ThemeHighlightButton ?? buttonColor);
-        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
-        var r = DrawButton(label, size);
-        ImGui.PopStyleColor(2);
-        return r;
-    }
-
-    public static bool SmallButton(string label)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Text, ButtonTextColor);
-        var r = DrawButton(label, default, true);
-        ImGui.PopStyleColor();
-        return r;
-    }
-
-    public static bool SmallButton(string label, Vector4 textColor)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
-        var r = DrawButton(label, default, true);
-        ImGui.PopStyleColor();
-        return r;
-    }
-
-    public static bool SmallButtonHighlighted(string label, Vector4 buttonColor, Vector4 textColor)
-    {
-        ImGui.PushStyleColor(ImGuiCol.Button, ThemeHighlightButton ?? buttonColor);
-        ImGui.PushStyleColor(ImGuiCol.Text, ThemeHighlightText ?? textColor);
-        var r = DrawButton(label, default, true);
-        ImGui.PopStyleColor(2);
-        return r;
-    }
+    public static bool Button(string label) => DrawButton(label, default);
+    public static bool Button(string label, Vector2 size) => DrawButton(label, size);
+    public static bool Button(string label, Vector2 size, Vector4 textColor) => DrawButton(label, size, textColor: textColor);
+    public static bool Button(string label, Vector4 textColor) => DrawButton(label, default, textColor: textColor);
+    public static bool ButtonHighlighted(string label, Vector2 size = default) => DrawButton(label, size, highlight: true);
+    public static bool SmallButton(string label) => DrawButton(label, default, small: true);
+    public static bool SmallButton(string label, Vector4 textColor) => DrawButton(label, default, small: true, textColor: textColor);
+    public static bool SmallButtonHighlighted(string label) => DrawButton(label, default, small: true, highlight: true);
+    public static bool CustomButton(string label, Vector2 size, CommandGroup group, bool wrap) =>
+        DrawButton(label, size, group: group, wrap: wrap);
 
     public static bool InputInt(string label, ref int v, int step, int? defaultValue = null)
     {
@@ -259,7 +258,7 @@ internal static class BJBGui
         return valueChanged;
     }
 
-    private static string FormatGil(long value, GilVisualMode mode) => mode switch
+    internal static string FormatGil(long value, GilVisualMode mode) => mode switch
     {
         GilVisualMode.Plain => value.ToString(CultureInfo.InvariantCulture),
         GilVisualMode.Grouped => value.ToString("N0", CultureInfo.InvariantCulture),

@@ -24,6 +24,7 @@ public partial class BlackJackButtlerWindow
         ImGui.TableNextColumn();
         var nameColor = new Vector4(1f, 1f, 0.2f, 1f);
         ImGui.TextColored(nameColor, _dealer.DisplayName);
+        _tutorial.Mark(Tour.Dealer);
 
         ImGui.TableNextColumn();
         DrawMultiHandCards(_dealer);
@@ -33,6 +34,7 @@ public partial class BlackJackButtlerWindow
 
         ImGui.TableNextColumn();
         DrawDealerControls();
+        _tutorial.Mark(Tour.Deal);
 
         ImGui.PopID();
     }

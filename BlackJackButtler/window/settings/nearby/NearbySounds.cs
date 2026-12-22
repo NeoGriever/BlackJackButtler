@@ -18,10 +18,12 @@ public partial class BlackJackButtlerWindow
         if (_config.EnsureNearbyAlertSoundEntriesMigration()) _save();
 
         DrawSettingsToggle("Player entering area sound trigger", $"{id}_sound_enabled", ref _config.NearbyAlertEnabled);
+        _tutorial.Mark(Tour.Alert);
         if (ImGui.IsItemHovered())
             ImGui.SetTooltip("Play a sound when a new player enters your nearby area.");
 
         ImGui.TextUnformatted("Volume");
+        _tutorial.Mark(Tour.Volume);
         ImGui.SameLine(260f);
         ImGui.SetNextItemWidth(220f);
         if (BJBGui.SliderFloat($"##{id}_sound_volume", ref _config.NearbyAlertVolume, 0f, 100f, "%.0f%%"))
@@ -33,6 +35,7 @@ public partial class BlackJackButtlerWindow
         DrawNearbyCooldownEditor(id);
 
         ImGui.TextUnformatted("Mode");
+        _tutorial.Mark(Tour.SoundMode);
         ImGui.SameLine(260f);
         var mode = (int)_config.NearbyAlertSoundMode;
         DrawEnumButtons(
@@ -53,6 +56,7 @@ public partial class BlackJackButtlerWindow
     private void DrawNearbyCooldownEditor(string id)
     {
         ImGui.TextUnformatted("Cooldown");
+        _tutorial.Mark(Tour.Cooldown);
         ImGui.SameLine(260f);
         if (_nearbyCooldownEditMode)
         {
@@ -129,6 +133,7 @@ public partial class BlackJackButtlerWindow
                 }
             );
         }
+        _tutorial.Mark(Tour.SoundFile);
         ImGui.SameLine();
         if (BJBGui.SmallButton($"Test##{id}_test_sound"))
         {

@@ -105,7 +105,7 @@ public static class TradeManager
                 long before = p.Bank;
                 p.Bank += _buffer;
                 RecordTradeLine(p, before, p.Bank);
-            TimerManager.Event(Plugin.Instance.Configuration, TimerSituation.Trade, p.DisplayName, _buffer);
+                TimerManager.Event(Plugin.Instance.Configuration, TimerSituation.Trade, p.DisplayName, _buffer);
                 CompanionSyncManager.SendPlayerBankBetUpdate(Plugin.Instance.Configuration, p);
                 window.AddDebugLog($"[TradeManager] Committed (fallback): {_currentPartner} bank += {_buffer}");
                 Plugin.Log.Information($"[TradeLedger] TradeCommit fallback: partner={_currentPartner}, player={p.DisplayName}, before={before:N0}, delta={_buffer:N0}, after={p.Bank:N0}");
@@ -129,6 +129,9 @@ public static class TradeManager
     {
         long delta = after - before;
         if (delta == 0) return;
+        // Both normal and delayed commits pass through here after the player's bank changes.
+        if (StatsManager.RecordTrade(p, delta))
+            Plugin.Instance.GetMainWindow().SaveSessionFromUI();
         string line = delta > 0 ? RoundLogManager.BuildTradeLineOutbound(p.DisplayName, before, after) : RoundLogManager.BuildTradeLineInbound(p.DisplayName, before, after);
         RoundLogManager.AddTradeLine(p.DisplayName, line);
         StatsLogManager.AppendTrade(p, delta);
@@ -152,6 +155,26 @@ public static class TradeManager
 
     internal static PlayerState? ResolvePlayer(string partnerName, List<PlayerState> players)
     {
+        // A name prefix alone can belong to a different guest at another table.
+        // The English outbound message can include a final period after the world.
+        if (StatsManager.IsRunning && StatsManager.Detached != null)
+        {
+            var name = partnerName.TrimEnd('.').TrimEnd();
+            var direct = players.FirstOrDefault(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+            if (direct != null) return direct;
+            foreach (var player in players)
+            {
+                if (!name.StartsWith(player.Name, StringComparison.OrdinalIgnoreCase)) continue;
+                var suffix = name[player.Name.Length..].TrimStart(' ', '@');
+                if (suffix.Length == 0) continue;
+                var world = VipManager.ResolveWorldName(player.WorldId);
+                if (string.IsNullOrEmpty(world)
+                    ? AllWorldNames.Contains(suffix, StringComparer.OrdinalIgnoreCase)
+                    : suffix.Equals(world, StringComparison.OrdinalIgnoreCase)) return player;
+            }
+            return null;
+        }
+
         var exact = players.FirstOrDefault(
             x =>
                 x.Name.Equals(partnerName, StringComparison.OrdinalIgnoreCase)

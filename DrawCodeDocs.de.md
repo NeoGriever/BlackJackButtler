@@ -161,6 +161,8 @@ Operatoren: `+`, `-`, `*`, `/`, `%` und Klammern werden ebenfalls unterstuetzt.
 | `<pos>.x` | Spieler X-Weltposition |
 | `<pos>.y` | Spieler Y-Weltposition |
 | `<pos>.z` | Spieler Z-Weltposition |
+| `<cameraPosition>.x`, `.y`, `.z` | Weltposition der Kamera |
+| `<cameraDirection>` | Kamerarichtung im Bogenmaß |
 | `<rotation>` | Spieler-Rotation (Radiant) |
 
 ### Spieler-Tokens
@@ -189,10 +191,13 @@ Operatoren: `+`, `-`, `*`, `/`, `%` und Klammern werden ebenfalls unterstuetzt.
 | Token | Beschreibung |
 |-------|-------------|
 | `<Scale>` | DrawLogic-Skalierungseinstellung |
+| `<HandSpacing>` | Vertikaler Abstand zwischen Händen in Yalms vor der Skalierung |
 | `<OffsetX>` | DrawLogic X-Offset |
 | `<OffsetY>` | DrawLogic Y-Offset |
 | `<OffsetZ>` | DrawLogic Z-Offset |
-| `<OffsetR>` | DrawLogic Rotations-Offset |
+| `<OffsetR>` | Drehung in Grad |
+
+**Player Hands** verwendet die X-, Y- und Z-Versätze direkt in Yalms.
 
 ### Status-Flags (1 = wahr, 0 = falsch)
 

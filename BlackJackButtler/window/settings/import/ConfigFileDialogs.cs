@@ -17,6 +17,7 @@ public partial class BlackJackButtlerWindow
     {
         var exportObj = JObject.FromObject(_config);
         exportObj.Remove("Presets");
+        exportObj.Remove(nameof(Configuration.Tutorial));
         var json = exportObj.ToString(Newtonsoft.Json.Formatting.Indented);
         _fileDialogManager.SaveFileDialog(
             "Export Config",

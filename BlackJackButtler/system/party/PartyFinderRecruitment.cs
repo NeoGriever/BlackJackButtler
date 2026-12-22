@@ -5,6 +5,7 @@ using ECommons.Automation.UIInput;
 using ECommons.DalamudServices;
 using ECommons.UIHelpers.AddonMasterImplementations;
 using FFXIVClientStructs.FFXIV.Client.UI;
+using FFXIVClientStructs.FFXIV.Component.GUI;
 using static ECommons.GenericHelpers;
 using Agent = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentLookingForGroup;
 
@@ -16,7 +17,7 @@ internal sealed unsafe class PartyFinderRecruitment
     private const Agent.Language Languages = Agent.Language.Japanese | Agent.Language.English
         | Agent.Language.German | Agent.Language.French;
 
-    private enum Step { Idle, OpenForm, Configure, ResetRoles, Submit, AwaitListing, OpenDetails, EndListing, AwaitEnd }
+    private enum Step { Idle, OpenForm, Configure, AwaitType, ResetRoles, Submit, AwaitListing, OpenDetails, EndListing, AwaitEnd }
     private Step step;
     private long deadline;
     private bool myWorldOnly;
@@ -26,6 +27,7 @@ internal sealed unsafe class PartyFinderRecruitment
 
     internal static bool IsRecruiting => Svc.Condition[ConditionFlag.UsingPartyFinder];
     internal bool IsBusy => step != Step.Idle;
+    private int RecruitmentTypeIndex => raid == null ? 0 : 1;
 
     internal void Start(PartyFinderSettings settings)
     {
@@ -131,8 +133,26 @@ internal sealed unsafe class PartyFinderRecruitment
         if (!TryGetAddonByName<AddonLookingForGroupCondition>("LookingForGroupCondition", out var form)
             || !IsAddonReady(&form->AtkUnitBase)) return;
 
-        if (step == Step.Configure)
+        if (step is Step.Configure or Step.AwaitType)
         {
+            // The form can retain the previous recruitment type despite NumberOfGroups.
+            var type = form->RecruitmentType[RecruitmentTypeIndex].Value;
+            if (type == null) return;
+            if (!type->IsSelected)
+            {
+                if (step == Step.AwaitType) return;
+                var node = type->OwnerNode;
+                if (node == null || !node->IsVisible() || !type->IsEnabled
+                    || !node->IsEventRegistered(AtkEventType.ButtonClick) || !type->SetActive()) return;
+
+                // A native click selects the radio group, then tells the form to rebuild its fields.
+                var click = new AtkEventDispatcher.Event();
+                click.State.EventType = AtkEventType.ButtonClick;
+                step = Step.AwaitType;
+                node->DispatchEvent(&click);
+                return;
+            }
+
             ApplyCriteria(agent);
             agent->PopulateRecruitmentCriteriaPopup(false, false);
             step = Step.ResetRoles;
@@ -212,7 +232,7 @@ internal sealed unsafe class PartyFinderRecruitment
 
     private string? FindMismatch(Agent* agent, AddonLookingForGroupCondition* form)
     {
-        var type = form->RecruitmentType[raid == null ? 0 : 1].Value;
+        var type = form->RecruitmentType[RecruitmentTypeIndex].Value;
         if (type == null || !type->IsSelected)
             return raid == null ? "normal party" : "alliance";
         if (raid == null && (form->DutyCategoryDropDown == null || form->DutyCategoryDropDown->GetSelectedItemIndex() != 0))

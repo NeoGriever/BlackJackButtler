@@ -55,7 +55,7 @@ public class CustomButtonBarWindow : ThemedWindow
         if (_config.ButtonBarLayout == ButtonBarLayout.Horizontal)
             ImGui.SameLine();
 
-        if (ImGui.SmallButton("\u2716##bar_close"))
+        if (BJBGui.SmallButton("\u2716##bar_close"))
         {
             _config.ButtonBarPopout = false;
             IsOpen = false;

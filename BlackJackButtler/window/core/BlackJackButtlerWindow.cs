@@ -13,6 +13,8 @@ namespace BlackJackButtler.Windows;
 
 public partial class BlackJackButtlerWindow : Window, IDisposable
 {
+    private readonly TutorialOverlay _tutorial;
+
     public BlackJackButtlerWindow(Configuration config, Action save, ChatLogBuffer chatLog, NotepadWindow notepadWindow) : base($"BlackJack Buttler v{System.Reflection.Assembly.GetExecutingAssembly().GetName().Version} [Default]###BlackJackButtler")
     {
         _config = config;
@@ -28,6 +30,9 @@ public partial class BlackJackButtlerWindow : Window, IDisposable
         SizeCondition = ImGuiCond.FirstUseEver;
 
         RespectCloseHotkey = false;
+
+        _tutorial = new TutorialOverlay(config.Tutorial, save);
+        TitleBarButtons.Add(_tutorial.HelpButton);
 
         TitleBarButtons.Add(
             new TitleBarButton

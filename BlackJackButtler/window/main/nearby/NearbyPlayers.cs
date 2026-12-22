@@ -37,7 +37,7 @@ public partial class BlackJackButtlerWindow
             _nearbyListVisible = _config.NearbyInitialVisibility switch { 1 => false, 2 => _config.NearbyLastVisible, _ => true };
             _nearbyVisibilityInitialized = true;
         }
-        if (!_config.ShowNearbyPlayers)
+        if (!_config.NearbyFeatureEnabled || !_config.ShowNearbyPlayers)
         {
             _showNearbySettingsWindow = false;
             return;
@@ -48,6 +48,7 @@ public partial class BlackJackButtlerWindow
         ImGui.Spacing();
 
         ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), "NEARBY PLAYERS");
+        _tutorial.Mark(Tour.Nearby);
         if (ImGui.IsItemHovered() && ImGui.IsMouseClicked(ImGuiMouseButton.Left))
         {
             _nearbyListVisible = !_nearbyListVisible;

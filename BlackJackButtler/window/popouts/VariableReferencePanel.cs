@@ -28,6 +28,7 @@ public partial class BlackJackButtlerWindow
     {
         if (BJBGui.Button("Popout##varref_popout"))
             _showVarRefPanel = true;
+        _tutorial.Mark(Tour.PopReference);
         ImGui.Separator();
         DrawVariableReferenceContent();
     }
@@ -37,6 +38,7 @@ public partial class BlackJackButtlerWindow
         var culture = CultureInfo.GetCultureInfo("en-US");
 
         ImGui.TextColored(new Vector4(1f, 0.85f, 0.4f, 1f), "Context Tokens");
+        _tutorial.Mark(Tour.Tokens);
         ImGui.Separator();
         CopyRow("<t>", "Target player name (alias-aware)");
         CopyRow("<.>", "Protected <t> - unaffected by replacements (for /tell target)");

@@ -11,6 +11,7 @@ public partial class BlackJackButtlerWindow
         ImGui.Spacing();
         ImGui.Separator();
         ImGui.TextUnformatted("Player chat sound effects");
+        _tutorial.Mark(Tour.Sounds);
         if (ImGui.Checkbox("Enable player sound effects##player_sounds", ref _config.EnablePlayerSoundEffects))
             _save();
         if (ImGui.IsItemHovered())
@@ -40,7 +41,7 @@ public partial class BlackJackButtlerWindow
             ImGui.Dummy(new Vector2(numberWidth, ImGui.GetFrameHeight()));
             ImGui.GetWindowDrawList().AddText(new Vector2(numberStart.X + numberWidth - ImGui.CalcTextSize(soundId.ToString()).X, numberStart.Y + (ImGui.GetFrameHeight() - ImGui.GetTextLineHeight()) * 0.5f), ImGui.GetColorU32(ImGuiCol.Text), soundId.ToString());
             ImGui.SameLine();
-            if (ImGui.SmallButton("Play##player_sound_preview"))
+            if (BJBGui.SmallButton("Play##player_sound_preview"))
                 PlayerSoundEffects.Preview(soundId);
             ImGui.PopID();
         }

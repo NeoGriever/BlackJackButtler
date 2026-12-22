@@ -636,6 +636,7 @@ public static class RegexEngine
 
             case RegexAction.InviteNearby:
             {
+                if (!cfg.NearbyFeatureEnabled) break;
                 if (GroupContextManager.IsAllianceMode(cfg))
                 {
                     Plugin.Instance.GetMainWindow().AddDebugLog("[RegexEngine] InviteNearby ignored in alliance mode");

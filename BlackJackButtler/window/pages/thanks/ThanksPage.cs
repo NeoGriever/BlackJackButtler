@@ -44,6 +44,7 @@ public partial class BlackJackButtlerWindow
         ImGui.SetCursorPosX((windowWidth - titleSize.X) / 2);
 
         ImGui.TextColored(titleColor, title);
+        _tutorial.Mark(Tour.Testers);
         ImGui.SetWindowFontScale(1.0f);
         ImGui.PopFont();
 
@@ -163,6 +164,7 @@ public partial class BlackJackButtlerWindow
         ImGui.SetCursorPosX((windowWidth - titleSize2.X) / 2);
 
         ImGui.TextColored(titleColor, title2);
+        _tutorial.Mark(Tour.Supporters);
         ImGui.SetWindowFontScale(1.0f);
         ImGui.PopFont();
 

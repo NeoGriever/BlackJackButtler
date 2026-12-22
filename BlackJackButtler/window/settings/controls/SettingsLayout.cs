@@ -1,22 +1,28 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.Linq;
 using System.Numerics;
-using BlackJackButtler.Chat;
 using Dalamud.Bindings.ImGui;
-using Dalamud.Interface;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 
 namespace BlackJackButtler.Windows;
 
 public partial class BlackJackButtlerWindow
 {
-    private void Header(string text)
+    private void SettingsSection(string title, Action draw) => SettingsSection(title, null, draw);
+
+    private void SettingsSection(string title, TutorialStep? step, Action draw)
+    {
+        if (!_tutorial.Header(title, step)) return;
+        ImGui.PushID(title);
+        ImGui.Indent(12f);
+        draw();
+        ImGui.Unindent(12f);
+        ImGui.PopID();
+    }
+
+    private void Header(string text, TutorialStep? step = null)
     {
         ImGui.Spacing();
         ImGui.TextColored(new Vector4(0.4f, 0.8f, 1f, 1f), text);
+        _tutorial.Mark(step);
         ImGui.Separator();
     }
 

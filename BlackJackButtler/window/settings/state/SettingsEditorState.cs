@@ -13,7 +13,6 @@ namespace BlackJackButtler.Windows;
 
 public partial class BlackJackButtlerWindow
 {
-    private List<BetLimitEntry>? _betDraftEntries;
     private bool _nearbyCooldownEditMode;
     private string _nearbyCooldownInput = string.Empty;
     private string _nearbySoundTestStatus = string.Empty;

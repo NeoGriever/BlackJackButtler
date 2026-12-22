@@ -1,25 +1,31 @@
 {
-  "name": "Modernized",
-  "fonts": {
+  "Name": "Modernized",
+  "Fonts": {
     "window": {
-      "color": "#E8E8E0FF"
+      "Family": "Default",
+      "Size": 1.0,
+      "Color": "#E8E8E0FF"
     },
     "settings": {
-      "color": "#E8E8E0FF"
+      "Family": "Default",
+      "Size": 1.0,
+      "Color": "#E8E8E0FF"
     },
     "button": {
-      "color": "#E8E8E0FF"
+      "Family": "Default",
+      "Size": 1.0,
+      "Color": "#E8E8E0FF"
     }
   },
-  "colors": {
-    "WindowBg": "#171F26FA",
-    "ChildBg": "#1C252CFA",
-    "PopupBg": "#171F26FA",
+  "Colors": {
+    "WindowBg": "#000000FA",
+    "ChildBg": "#1C2127FA",
+    "PopupBg": "#1D252FFA",
     "TitleBg": "#292F36FF",
     "TitleBgActive": "#333B3DFF",
-    "Border": "#91784AE6",
+    "Border": "#00FF5AE6",
     "Text": "#E8E8E0FF",
-    "TextDisabled": "#A2A5A3FF",
+    "TextDisabled": "#5E5E5EFF",
     "Button": "#38474FFF",
     "ButtonHovered": "#4F6166FF",
     "ButtonActive": "#2B3B42FF",
@@ -32,23 +38,44 @@
     "Tab": "#27343AFF",
     "TabHovered": "#465B60FF",
     "TabActive": "#3B5055FF",
-    "CheckMark": "#D9BB76FF",
-    "SliderGrab": "#9B8961FF",
-    "SliderGrabActive": "#D9BB76FF"
+    "CheckMark": "#75D98BFF",
+    "SliderGrab": "#659B61FF",
+    "SliderGrabActive": "#75D984FF"
   },
-  "corners": {
+  "Corners": {
     "window": {
-      "rounding": 8
+      "Rounding": 8.0,
+      "TopLeft": true,
+      "TopRight": true,
+      "BottomLeft": true,
+      "BottomRight": true,
+      "Flags": 240
     },
     "child": {
-      "rounding": 6
+      "Rounding": 6.0,
+      "TopLeft": true,
+      "TopRight": true,
+      "BottomLeft": true,
+      "BottomRight": true,
+      "Flags": 240
     },
     "frame": {
-      "rounding": 4
+      "Rounding": 4.0,
+      "TopLeft": true,
+      "TopRight": true,
+      "BottomLeft": true,
+      "BottomRight": true,
+      "Flags": 240
     },
     "button": {
-      "rounding": 5
+      "Rounding": 5.0,
+      "TopLeft": true,
+      "TopRight": true,
+      "BottomLeft": true,
+      "BottomRight": true,
+      "Flags": 240
     }
   },
-  "headerColor": "#534A35FF"
+  "BackgroundImage": "",
+  "HeaderColor": "#534A35FF"
 }

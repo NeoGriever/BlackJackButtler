@@ -27,8 +27,10 @@ public partial class BlackJackButtlerWindow
             },
             drawAfter: () =>
             {
+                _tutorial.Mark(Tour.Reactions);
                 if (BJBGui.Button("Create standard Automation Regex Entries"))
                     InsertRegularGameplayRegexEntries();
+                _tutorial.Mark(Tour.AddReactions);
             }
         );
 
@@ -61,6 +63,7 @@ public partial class BlackJackButtlerWindow
             }
         );
         DrawAutomationToggle("Auto Activate Trading Players", ref _config.AutoActivateTradingPlayers, "auto_activate_trading_players", _ => { });
+        _tutorial.Mark(Tour.Trading);
         DrawAutomationToggle(
             "Continue after",
             ref _config.AutoContinue,
@@ -79,6 +82,7 @@ public partial class BlackJackButtlerWindow
                     _config.AutoContinueDelay = Math.Clamp(MathF.Round(_config.AutoContinueDelay), 10f, 300f);
                     _save();
                 }
+                _tutorial.Mark(Tour.Delay);
                 ImGui.SameLine();
                 ImGui.TextUnformatted("Seconds");
             }
@@ -88,9 +92,11 @@ public partial class BlackJackButtlerWindow
 
         ImGui.Spacing();
         DrawCommandSelector("Command after Bet-Change", ref _config.AutoBetPostCommandName);
+        _tutorial.Mark(Tour.BetCommands);
         DrawCommandSelector("Command on insufficient Bank", ref _config.InsufficientBetCommandName);
 
         ImGui.TextUnformatted("Command Speed");
+        _tutorial.Mark(Tour.Speed);
         ImGui.SameLine(260f);
         ImGui.SetNextItemWidth(220f);
         if (BJBGui.SliderFloat("##v3_command_speed", ref _config.CommandSpeedMultiplier, 0.1f, 4f, "%.2fx"))
@@ -106,6 +112,7 @@ public partial class BlackJackButtlerWindow
         }
 
         ImGui.TextUnformatted("Recall Unlock");
+        _tutorial.Mark(Tour.Recall);
         ImGui.SameLine(260f);
         ImGui.SetNextItemWidth(220f);
         if (BJBGui.SliderFloat("##v3_recall_unlock", ref _config.RecallUnlockSeconds, 1f, 60f, "%.0fs"))
@@ -132,6 +139,13 @@ public partial class BlackJackButtlerWindow
         }
         ImGui.SameLine();
         ImGui.TextUnformatted(label);
+        _tutorial.Mark(id switch
+        {
+            "stop_ready_at_party_change" => Tour.ReadyChange,
+            "dealer_draw" => Tour.DealerDraw,
+            "player_draw" => Tour.PlayerDraw,
+            _ => null
+        });
         drawAfter?.Invoke();
     }
 

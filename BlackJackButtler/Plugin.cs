@@ -154,6 +154,7 @@ public sealed class Plugin : IDalamudPlugin
         return true;
     }
 
+    internal DebugLogWindow DebugPopout => debugLogWindow;
     public void OpenDebugPopout() => debugLogWindow.IsOpen = true;
     public void OpenDrawLogicDebug() => drawLogicDebugWindow.IsOpen = true;
     public void OpenButtonBar() { buttonBarWindow.RequestRepositioning(); buttonBarWindow.IsOpen = true; }
@@ -189,7 +190,8 @@ public sealed class Plugin : IDalamudPlugin
 
         ECommonsMain.Init(PluginInterface, this);
 
-        Configuration = PluginInterface.GetPluginConfig() as Configuration ?? new Configuration();
+        Configuration = PluginInterface.GetPluginConfig() as Configuration
+            ?? new Configuration { Tutorial = new TutorialPreferences { StartOnMain = true } };
         Configuration.PartyFinder ??= new();
 
 #if DEBUG
@@ -248,6 +250,9 @@ public sealed class Plugin : IDalamudPlugin
             Configuration.Save();
         }
 
+        var migrateBets = Configuration.DefaultBettingPreset.Entries.Count == 0;
+        BettingLimits.Initialize(Configuration);
+        if (migrateBets) Configuration.Save();
         StatsManager.Init(Configuration);
         UserStatisticsManager.Init(PluginInterface.GetPluginConfigDirectory());
         RoundLogManager.Init(PluginInterface.GetPluginConfigDirectory());
@@ -275,6 +280,7 @@ public sealed class Plugin : IDalamudPlugin
             Configuration.Presets.Clear();
             Configuration.Presets.AddRange(loaded);
         }
+        else PresetStorage.Prepare(Configuration.Presets);
         if (Configuration.PresetsMigrated || Configuration.Presets.Count == 0)
             mainWindow.EnsureQuickPlayPreset();
 
@@ -434,7 +440,11 @@ public sealed class Plugin : IDalamudPlugin
             mainWindow.UpdatePartyFinder();
             if (!mainWindow.IsPartyFinderBusy) UpdateEventHooks();
         }
-        if (!mainWindow.IsOpen && !mainWindow.IsRecognitionActive && !chatBoxWindow.IsOpen) return;
+        if (!mainWindow.IsOpen && !mainWindow.IsRecognitionActive && !chatBoxWindow.IsOpen)
+        {
+            TimerManager.Tick(Configuration, mainWindow, openingsOnly: true);
+            return;
+        }
 
         DrainPendingChatMessages();
         TimerManager.Tick(Configuration, mainWindow);
@@ -577,18 +587,15 @@ public sealed class Plugin : IDalamudPlugin
         DebugAutoPlayerManager.Tick(Configuration);
         PayoutManagement.Tick();
         TradeManager.Tick();
-        JoinQueueManager.Tick(Configuration);
-
-        if (Configuration.NearbyAlertEnabled && Configuration.ShowNearbyPlayers)
+        if (Configuration.NearbyFeatureEnabled)
         {
-            var nearby = NearbyPlayersManager.GetNearbyPlayers(Configuration);
-            NearbyAlertManager.Update(nearby, Configuration);
-        }
-
-        if (Configuration.ShowNearbyPlayers)
-        {
-            var nearby = NearbyPlayersManager.GetNearbyPlayers(Configuration);
-            NearbyAutoActManager.Update(nearby, Configuration);
+            JoinQueueManager.Tick(Configuration);
+            if (Configuration.ShowNearbyPlayers)
+            {
+                var nearby = NearbyPlayersManager.GetNearbyPlayers(Configuration);
+                if (Configuration.NearbyAlertEnabled) NearbyAlertManager.Update(nearby, Configuration);
+                NearbyAutoActManager.Update(nearby, Configuration);
+            }
         }
 
         if (Configuration.EnableAutomation && Configuration.ShowAutoContinueButton
@@ -650,7 +657,9 @@ public sealed class Plugin : IDalamudPlugin
     {
         bool needChat = mainWindow.IsRecognitionActive || (chatBoxWindow != null && chatBoxWindow.IsOpen);
         bool needFramework = mainWindow.IsOpen || mainWindow.IsPartyFinderBusy || needChat
-            || Configuration.BettingPresets.Any(p => p.CanActivateOnEntry());
+            || Configuration.BettingPresets.Any(p => p.CanActivateOnEntry())
+            || Configuration.Timers?.Any(t => t.Enabled && (t.AddressEnabled || t.HasOpeningAction)
+                || t.CanActivateOnEntry()) == true;
 
         if (needFramework && !_frameworkHooked)
         {

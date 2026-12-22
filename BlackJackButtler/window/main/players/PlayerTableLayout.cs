@@ -70,6 +70,18 @@ public partial class BlackJackButtlerWindow
             {
                 HeaderText(name ?? string.Empty);
             }
+
+            _tutorial.Mark(name switch
+            {
+                "J" => Tour.Join,
+                "R" => Tour.Ready,
+                "Bank" => Tour.Bank,
+                "Bet" => Tour.Bet,
+                "Cards" => Tour.Cards,
+                "S" => Tour.Rolling,
+                "Controls" => Tour.Actions,
+                _ => null
+            });
         }
     }
 }

@@ -21,6 +21,7 @@ public partial class BlackJackButtlerWindow
 
         ImGui.SetNextItemWidth(-1f);
         ImGui.InputTextWithHint("##v3_timezone_filter", "Filter", ref _timeZoneFilter, 100);
+        _tutorial.Mark(Tour.Zone);
         ImGui.Spacing();
 
         var filter = _timeZoneFilter.Trim();
@@ -65,6 +66,7 @@ public partial class BlackJackButtlerWindow
 
         ImGui.Spacing();
         ImGui.TextUnformatted("Summer/Winter Time");
+        _tutorial.Mark(Tour.Summer);
         ImGui.SameLine(260f);
         if (BJBOnOffSwitch.Draw("v3_summer_time", ref _config.UtcSummerTime)) _save();
         ImGui.SameLine();

@@ -29,9 +29,10 @@ public partial class BlackJackButtlerWindow
 
         if (ImGui.BeginTabBar("##regex_entry_tabs"))
         {
-            if (ImGui.BeginTabItem("Standard"))
+            if (ImGui.BeginTabItem("Standard", _tutorial.TabFlags(Tour.Patterns)))
             {
                 BJBGui.DrawFilterBar("regex_standard", ref _filterRegex, "Search regex name or pattern...");
+                _tutorial.Mark(Tour.Patterns);
                 ImGui.SameLine();
                 DrawRegexHardResetButton(io.KeyCtrl && io.KeyShift);
                 DrawAllowEditingStandardRegex();
@@ -44,19 +45,22 @@ public partial class BlackJackButtlerWindow
                 ImGui.EndTabItem();
             }
 
-            if (ImGui.BeginTabItem("Custom"))
+            if (ImGui.BeginTabItem("Custom", _tutorial.TabFlags(Tour.FindPattern)))
             {
                 BJBGui.DrawFilterBar("regex_custom", ref _filterRegex, "Search regex name or pattern...");
+                _tutorial.Mark(Tour.FindPattern);
                 ImGui.SameLine();
                 if (BJBGui.Button("+ Add Custom Regex Entry"))
                 {
                     _config.UserRegexes.Add(new UserRegexEntry { Name = "New User Regex" });
                     _save();
                 }
+                _tutorial.Mark(Tour.NewPattern);
                 ImGui.Spacing();
+                DrawRegexTutorialExample();
                 if (customIndices.Count == 0)
                 {
-                    ImGui.TextDisabled("No custom regex entries.");
+                    if (!_tutorial.Guides(Tour.CustomSource)) ImGui.TextDisabled("No custom regex entries.");
                 }
                 else
                 {
@@ -80,7 +84,9 @@ public partial class BlackJackButtlerWindow
     private void DrawAllowEditingStandardRegex()
     {
         var allow = _config.AllowEditingStandardRegex;
-        if (!ImGui.Checkbox("Allow editing standard", ref allow)) return;
+        var changed = ImGui.Checkbox("Allow editing standard", ref allow);
+        _tutorial.Mark(Tour.EditPatterns);
+        if (!changed) return;
 
         if (allow && !_config.AllowEditingStandardRegex)
         {
@@ -140,10 +146,11 @@ public partial class BlackJackButtlerWindow
         ImGui.EndPopup();
     }
 
-    private bool DrawRegexEntry(int i, bool isStd, int customOrderIndex, System.Collections.Generic.List<int> customIndices)
+    private bool DrawRegexEntry(int i, bool isStd, int customOrderIndex, System.Collections.Generic.List<int> customIndices, UserRegexEntry? example = null)
     {
-        var e = _config.UserRegexes[i];
-        if (!BJBGui.MatchesFilter(_filterRegex, e.Name, e.Patterns)) return false;
+        var e = example ?? _config.UserRegexes[i];
+        bool inbound = isStd && e.Name.Equals("Trade: Inbound", StringComparison.OrdinalIgnoreCase) && _tutorial.Guides(Tour.Inbound);
+        if (!inbound && example == null && !BJBGui.MatchesFilter(_filterRegex, e.Name, e.Patterns)) return false;
 
         ImGui.PushID(i);
 
@@ -188,7 +195,7 @@ public partial class BlackJackButtlerWindow
         if (!string.IsNullOrEmpty(_filterRegex))
             ImGui.SetNextItemOpen(true, ImGuiCond.Always);
 
-        bool open = ImGui.CollapsingHeader($"{headerLabel}###regex_{i}");
+        bool open = _tutorial.Header($"{headerLabel}###regex_{i}", inbound ? Tour.Inbound : example != null ? Tour.CustomSource : null);
 
         if (isStd) ImGui.PopStyleColor();
 
@@ -198,6 +205,7 @@ public partial class BlackJackButtlerWindow
             if (disableEditing) ImGui.BeginDisabled();
 
             if (ImGui.Checkbox("##enabled", ref e.Enabled)) _save();
+            if (inbound) _tutorial.Mark(Tour.RegexEnable);
 
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
                 ImGui.SetTooltip("Enabled");
@@ -211,12 +219,14 @@ public partial class BlackJackButtlerWindow
 
             ImGui.SameLine();
             DrawRegexSourceCheckbox(e, RegexChatSource.Party, "Party");
+            if (example != null) _tutorial.Mark(Tour.CustomSource);
             ImGui.SameLine();
             DrawRegexSourceCheckbox(e, RegexChatSource.Tell, "Tell");
             ImGui.SameLine();
             DrawRegexSourceCheckbox(e, RegexChatSource.Say, "Say");
             ImGui.SameLine();
             DrawRegexSourceCheckbox(e, RegexChatSource.System, "System");
+            if (inbound) _tutorial.Mark(Tour.RegexChannel);
 
             ImGui.SameLine();
             var entryName = e.Name ?? "";
@@ -239,6 +249,7 @@ public partial class BlackJackButtlerWindow
                 _save();
             }
 
+            if (inbound) _tutorial.Mark(Tour.RegexMode);
             ImGui.Separator();
 
             for (int pIdx = 0; pIdx < e.Patterns.Count; pIdx++)
@@ -254,6 +265,7 @@ public partial class BlackJackButtlerWindow
                     _save();
                 }
 
+                if (pIdx == 0 && (inbound || example != null)) _tutorial.Mark(inbound ? Tour.RegexPattern : Tour.CustomPattern);
                 ImGui.SameLine();
                 if (BJBGui.Button("+"))
                 {
@@ -283,7 +295,13 @@ public partial class BlackJackButtlerWindow
             if (e.Mode == RegexEntryMode.Trigger)
             {
                 ImGui.TextColored(new Vector4(0.4f, 1f, 0.4f, 1f), "Action Settings");
+                if (inbound) _tutorial.Mark(Tour.RegexAction);
+                if (example != null) _tutorial.Mark(Tour.CustomAction);
+                // Keep persisted enum values stable when the Nearby action is hidden.
+                const int invite = (int)RegexAction.InviteNearby;
                 var action = (int)e.Action;
+                if (!_config.NearbyFeatureEnabled && action >= invite)
+                    action = action == invite ? -1 : action - 1;
                 if (BJBGui.Combo(
                     "Trigger Action",
                     ref action,
@@ -315,13 +333,14 @@ public partial class BlackJackButtlerWindow
                     "BankTell\0" +
                     "Own Button\0" +
                     "SetBet\0" +
-                    "Invite Nearby\0" +
+                    (_config.NearbyFeatureEnabled ? "Invite Nearby\0" : "") +
                     "Payout\0" +
                     "Withdraw\0" +
                     "Auto Triple Down\0" +
                     "Bank Transfer\0"
                 ))
                 {
+                    if (!_config.NearbyFeatureEnabled && action >= invite) action++;
                     e.Action = (RegexAction)action;
                     _save();
                 }

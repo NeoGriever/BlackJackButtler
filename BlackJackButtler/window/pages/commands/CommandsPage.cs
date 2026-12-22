@@ -28,14 +28,14 @@ public partial class BlackJackButtlerWindow
         if (ImGui.BeginTabBar("##commands_tabs"))
         {
             var commandsFlags = _pendingCommandsTab == "Commands" ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
-            if (ImGui.BeginTabItem("Commands", commandsFlags))
+            if (ImGui.BeginTabItem("Commands", _tutorial.TabFlags(Tour.Chains, commandsFlags)))
             {
                 if (_pendingCommandsTab == "Commands") _pendingCommandsTab = null;
                 DrawCommandChainsTab();
                 ImGui.EndTabItem();
             }
             var ownButtonsFlags = _pendingCommandsTab == "OwnButtons" ? ImGuiTabItemFlags.SetSelected : ImGuiTabItemFlags.None;
-            if (ImGui.BeginTabItem("Own Buttons", ownButtonsFlags))
+            if (ImGui.BeginTabItem("Own Buttons", _tutorial.TabFlags(Tour.OwnEnabled, ownButtonsFlags)))
             {
                 if (_pendingCommandsTab == "OwnButtons") _pendingCommandsTab = null;
                 DrawOwnButtonsPage();
@@ -56,6 +56,7 @@ public partial class BlackJackButtlerWindow
     private void DrawCommandChainsTab()
     {
         ImGui.TextUnformatted("Command Chains");
+        _tutorial.Mark(Tour.Chains);
         ImGui.SameLine();
 
         var io = ImGui.GetIO();
@@ -110,6 +111,7 @@ public partial class BlackJackButtlerWindow
         ImGui.Separator();
 
         BJBGui.DrawFilterBar("commands", ref _filterCommands, "Search command name or text...");
+        _tutorial.Mark(Tour.CommandFilter);
         ImGui.Spacing();
 
         foreach (var group in _config.CommandGroups)
@@ -132,7 +134,8 @@ public partial class BlackJackButtlerWindow
                 _ => group.Name
             };
 
-            if (!BJBGui.MatchesFilter(_filterCommands, displayName, group.Commands.Select(c => (string?)c.Text))
+            bool guided = group.Name == "Initial" && _tutorial.Guides(Tour.PlayerStart);
+            if (!guided && !BJBGui.MatchesFilter(_filterCommands, displayName, group.Commands.Select(c => (string?)c.Text))
                 && !BJBGui.MatchesFilter(_filterCommands, group.Name))
                 continue;
 
@@ -142,15 +145,16 @@ public partial class BlackJackButtlerWindow
                 || _pendingOpenCommandGroups.Remove(group.Name))
                 ImGui.SetNextItemOpen(true, ImGuiCond.Always);
 
-            if (ImGui.CollapsingHeader($"{displayName} (Internal: {group.Name})"))
+            if (_tutorial.Header($"{displayName} (Internal: {group.Name})", guided ? Tour.PlayerStart : null))
             {
-                DrawCommandGroupTable(group);
+                DrawCommandGroupTable(group, guided);
 
                 if (BJBGui.Button("+ Add Command Step"))
                 {
                     group.Commands.Add(new PluginCommand { Text = "/p New step...", Delay = 1.0f });
                     _save();
                 }
+                if (guided) _tutorial.Mark(Tour.CommandNew);
             }
             ImGui.PopID();
             ImGui.Spacing();
@@ -158,7 +162,7 @@ public partial class BlackJackButtlerWindow
 
     }
 
-    private void DrawCommandGroupTable(CommandGroup group)
+    private void DrawCommandGroupTable(CommandGroup group, bool guided = false)
     {
         if (!ImGui.BeginTable($"table_{group.Name}", 8, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg))
             return;
@@ -222,6 +226,7 @@ public partial class BlackJackButtlerWindow
 
             ImGui.TableNextColumn();
             if (ImGui.Checkbox("##active", ref cmd.Enabled)) _save();
+            if (guided && i == 0) _tutorial.Mark(Tour.CommandActive);
 
             ImGui.TableNextColumn();
             {
@@ -232,6 +237,7 @@ public partial class BlackJackButtlerWindow
                     cmd.GroupId = Math.Clamp(gid, 0, 9);
                     _save();
                 }
+                if (guided && i == 0) _tutorial.Mark(Tour.CommandGroup);
                 if (ImGui.IsItemHovered())
                     ImGui.SetTooltip("Group (0 = no group).\nSame number = one command per trigger (iterative/random).");
             }
@@ -248,6 +254,7 @@ public partial class BlackJackButtlerWindow
                     cmd.NonDoubled = false;
                 _save();
             }
+            if (guided && i == 0) _tutorial.Mark(Tour.CommandText);
             if (wasCmdRef) ImGui.PopStyleColor();
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip(cmd.IsCommandRef ? "Command Reference (click for Message)" : "Message (click for Command Reference)");
@@ -304,6 +311,7 @@ public partial class BlackJackButtlerWindow
                 _save();
             }
 
+            if (guided && i == 0) _tutorial.Mark(Tour.CommandWait);
             ImGui.TableNextColumn();
             if (ImGui.Checkbox("##fixed", ref cmd.FixedDelay)) _save();
             if (ImGui.IsItemHovered())
@@ -319,9 +327,10 @@ public partial class BlackJackButtlerWindow
             }
             if (!canUseAntiDouble) ImGui.BeginDisabled();
             bool isAD = cmd.NonDoubled;
-            bool antiDoubleClicked = isAD ? BJBGui.SmallButtonHighlighted($"AD##ad_{group.Name}_{i}", _config.HighlightColor, _config.HighlightTextColor) : BJBGui.SmallButton($"AD##ad_{group.Name}_{i}");
+            bool antiDoubleClicked = isAD ? BJBGui.SmallButtonHighlighted($"AD##ad_{group.Name}_{i}") : BJBGui.SmallButton($"AD##ad_{group.Name}_{i}");
             if (!canUseAntiDouble) ImGui.EndDisabled();
 
+            if (guided && i == 0) _tutorial.Mark(Tour.CommandAD);
             if (antiDoubleClicked)
             {
                 if (cmd.NonDoubled)

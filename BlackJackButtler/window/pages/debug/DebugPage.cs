@@ -62,22 +62,22 @@ public partial class BlackJackButtlerWindow
         if (!ImGui.BeginTabBar("##debug_tabs"))
             return;
 
-        if (ImGui.BeginTabItem("Log"))
+        if (ImGui.BeginTabItem("Log", _tutorial.TabFlags(Tour.DebugMode)))
         {
             DrawDebugLogTab();
             ImGui.EndTabItem();
         }
 
-        if (ImGui.BeginTabItem("Variables"))
+        if (ImGui.BeginTabItem("Variables", _tutorial.TabFlags(Tour.Values, Tour.PopReference)))
         {
             if (ImGui.BeginTabBar("##debug_variable_tabs"))
             {
-                if (ImGui.BeginTabItem("Session Variables"))
+                if (ImGui.BeginTabItem("Session Variables", _tutorial.TabFlags(Tour.Values)))
                 {
                     DrawVarsPage();
                     ImGui.EndTabItem();
                 }
-                if (ImGui.BeginTabItem("Reference"))
+                if (ImGui.BeginTabItem("Reference", _tutorial.TabFlags(Tour.PopReference)))
                 {
                     DrawVariableReferenceTab();
                     ImGui.EndTabItem();
@@ -92,22 +92,45 @@ public partial class BlackJackButtlerWindow
 
     private void DrawDebugLogTab()
     {
-        if (ImGui.Checkbox("Enable Debug Mode", ref Plugin.IsDebugMode))
+        // A manual return from the example table goes straight to the shutdown explanation.
+        if (_debugDemo is { OnMain: true, DrewTable: true }) _tutorial.ResumeAt(Tour.DebugOff);
+        var preview = ShowingDebugDemo || Plugin.IsDebugMode;
+        var guided = _tutorial.Guides(Tour.DebugMode);
+        ImGui.BeginDisabled(guided);
+        if (ImGui.Checkbox("Enable Debug Mode", ref preview))
         {
-            if (Plugin.IsDebugMode) EnableDebugMode();
+            if (preview) EnableDebugMode();
             else DisableDebugMode();
         }
+        ImGui.EndDisabled();
+        _tutorial.Mark(Tour.DebugMode);
+        _tutorial.Mark(Tour.DebugOff);
+        _tutorial.Mark(Tour.DebugDone);
 
-        if (Plugin.IsDebugMode)
+        if (preview)
         {
+            ImGui.BeginDisabled(ShowingDebugDemo);
             ImGui.SameLine();
             ImGui.Checkbox("Fast Tests", ref Plugin.IsSpeedMode);
+            _tutorial.Mark(Tour.Fast);
             ImGui.SameLine();
             ImGui.Checkbox("Auto Players", ref Plugin.DebugAutoPlayers);
+            _tutorial.Mark(Tour.Bots);
+            ImGui.EndDisabled();
+        }
+        if (ShowingDebugDemo && !Plugin.IsDebugMode)
+        {
+            ImGui.SameLine();
+            ImGui.TextDisabled(_tutorial.German ? "Nur Vorschau" : "Preview only");
         }
 
         ImGui.SameLine();
         if (BJBGui.SmallButton("Popout Log")) Plugin.Instance.OpenDebugPopout();
+        _tutorial.Mark(Tour.PopoutLog);
+        var log = Plugin.Instance.DebugPopout;
+        if (log.IsOpen && log.TutorialFrame == ImGui.GetFrameCount())
+            _tutorial.MarkExternal(Tour.LogWindow, log.TutorialMin, log.TutorialMax);
+        else _tutorial.Mark(Tour.LogWindow);
 
         ImGui.SameLine();
         if (BJBGui.SmallButton("Clear Log"))
@@ -117,15 +140,18 @@ public partial class BlackJackButtlerWindow
             _lastDebugVisibleEntry = null;
         }
 
+        _tutorial.Mark(Tour.ClearLog);
         ImGui.SameLine();
         if (BJBGui.Button("Run /xllog")) Plugin.CommandManager.ProcessCommand("/xllog");
 
         ImGui.SameLine();
         ImGui.Checkbox("Verbose", ref _verboseMode);
+        _tutorial.Mark(Tour.Verbose);
 
         ImGui.SameLine();
         if (!_verboseMode) ImGui.BeginDisabled();
         ImGui.Checkbox("Full Debug", ref _fullDebugMode);
+        _tutorial.Mark(Tour.FullDebug);
         if (!_verboseMode) ImGui.EndDisabled();
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             ImGui.SetTooltip("Log every command input and transformation step. Requires Verbose.");
@@ -135,13 +161,15 @@ public partial class BlackJackButtlerWindow
         {
             CopyDebugLogToClipboard();
         }
+        _tutorial.Mark(Tour.CopyLog);
         if (ImGui.IsItemHovered())
         {
             ImGui.SetTooltip("Copy all visible log entries to clipboard in chronological order");
         }
 
-        if (Plugin.IsDebugMode)
+        if (preview)
         {
+            ImGui.BeginDisabled(ShowingDebugDemo);
             ImGui.SameLine();
             int debugPlayerCount = _players.Count(p => p.IsDebugPlayer);
             bool debugPartyFull = debugPlayerCount >= 7;
@@ -149,6 +177,7 @@ public partial class BlackJackButtlerWindow
             if (BJBGui.Button("Generate new Players"))
                 GenerateRandomDebugPlayers();
             if (debugPartyFull) ImGui.EndDisabled();
+            _tutorial.Mark(Tour.Generate);
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip(
                     debugPartyFull ? "Debug group is already full" : "Add random debug players until the group has 7 players"
@@ -157,11 +186,13 @@ public partial class BlackJackButtlerWindow
             ImGui.SetNextItemWidth(-80);
             if (ImGui.InputText("##debug_dice_sequence", ref Plugin.DebugDiceSequence, 1024))
                 Plugin.ResetDebugDiceSequence();
+            _tutorial.Mark(Tour.Dice);
             if (ImGui.IsItemHovered())
                 ImGui.SetTooltip("Comma-separated debug dice sequence. '?' is random and loops with the sequence. '*' switches to random rolls after the preceding entries.");
             ImGui.SameLine();
             if (BJBGui.SmallButton("Reset##debug_dice_sequence"))
                 Plugin.ResetDebugDiceSequence();
+            ImGui.EndDisabled();
         }
 
         ImGui.Separator();

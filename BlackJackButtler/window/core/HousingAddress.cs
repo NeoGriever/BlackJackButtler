@@ -10,28 +10,42 @@ public partial class BlackJackButtlerWindow
 {
     private long _nextAddressRefresh;
     private string _housingAddress = "";
+    private volatile bool _addressUnavailable;
+    internal string TimerHousingAddress => _addressUnavailable ? "" : _housingAddress;
+    private static bool ChangingAreas => Svc.Condition[ConditionFlag.BetweenAreas] || Svc.Condition[ConditionFlag.BetweenAreas51];
+    internal bool CanRunOpeningAction => !BlacklistManager.IsBlocked && Plugin.ClientState.IsLoggedIn
+        && Plugin.ObjectTable.LocalPlayer != null && !ChangingAreas && !_addressUnavailable;
 
     internal void UpdateHousingAddress()
     {
-        var now = Environment.TickCount64;
-        if (now < _nextAddressRefresh || BlacklistManager.IsBlocked) return;
-        _nextAddressRefresh = now + 500;
-        if (!Plugin.ClientState.IsLoggedIn)
+        if (BlacklistManager.IsBlocked || !Plugin.ClientState.IsLoggedIn)
         {
-            _housingAddress = "";
+            _addressUnavailable = true;
+            OnHousingAddressChanged("");
             return;
         }
 
-        // A loading screen alone is not a departure from the current plot.
-        if (Svc.Condition[ConditionFlag.BetweenAreas] || Svc.Condition[ConditionFlag.BetweenAreas51]) return;
+        // Suspend bound timers during loading, but do not treat a reload of the same plot as an entry.
+        if (ChangingAreas)
+        {
+            _addressUnavailable = true;
+            return;
+        }
+        var now = Environment.TickCount64;
+        if (!_addressUnavailable && now < _nextAddressRefresh) return;
+        _nextAddressRefresh = now + 500;
         OnHousingAddressChanged(ReadHousingAddress());
+        _addressUnavailable = false;
     }
 
     private void OnHousingAddressChanged(string address)
     {
         if (string.Equals(_housingAddress, address, StringComparison.OrdinalIgnoreCase)) return;
+        var previous = _housingAddress;
         _housingAddress = address;
         _addressCopiedUntil = 0;
+        if (_config.Timers != null && TimerManager.OnHousingAddressChanged(_config.Timers, previous, address))
+            _save();
         var preset = FindBettingPresetForAddress(address);
         if (preset != null)
             ApplyBettingPreset(preset);

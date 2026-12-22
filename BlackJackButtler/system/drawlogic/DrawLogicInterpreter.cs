@@ -236,8 +236,7 @@ public static class DrawLogicInterpreter
         ctx.DealerDirection = ComputeDirection(ctx.Position, _cachedDealerPos);
         ctx.CameraDirection = _cachedCameraDirection;
 
-        var nearby = NearbyPlayersManager.GetNearbyPlayers(config);
-        ctx.IsNearby = nearby.Any(n => n.Name == player.Name && n.IsInRange);
+        ctx.IsNearby = config.NearbyFeatureEnabled && NearbyPlayersManager.GetNearbyPlayers(config).Any(n => n.Name == player.Name && n.IsInRange);
 
         return ctx;
     }
@@ -464,6 +463,13 @@ public static class DrawLogicInterpreter
 
     public static string ReplaceTokens(string line, DrawLogicContext ctx)
     {
+        if (line.Contains("<cameraPosition>"))
+        {
+            line = line.Replace("<cameraPosition>.x", _cachedCameraPosition.X.ToString("F4", CultureInfo.InvariantCulture));
+            line = line.Replace("<cameraPosition>.y", _cachedCameraPosition.Y.ToString("F4", CultureInfo.InvariantCulture));
+            line = line.Replace("<cameraPosition>.z", _cachedCameraPosition.Z.ToString("F4", CultureInfo.InvariantCulture));
+        }
+
         line = line.Replace("<pos>.x", ctx.Position.X.ToString("F4", CultureInfo.InvariantCulture));
         line = line.Replace("<pos>.y", ctx.Position.Y.ToString("F4", CultureInfo.InvariantCulture));
         line = line.Replace("<pos>.z", ctx.Position.Z.ToString("F4", CultureInfo.InvariantCulture));
@@ -481,6 +487,7 @@ public static class DrawLogicInterpreter
         if (ctx.Config != null)
         {
             line = line.Replace("<Scale>", ctx.Config.DrawLogicScale.ToString("F4", CultureInfo.InvariantCulture));
+            line = line.Replace("<HandSpacing>", ctx.Config.DrawLogicHandSpacing.ToString("F4", CultureInfo.InvariantCulture));
             line = line.Replace("<OffsetX>", ctx.Config.DrawLogicOffsetX.ToString("F4", CultureInfo.InvariantCulture));
             line = line.Replace("<OffsetY>", ctx.Config.DrawLogicOffsetY.ToString("F4", CultureInfo.InvariantCulture));
             line = line.Replace("<OffsetZ>", ctx.Config.DrawLogicOffsetZ.ToString("F4", CultureInfo.InvariantCulture));

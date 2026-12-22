@@ -225,7 +225,20 @@ public partial class BlackJackButtlerWindow
         );
     }
 
-    private void SetGroupDetectorActive(bool active)
+    internal bool OpenTableFromTimer()
+    {
+        if (IsRecognitionActive) return true;
+        // Opening saves a new session immediately. Preserve a pending recovery until the dealer decides.
+        if (_showRestoreSessionButton)
+        {
+            AddDebugLog("[Timer] TableOpen skipped. Restore or dismiss the previous session first.");
+            return false;
+        }
+        SetGroupDetectorActive(true, fromTimer: true);
+        return true;
+    }
+
+    private void SetGroupDetectorActive(bool active, bool fromTimer = false)
     {
         var context = active ? "Activate" : "Deactivate";
         ValidatePlayersAgainstCurrentGroup(context);
@@ -241,7 +254,7 @@ public partial class BlackJackButtlerWindow
             UserStatisticsManager.StartSession();
             _selectedUserStatisticsPath = UserStatisticsManager.CurrentFilePath;
             if (_config.StartStatisticsAtTableOpen && !StatsManager.IsRunning)
-                StartBankStatistics();
+                StartBankStatistics(fromTimer);
             SaveSessionFromUI();
         }
         else

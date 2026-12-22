@@ -100,6 +100,7 @@ Thanks to **Dissendra Blackthorn@Zodiark** for the Imaginary Player idea.
 - [20 Macro Import](#20-macro-import)
   - [20.1 Import Process](#201-import-process)
   - [20.2 Wait Time Parsing](#202-wait-time-parsing)
+- [21 Timers](#21-timers)
 - [Appendix](#appendix)
   - [A - Processing Pipeline Summary](#a---processing-pipeline-summary)
   - [B - Cross-Reference Index](#b---cross-reference-index)
@@ -142,9 +143,14 @@ The main window title bar contains quick-access buttons:
 
 | Button | Purpose |
 |---|---|
+| Question mark | Choose Full tour or This section only. The menu also lets you switch between English and German. |
 | Messenger | Opens the **BJB Messenger**, a focused party-chat and dice-roll window with copy and auto-scroll controls. Messages sent there are posted to party chat. |
 | Discord | Opens the project Discord invite for support, bug reports, ideas, and FAQ. |
 | Buy Me a Coffee | Opens the support page. |
+
+On first use, the tutorial starts on Main. Full tour starts there and walks through each page and its tabs. It temporarily shows hidden pages while keeping your saved visibility settings. This section only starts on the open tab and ends after its last step.
+
+Drag the tutorial by its heading to move it. The window stays where you put it as you move between steps. Use Previous and Next to navigate, or Skip to end the tour at any time.
 
 ---
 
@@ -392,19 +398,29 @@ Download the latest release from [GitHub](https://github.com/NeoGriever/BlackJac
 
 ### 8.1 Bank Session
 
-The **Stats** tab tracks a working bank session for venue accounting.
+Switch **Stats activated** on to start a session and off to save its closing balance and time. **Settings** and **Extra Stats** start collapsed. The **Old Layout** checkbox at the top right restores the previous controls, including start time and starting balance corrections.
+
+**Extra Stats** summarizes the current session from the dealer’s perspective. Its **Profit** reverses the sign of the manager report’s **Result**. For example, 50,000 gil goes to the dealer and −50,000 gil goes to the manager. The house float is returned separately. Both views have their own **Copy** button for a formatted code block.
+
+Choose Detached tracking before starting a session. Off uses your inventory balance by default. On uses an internal bank that counts deposits from active players and subtracts payouts to them. Paying out more than you received takes the bank below zero.
+
+If you host multiple games in the same party, turn off Auto Activate Trading Players in the automation settings and activate blackjack players manually. A trade with an active blackjack player counts even if that player intended it for another game.
+
+With Detached tracking enabled, manual starts and manual table opening ask for confirmation when starting statistics. Start new at 0 resets the bank, tips and elapsed time. Continue resumes the last stopped detached session and excludes the break from wages. Cancel leaves tracking stopped. Clear Statistics discards the option to continue the displayed session and keeps its archived report.
+
+When **Auto-Stats at table Open** is enabled, the TableOpen timer action starts statistics without a prompt. Normal tracking uses the current inventory balance. Detached tracking starts a fresh bank at zero with no tips or elapsed time. An already running session continues unchanged.
 
 | Field / Control | Description |
 |---|---|
-| **Start Bank / Stop Bank** | Starts or stops the bank session. Start bank and start time are persisted with the session backup. |
-| **Start Bank edit** | Pencil button for correcting the captured starting bank. |
+| **Start Bank / End Bank** | Starts or stops the bank session. The tracking mode stays locked while recording. |
+| **Start Bank edit** | The pencil corrects the starting inventory balance. The detached starting balance is always zero. |
 | **Start Time edit** | Accepts `M/D/YYYY HH:MMam|pm` style input for correcting the session start time. |
-| **Tips** | Quick-add buttons for 1k, 5k, 50k, 100k, 500k, plus Custom. Hold Shift to subtract instead. |
-| **Payout %** | Percentage of profit to pay out. Losses never create a positive payout. |
-| **Fixed Wage / Gil per Hour** | Either subtract a fixed wage or a time-based wage. |
-| **Clip hours** | Rounds elapsed time Up, Down, or Even for hourly wage calculation. |
+| **Tips** | The ring adds by default. Hold Shift to subtract or enter a signed adjustment such as −5000 with **+ Custom**. |
+| **Cut / Payout %** | Percentage of profit to pay out. Losses never create a positive payout. |
+| **Wage type** | Pay once with Fixed or per 1, 15, 30, 60 or 120 minutes. |
+| **Up / Down / Even** | Round partial intervals up, down or to the nearest interval. Even rounds a half interval up. |
 | **Subtract player banks from profit** | Subtracts active player bank balances before calculating profit. |
-| **House Bank** | Tracks reserved house float and adds it back into the final "Return to mngr" line. |
+| **House Bank** | Turn this off to exclude the float while retaining the amount. When on, the report adds it back in "Return to mngr". |
 | **Hashed Stats** | Adds an integrity hash to copied calculation output. |
 
 The **Copy** button copies the visible calculation as a formatted code block.
@@ -523,16 +539,23 @@ Payout formula: `bank += bet + (bet * multiplier)`.
 
 ### 11.3 Betting and VIP Limits
 
-Settings V2 uses editable bet entries. Changes are staged and only become active after **Save Betting Changes**.
+In **Settings > Bet**, **Default** stays checked at the bottom of the list. Select one other preset to override it. Uncheck or delete that preset to return to Default. Changes to the effective limits apply immediately.
+
+**Add new Preset** copies the effective limits to the top of the list. Use **D** to duplicate a preset or hold **Ctrl** and click **X** to delete it. Copies start inactive with automatic activation off. Expand a preset to edit its limits, change its position or enable automatic activation at a housing address. The first matching preset takes priority.
+
+Timers and the betting preset list are independent of general presets. If existing user presets contain different bet amounts or active tiers, their **Settings > Bet** checkboxes remain available. Applying those limits selects a matching betting preset or creates one.
 
 | Entry Kind | Description |
 |---|---|
 | **Min-Bet** | Active minimum bet entries. The main player table validates below this value. |
-| **VIP** | Max bet entry for a VIP level. VIP level `0` acts as fallback when no exact tier entry applies. |
+| **Normal** | Highest active normal limit when no VIP tier matches. |
+| **VIP** | Maximum stake for a specific VIP level. |
 
 The player table's **V** button cycles player VIP tiers. A tier can be resolved by player name/world and changes the player's effective maximum bet.
 
 ### 11.4 Nearby Players
+
+Nearby Players is off by default and will be removed soon. To use it, turn on **Settings > System > Other Settings > Nearby Player Feature Toggle**.
 
 | Setting | Description |
 |---|---|
@@ -549,12 +572,11 @@ The player table's **V** button cycles player VIP tiers. A tier can be resolved 
 
 | Area | Description |
 |---|---|
-| Font | Selects Default or Mono for custom-button presentation. |
-| Popout-Bar | Locks button-bar position, chooses horizontal/vertical layout, fixed width, and background color. |
-| General Buttons | Edits default, active, and highlight button styles. Highlight style is used for regex/action hints. |
-| Custom Buttons | Edits the default custom-button style. |
-| Ingame Drawer | Controls Draw Logic world scale, X/Y/Z offsets, and rotation offset. |
-| Suits | Controls Draw Logic suit colors for spades, clubs, hearts, and diamonds. |
+| Popout Bar | Locks button-bar position, chooses horizontal/vertical layout, fixed width, and background color. |
+| Ingame Drawer | Controls scale, vertical hand spacing and X/Y/Z offsets in yalms, and rotation in degrees. |
+| Suits | Pick each suit color and preview it on black and white. |
+
+In **Settings > Theme**, expand a theme and open **Buttons**. **General Buttons** has separate styles for Default, Active and Highlight. **Custom Buttons** sets the defaults for command shortcuts. Each style includes background and text colors, font, size and padding on each side. Missing values come from **Base**. Individual shortcut overrides take precedence.
 
 ### 11.6 System Settings
 
@@ -783,7 +805,7 @@ Custom command groups that appear as buttons above the dealer row on the main pa
 
 *Requires Dev user level.*
 
-Draw Logic is a scriptable in-world drawing system. It can render cards, text, shapes, and debug visualizations around the dealer and players. The default entry, **Visualize Cards**, draws each active hand near the related character using the captured dealer direction.
+Draw Logic is a scriptable in-world drawing system. It can render cards, text, shapes, and debug visualizations around the dealer and players. The default entry, **Player Hands**, draws each hand in a fan facing the camera. **Settings > Visual** controls card scale, X/Y/Z offsets in yalms, rotation in degrees and the four suit colors. **Vertical hand spacing** sets the distance between hands after a split. The default is 0.30 yalms at 1× scale. Adjusting the spacing leaves the first hand in place. Unedited copies of the previous default script upgrade automatically.
 
 ### 15.1 Entries and Start Entry
 
@@ -805,7 +827,7 @@ Controls:
 | Control | Effect |
 |---|---|
 | **Reload** | Reloads the current script file into the plugin. |
-| **Create Default** | Ctrl-protected action that creates or overwrites the default `visualize cards.txt` script. |
+| **Create Default** | Hold **Ctrl** and click to load **Player Hands**. Edited files are preserved. |
 | **Edit** | Opens an inline editor for the script text and can save back to the file. |
 | **Auto-Reload** | Available in Debug Mode; watches one selected script and reloads it when the file changes. |
 | **Delete** | Soft-deletes the script file by renaming it with a `.del.DATE.TIME.txt` suffix where possible. |
@@ -830,7 +852,7 @@ Presets are configuration snapshots that save and restore your plugin setup. Use
 
 | Action | Description |
 |---|---|
-| **Create** | Saves the entire current configuration as a named snapshot. |
+| **Create** | Saves a named snapshot without timers or betting presets. |
 | **Update Snapshot** | Overwrites the snapshot with the current configuration. |
 | **Apply** | Restores selected categories from the snapshot to the active configuration. |
 | **Delete** | Permanently removes the preset (requires Ctrl key held). |
@@ -839,7 +861,7 @@ Presets are configuration snapshots that save and restore your plugin setup. Use
 
 | Category | Includes |
 |---|---|
-| **Settings** | Multipliers, gameplay rules, UI colors, bet limits, automation, nearby, visual, and system settings stored in the config. |
+| **Settings** | Multipliers, gameplay rules, UI colors, automation, visual and system settings. Nearby options require the feature toggle. Bet limits are available only for legacy presets with different limits. |
 | **Standard Commands** | Built-in command groups. |
 | **Own Buttons** | Custom command groups and custom button order. |
 | **Messages** | All message batches. |
@@ -1030,6 +1052,40 @@ The importer recognizes two wait time formats:
 | Standalone `/wait N` | `/wait 3` | No text (wait only), adds 3.0s delay to previous step |
 
 Also recognized: `/pause N` and `/warte N` (German equivalent).
+
+---
+
+## 21 Timers
+
+Timers can run at intervals, at specific times, or in response to game events. By default they work at any location. Click **D** to duplicate a timer. Hold **Ctrl** and click **X** to delete it.
+
+Use hours and minutes (HH:MM) for times and durations. An asterisk marks a saved value with sub-minute precision. It stays unchanged until you edit that field.
+
+Choose **Club Assistant** next to **+ Create** to set up a daily opening and a shout schedule together. Enter the club name and local opening time. Enable **Duration** in the first step to preview opening and closing times. Leave the address blank to run anywhere, or use **Set from current** to bind both timers to your venue.
+
+In **Betting**, adjust the club's betting limits or choose **Skip** to create only the timers. The defaults are 50,000 Gil minimum, 500,000 Gil maximum and a disabled VIP limit of 1,000,000 Gil. **Create** saves the preset without changing your current limits. It activates the next time you enter the saved plot and takes priority there over older presets. Without an address, activate it manually in Betting.
+
+Pick a command or custom button that sends your shout. Without a duration or with a zero interval, the shout runs once at opening. Otherwise it repeats until closing, even across midnight. To catch the first shout, keep the main window, Messenger or the table open before opening time. The duration does not close the table.
+
+Choose whether to open the table and start Party Finder recruitment. Both actions start two minutes before the club opens by default. Adjust **Minutes before opening** under **Actions** or set it to zero to start at opening time. Shouts keep their original schedule.
+
+Review both timers, change their shared color if you like, then click **Create**. A timer with no selected action starts disabled. You can edit the two timers independently afterwards.
+
+For a guided example, open Timers, click the question mark and choose This section only. The tour switches between schedules and shows how to combine time ranges, table conditions and actions. Its example stays separate from your saved timers and cannot run actions.
+
+The status bar on every page shows the next countdown and a compact 24 hour timeline. The orange line marks the current time. Hover over a row to see its timer name and the time under the pointer. Scroll over the timeline to see more rows. Filtering the editor leaves the status bar unchanged.
+
+To restrict a timer to one venue, expand its entry and find Location. Select Set from current or type the housing address, then tick the box to the left of the address. The box on the right, Activate on entry, also switches the timer on when you arrive. Its schedule, active hours and other rules still apply.
+
+Several timers can share an address. Leaving pauses each bound timer and cancels its pending automatic actions.
+
+Use Add action to build a list. A timer can run several command groups, send multiple messages or combine different action types. Each trigger checks the rules once and runs the list from top to bottom. Use Up and Down beside an action to move it. Hold Ctrl and click D beside a row to remove it. Try runs the whole list immediately, including real payouts and recruitment, regardless of the location, schedule or rules.
+
+Duplicate inserts an independent copy below the timer. The copy keeps the address, schedule, rules and actions. Both Enable and Activate on entry are off so you can edit the copy before it runs.
+
+TableOpen opens a closed table just like the Closed button on Main. It preserves an open session and skips the opening if a previous session is waiting to be restored or dismissed. PFOpen starts recruitment using the PF button settings and leaves an active listing alone. Both actions work while the plugin window is closed.
+
+To open for a shift, create a SpecificTime timer and select closed and Active for the table rule. Choose TableOpen as the first action and add PFOpen as the second. The timer opens the table and then starts recruitment. If a timer includes either opening action, its entire action list runs even when the plugin window is closed.
 
 ---
 

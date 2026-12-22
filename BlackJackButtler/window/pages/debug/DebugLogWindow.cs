@@ -21,9 +21,47 @@ public class DebugLogWindow : ThemedWindow
         SizeCondition = ImGuiCond.FirstUseEver;
     }
 
+    public override void PreDraw()
+    {
+        base.PreDraw();
+        // Keep the compact tour layout separate from the user's saved log window.
+        if (_main.TutorialOpenedLog)
+        {
+            WindowName = "BJB Chat Debug Popout###bjb_tutorial_log";
+            var viewport = ImGui.GetMainViewport();
+            var (pos, size) = _main.GetWindowRect();
+            var scale = Dalamud.Interface.Utility.ImGuiHelpers.GlobalScale;
+            var logSize = new Vector2(460f, 190f) * scale;
+            var origin = new Vector2(pos.X, pos.Y + size.Y + 8f * scale);
+            var limit = viewport.WorkPos + viewport.WorkSize - logSize;
+            Position = Vector2.Clamp(origin, viewport.WorkPos, Vector2.Max(viewport.WorkPos, limit));
+            PositionCondition = ImGuiCond.Appearing;
+            Size = logSize;
+            SizeCondition = ImGuiCond.Appearing;
+        }
+        else
+        {
+            WindowName = "BJB Chat Debug Popout";
+            Position = null;
+            Size = new Vector2(500, 400);
+            SizeCondition = ImGuiCond.FirstUseEver;
+        }
+    }
+
+    internal int TutorialFrame { get; private set; } = -1;
+    internal Vector2 TutorialMin { get; private set; }
+    internal Vector2 TutorialMax { get; private set; }
+
     public override void Draw()
     {
         BeginThemeDraw();
+        if (_main.ShowingDebugDemo)
+        {
+            _main.DrawDemoLogLine();
+            TutorialFrame = ImGui.GetFrameCount();
+            TutorialMin = ImGui.GetItemRectMin();
+            TutorialMax = ImGui.GetItemRectMax();
+        }
         if (BJBGui.SmallButton("Clear Log"))
         {
             _main.ClearDebugLog();
@@ -31,7 +69,7 @@ public class DebugLogWindow : ThemedWindow
             _lastVisibleEntry = null;
         }
 
-        if (Plugin.IsDebugMode)
+        if (Plugin.IsDebugMode && !_main.ShowingDebugDemo)
         {
             ImGui.SameLine();
             ImGui.Checkbox("Fast Tests", ref Plugin.IsSpeedMode);
@@ -63,7 +101,7 @@ public class DebugLogWindow : ThemedWindow
             ImGui.SetTooltip("Copy all currently visible entries in chronological order");
         }
 
-        if (Plugin.IsDebugMode)
+        if (Plugin.IsDebugMode && !_main.ShowingDebugDemo)
         {
             ImGui.SetNextItemWidth(-80);
             if (ImGui.InputText("##popout_debug_dice_sequence", ref Plugin.DebugDiceSequence, 1024))

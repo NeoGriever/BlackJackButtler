@@ -10,10 +10,13 @@ public partial class BlackJackButtlerWindow
 {
     private long _addressCopiedUntil;
 
+    private static float TimerStripHeight => Math.Max(12f, MathF.Ceiling(ImGui.GetTextLineHeight() * .875f));
+    private const float TimerStripGap = 2f;
+
     private static float GetStatusBarHeight()
     {
         ImGui.PushFont(UiBuilder.MonoFont);
-        var height = ImGui.GetTextLineHeightWithSpacing();
+        var height = ImGui.GetTextLineHeightWithSpacing() + TimerStripHeight + TimerStripGap;
         ImGui.PopFont();
         return height;
     }
@@ -43,8 +46,15 @@ public partial class BlackJackButtlerWindow
         var address = _housingAddress;
 
         ImGui.PushFont(UiBuilder.MonoFont);
+        var width = Math.Max(1f, ImGui.GetContentRegionAvail().X - resizeGripPadding);
+        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(ImGui.GetStyle().ItemSpacing.X, TimerStripGap));
+        DrawTimerStrip(width, TimerStripHeight);
+        ImGui.PopStyleVar();
+
         var position = ImGui.GetCursorScreenPos();
-        var size = new Vector2(Math.Max(0f, ImGui.GetContentRegionAvail().X - resizeGripPadding), ImGui.GetTextLineHeight());
+        var size = new Vector2(width, ImGui.GetTextLineHeight());
+        if (_page == Page.Main && _debugDemo?.OnMain != true)
+            _tutorial.Mark(Tour.Status, position, position + size);
         var right = position.X + size.X;
         var draw = ImGui.GetWindowDrawList();
         draw.PushClipRect(position, position + size, true);

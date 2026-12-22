@@ -13,7 +13,7 @@ namespace BlackJackButtler.Windows;
 
 public partial class BlackJackButtlerWindow
 {
-    private void DrawEnumButtons(string id, ref int value, string[] labels, Action<int> onChanged, int separateBeforeIndex = -1, bool joined = true)
+    private void DrawEnumButtons(string id, ref int value, string[] labels, Action<int> onChanged, int separateBeforeIndex = -1, bool joined = true, string[]? tooltips = null)
     {
         if (!joined)
         {
@@ -62,6 +62,8 @@ public partial class BlackJackButtlerWindow
             var textPosition = position + (size - textSize) * 0.5f;
             drawList.AddText(textPosition, ImGui.GetColorU32(active ? ThemeButtonColor("SwitchSelectedText", BJBGui.OrangeHighlightTextColor) : BJBGui.ButtonTextColor), labels[i]);
 
+            if (tooltips != null && ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
+                ImGui.SetTooltip(tooltips[i]);
             if (clicked && value != i)
             {
                 value = i;
@@ -73,6 +75,7 @@ public partial class BlackJackButtlerWindow
     private void DrawAutoContinueMinimumPlayersSelector(string id)
     {
         ImGui.TextUnformatted("Minimum players for auto continue:");
+        _tutorial.Mark(Tour.MinimumPlayers);
         ImGui.SameLine();
 
         const float width = 48f;
@@ -220,47 +223,4 @@ public partial class BlackJackButtlerWindow
         }
         return false;
     }
-
-    private void DrawButtonStyleEditor(string label, ButtonStyleConfig style, ButtonStyleConfig defaults, bool applyToGlobal = false, bool applyToCustom = false, bool applyToHighlight = false, string? styleId = null)
-    {
-        var id = styleId ?? label;
-        Header(label);
-        ColorRgbInputs($"Background##{id}", ref style.Background, defaults.Background);
-        ColorRgbInputs($"Text##{id}", ref style.Text, defaults.Text);
-        SliderSave($"Font-Size##{id}", ref style.FontSize, 0.25f, 3.5f, 0.25f, defaults.FontSize, "x");
-        PaddingInput("Padding top", ref style.PaddingTop, defaults.PaddingTop, id);
-        PaddingInput("Padding left", ref style.PaddingLeft, defaults.PaddingLeft, id);
-        PaddingInput("Padding bottom", ref style.PaddingBottom, defaults.PaddingBottom, id);
-        PaddingInput("Padding right", ref style.PaddingRight, defaults.PaddingRight, id);
-
-        if (applyToGlobal)
-        {
-            _config.ButtonColor = style.Background;
-            _config.ButtonTextColor = style.Text;
-        }
-        if (applyToCustom)
-        {
-            _config.CustomButtonFontScale = style.FontSize;
-            _config.CustomButtonPaddingH = (style.PaddingLeft + style.PaddingRight) * 0.5f;
-            _config.CustomButtonPaddingV = (style.PaddingTop + style.PaddingBottom) * 0.5f;
-        }
-        if (applyToHighlight)
-        {
-            _config.HighlightColor = style.Background;
-            _config.HighlightTextColor = style.Text;
-        }
-    }
-
-    private void PaddingInput(string text, ref int value, int defaultValue, string id)
-    {
-        ImGui.TextUnformatted(text);
-        ImGui.SameLine(260f);
-        ImGui.SetNextItemWidth(90f);
-        if (BJBGui.InputInt($"##{id}_{text}", ref value, 1, defaultValue: defaultValue))
-        {
-            value = Math.Clamp(value, 0, 25);
-            _save();
-        }
-    }
-
 }
