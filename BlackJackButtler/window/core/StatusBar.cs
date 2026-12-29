@@ -9,6 +9,8 @@ namespace BlackJackButtler.Windows;
 public partial class BlackJackButtlerWindow
 {
     private long _addressCopiedUntil;
+    private readonly NewsTicker _newsTicker = new();
+    internal void UpdateNewsTicker() => _newsTicker.Update(!_config.DisableNewsTicker);
 
     private static float TimerStripHeight => Math.Max(12f, MathF.Ceiling(ImGui.GetTextLineHeight() * .875f));
     private const float TimerStripGap = 2f;
@@ -75,6 +77,7 @@ public partial class BlackJackButtlerWindow
         draw.PopClipRect();
 
         var addressWidth = ImGui.CalcTextSize(address).X;
+        if (!_config.DisableNewsTicker) _newsTicker.Draw(position, right - addressWidth - position.X, normal);
         if (addressWidth > 0 && right - addressWidth >= position.X + 12f)
         {
             ImGui.Dummy(new Vector2(size.X - addressWidth, size.Y));

@@ -9,9 +9,6 @@ using BlackJackButtler.Regex;
 namespace BlackJackButtler;
 public enum UserLevel { Beginner, Advanced, Dev, Custom }
 public enum BlackjackTieRule { AlwaysPush, PlayerNatBJWins, DealerNatBJWins, NatBJBeatsDirty }
-public enum NearbyAlertSoundMode { Iterative, Random, FirstOnly }
-public enum NearbyShapeMode { Circle, Rectangle }
-public enum PartyNearbyJCommandMode { None, PartyInvite }
 public enum ButtonBarLayout { Horizontal, Vertical }
 public enum BetLimitEntryKind { MinBet, Vip, Normal }
 public enum GilVisualMode { Plain, Grouped, FixedGroup }
@@ -120,7 +117,6 @@ public sealed class Configuration : IPluginConfiguration
     public string CompanionServerAddress = "http://127.0.0.1:8000";
     public int CompanionTimeoutMs = 200;
     public bool EnableAllianceSupport = true;
-    public string AllianceNearbyCommandName = "";
     public PartyFinderSettings PartyFinder = new();
 
     public List<CommandGroup> CommandGroups = new();
@@ -223,6 +219,7 @@ public sealed class Configuration : IPluginConfiguration
 
     public string LastSeenVersion = "";
     public Windows.TutorialPreferences Tutorial = new();
+    public bool DisableNewsTicker;
     public bool DisableUpdatePopup = false;
 
     public bool UseBurgerMenu = false;
@@ -239,33 +236,6 @@ public sealed class Configuration : IPluginConfiguration
 
     public string NotepadText = "";
 
-    public List<string> NearbyFavorites = new();
-    public float NearbyDistanceCap = 2.5f;
-    public bool NearbyFeatureEnabled;
-    public bool ShowNearbyPlayers = true;
-    public int NearbyInitialVisibility = 0; // 0: Open, 1: Closed, 2: Last
-    public bool NearbyLastVisible = true;
-    public bool NearbySticky = false;
-    public int NearbyColumns = 2;
-    public bool NoAutoDequeue = false;
-    public bool NearbyAlwaysShowCircle = false;
-    public PartyNearbyJCommandMode PartyNearbyJCommand = PartyNearbyJCommandMode.PartyInvite;
-    public string NearbyQuestionCommandName = string.Empty;
-    public bool NearbyShowFootNumbers = true;
-    public float NearbyOffsetX = 0f;
-    public float NearbyOffsetZ = 0f;
-    public NearbyShapeMode NearbyShape = NearbyShapeMode.Circle;
-    public float NearbyRectangleAspectRatio = 1f;
-    public float NearbyRectangleRotation = 0f;
-    public bool NearbyUseFixedPosition = false;
-    public float NearbyFixedCenterX = 0f;
-    public float NearbyFixedCenterY = 0f;
-    public float NearbyFixedCenterZ = 0f;
-    public bool NearbyFixedCenterCaptured = false;
-    public bool NearbyAutoActEnabled = false;
-    public string NearbyAutoActCommandName = string.Empty;
-    public float NearbyAutoActTimeoutMinutes = 120f;
-    public List<string> NearbyAutoActIgnoreList = new();
 
     public bool AutoContinue = false;
     public float AutoContinueDelay = 30f;
@@ -274,13 +244,6 @@ public sealed class Configuration : IPluginConfiguration
     public float AutoContinueBarHeight = 4f;
     public bool AutoContinueBarShowText = false;
 
-    public bool NearbyAlertEnabled = false;
-    public List<string> NearbyAlertSoundFiles = new();
-    public List<NearbyAlertSoundEntry> NearbyAlertSoundEntries = new();
-    public bool NearbyAlertSoundEntriesMigrated = false;
-    public float NearbyAlertVolume = 50f;
-    public float NearbyAlertCooldown = 0.30f;
-    public NearbyAlertSoundMode NearbyAlertSoundMode = NearbyAlertSoundMode.Random;
 
 
     public bool ButtonBarPopout = false;
@@ -305,8 +268,8 @@ public sealed class Configuration : IPluginConfiguration
     public bool NotifyGroupsMigrated = false;
     public string DrawLogicScriptDir = "";
 
+    public bool ShowBankTellCycle;
     public bool TablePopout = false;
-    public bool NearbyPopout = false;
     public bool HideThanksPage = false;
     public bool PresetsMigrated = false;
 
@@ -450,7 +413,6 @@ public sealed class Configuration : IPluginConfiguration
                 p.ApplySettingsBetting = p.ApplySettings;
                 p.ApplySettingsTimeDelay = p.ApplySettings;
                 p.ApplySettingsMessageSettings = p.ApplySettings;
-                p.ApplySettingsNearbyPlayers = p.ApplySettings;
                 p.ApplySettingsVisual = p.ApplySettings;
                 p.ApplySettingsSystem = false;
                 p.ApplyDrawLogic = false;
@@ -495,40 +457,9 @@ public sealed class Configuration : IPluginConfiguration
             DelaySecondSnapping = true;
             changed = true;
         }
-        if (!NoAutoDequeue)
-        {
-            NoAutoDequeue = true;
-            changed = true;
-        }
         changed |= EnsureBetLimitEntriesMigration();
-        changed |= EnsureNearbyAlertSoundEntriesMigration();
         changed |= EnsureCustomButtonEntriesMigration();
         return changed;
-    }
-
-    public bool EnsureNearbyAlertSoundEntriesMigration()
-    {
-        if (NearbyAlertSoundEntriesMigrated) return false;
-
-        if (NearbyAlertSoundEntries.Count == 0)
-        {
-            foreach (var path in NearbyAlertSoundFiles.Where(path => !string.IsNullOrWhiteSpace(path)).Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                NearbyAlertSoundEntries.Add(new NearbyAlertSoundEntry { Path = path, Enabled = true, Volume = 100f });
-            }
-        }
-
-        NearbyAlertSoundEntriesMigrated = true;
-        SyncLegacyNearbyAlertSoundFiles();
-        return true;
-    }
-
-    public void SyncLegacyNearbyAlertSoundFiles()
-    {
-        NearbyAlertSoundFiles = NearbyAlertSoundEntries
-            .Where(entry => !string.IsNullOrWhiteSpace(entry.Path))
-            .Select(entry => entry.Path)
-            .ToList();
     }
 
     public bool EnsureBetLimitEntriesMigration()
@@ -834,7 +765,6 @@ public sealed class PresetEntry
     public bool ApplySettingsBetting = true;
     public bool ApplySettingsTimeDelay = true;
     public bool ApplySettingsMessageSettings = true;
-    public bool ApplySettingsNearbyPlayers = true;
     public bool ApplySettingsVisual = true;
     public bool ApplySettingsSystem = false;
     public bool ApplyDrawLogic = false;
@@ -905,12 +835,4 @@ public sealed class BettingPreset : HousingAddressBinding
     public string Name = "New Preset";
     public List<BetLimitEntry> Entries = new();
     public Vector4? Color = null;
-}
-
-[Serializable]
-public sealed class NearbyAlertSoundEntry
-{
-    public string Path = string.Empty;
-    public bool Enabled = true;
-    public float Volume = 100f;
 }

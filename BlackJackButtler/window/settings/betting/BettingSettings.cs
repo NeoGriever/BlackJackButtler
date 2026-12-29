@@ -216,9 +216,10 @@ public partial class BlackJackButtlerWindow
 
             ImGui.TableNextColumn();
             ImGui.PushStyleColor(ImGuiCol.Header, new Vector4(color.X * .45f, color.Y * .45f, color.Z * .45f, .9f));
-            if (guided) ImGui.SetNextItemOpen(true, ImGuiCond.Always);
+            if (guided || (fallback && Seeking(Place.Bets))) ImGui.SetNextItemOpen(true, ImGuiCond.Always);
             open = ImGui.CollapsingHeader($"{preset.Name}###bet_preset_header");
             ImGui.PopStyleColor();
+            if (fallback) Highlight(Place.Bets);
             DrawAddressLabel(preset.Name, preset.HousingAddress);
             if (ImGui.IsItemHovered()) ImGui.SetTooltip(FormatBettingPreset(preset));
 

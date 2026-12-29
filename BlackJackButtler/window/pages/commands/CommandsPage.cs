@@ -21,7 +21,6 @@ public partial class BlackJackButtlerWindow
     private string _pendingAntiDoubleText = string.Empty;
     private string _pendingAntiDoubleComparisonKey = string.Empty;
     private bool _openAntiDoubleApplyPopup;
-    private bool _triggerAntiDoubleApplyPopup;
 
     private void DrawCommandsPage()
     {
@@ -44,11 +43,6 @@ public partial class BlackJackButtlerWindow
             ImGui.EndTabBar();
         }
 
-        if (_triggerAntiDoubleApplyPopup)
-        {
-            ImGui.OpenPopup(AntiDoubleApplyPopupId);
-            _triggerAntiDoubleApplyPopup = false;
-        }
 
         DrawAntiDoubleApplyPopup();
     }
@@ -67,7 +61,6 @@ public partial class BlackJackButtlerWindow
         if (BJBGui.Button("Hard Reset…##res_cmds"))
         {
             _openCmdForceDefaultsPopup = true;
-            ImGui.OpenPopup("bjb.cmd.restore.confirm");
         }
         if (keysDown) ImGui.PopStyleColor();
         if (!keysDown)
@@ -77,7 +70,7 @@ public partial class BlackJackButtlerWindow
                 ImGui.SetTooltip("Hold CTRL + SHIFT to reset all command chains.");
         }
 
-        if (ImGui.BeginPopupModal("bjb.cmd.restore.confirm", ref _openCmdForceDefaultsPopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (Dialog.Begin("Reset commands###bjb.cmd.restore.confirm", ref _openCmdForceDefaultsPopup))
         {
             ImGui.TextColored(new Vector4(1, 0, 0, 1), "WARNING: HARD RESET");
             ImGui.TextUnformatted("This will delete all standard messages and commands and recreate them.");
@@ -89,7 +82,6 @@ public partial class BlackJackButtlerWindow
                 DefaultsMigration.SeedDefaultsFromEmbeddedConfiguration(_config);
                 _save();
                 _openCmdForceDefaultsPopup = false;
-                ImGui.CloseCurrentPopup();
             }
             ImGui.SameLine();
             if (BJBGui.Button("Use Old Defaults", new Vector2(160, 0)))
@@ -97,15 +89,13 @@ public partial class BlackJackButtlerWindow
                 DefaultsMigration.SeedAllDefaults(_config);
                 _save();
                 _openCmdForceDefaultsPopup = false;
-                ImGui.CloseCurrentPopup();
             }
             ImGui.SameLine();
             if (BJBGui.Button("Cancel", new Vector2(120, 0)))
             {
                 _openCmdForceDefaultsPopup = false;
-                ImGui.CloseCurrentPopup();
             }
-            ImGui.EndPopup();
+            ImGui.End();
         }
 
         ImGui.Separator();
@@ -413,16 +403,11 @@ public partial class BlackJackButtlerWindow
             out _pendingAntiDoubleComparisonKey
         );
         _openAntiDoubleApplyPopup = true;
-        _triggerAntiDoubleApplyPopup = true;
     }
 
     private void DrawAntiDoubleApplyPopup()
     {
-        if (!ImGui.BeginPopupModal(
-            AntiDoubleApplyPopupId,
-            ref _openAntiDoubleApplyPopup,
-            ImGuiWindowFlags.AlwaysAutoResize
-        ))
+        if (!Dialog.Begin(AntiDoubleApplyPopupId, ref _openAntiDoubleApplyPopup))
             return;
 
         var matchingCount = AllCommandGroups()
@@ -455,7 +440,7 @@ public partial class BlackJackButtlerWindow
             CloseAntiDoubleApplyPopup();
         }
 
-        ImGui.EndPopup();
+        ImGui.End();
     }
 
     private void ActivateAntiDouble(PluginCommand command, bool applyToMatchingCommands)
@@ -488,7 +473,5 @@ public partial class BlackJackButtlerWindow
         _pendingAntiDoubleText = string.Empty;
         _pendingAntiDoubleComparisonKey = string.Empty;
         _openAntiDoubleApplyPopup = false;
-        _triggerAntiDoubleApplyPopup = false;
-        ImGui.CloseCurrentPopup();
     }
 }

@@ -204,7 +204,6 @@ Operators: `+`, `-`, `*`, `/`, `%` and parentheses are also supported.
 | Token | Description |
 |-------|-------------|
 | `<focused>` | Player's turn |
-| `<nearby>` | Within distance cap |
 | `<visible>` | WorldToScreen visible |
 | `<online>` | In ObjectTable |
 | `<ingroup>` | In party |

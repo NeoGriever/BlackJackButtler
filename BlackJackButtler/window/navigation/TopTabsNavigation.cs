@@ -43,7 +43,7 @@ public partial class BlackJackButtlerWindow
         page == Page.Main || (page != Page.Thanks || !_config.HideThanksPage) && ShouldShowPage(page, level);
 
     // A user can switch to local help on a page revealed by the full tour.
-    private bool ShowTourPage(Page page) => _tutorial.FullTour || (_tutorial.Active && page == _page);
+    private bool ShowTourPage(Page page) => (_revealedPage == page && page == _page) || _tutorial.FullTour || (_tutorial.Active && page == _page);
 
     private void LeaveHiddenTourPage()
     {

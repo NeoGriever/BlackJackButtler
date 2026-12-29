@@ -148,27 +148,18 @@ internal sealed class TutorialOverlay
 
     private bool DrawTourChoice()
     {
-        const string id = "##bjb_tour_choice";
-        if (chooseTour)
-        {
-            chooseTour = false;
-            ImGui.OpenPopup(id);
-        }
-        if (!ImGui.IsPopupOpen(id)) return false;
+        if (!chooseTour) return false;
 
         var scale = ImGuiHelpers.GlobalScale;
-        var center = ImGui.GetWindowPos() + ImGui.GetWindowSize() * .5f;
-        ImGui.SetNextWindowPos(center, ImGuiCond.Always, new Vector2(.5f));
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(18f * scale));
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(10f * scale));
-        if (ImGui.BeginPopupModal(id, ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoTitleBar
-            | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoSavedSettings))
+        if (Dialog.Begin("BJB##tour", ref chooseTour))
         {
             var de = session.German;
             var size = new Vector2(320f, 48f) * scale;
             ImGui.AlignTextToFramePadding();
             ImGui.TextColored(Accent, de ? "Tour auswählen" : "Choose a tour");
-            string language = de ? "English" : "Deutsch";
+            string language = "EN/DE";
             ImGui.SameLine(ImGui.GetStyle().WindowPadding.X + size.X - ButtonWidth(language));
             if (ImGui.Button(language)) session.ToggleLanguage();
             bool full = ImGui.Button(de ? "Volle Tour" : "Full tour", size);
@@ -177,11 +168,11 @@ internal sealed class TutorialOverlay
             {
                 lastStep = null;
                 session.Restart(full);
-                ImGui.CloseCurrentPopup();
+                chooseTour = false;
             }
             if (ImGui.Button(de ? "Abbrechen" : "Cancel", new Vector2(size.X, 0)) || ImGui.IsKeyPressed(ImGuiKey.Escape))
-                ImGui.CloseCurrentPopup();
-            ImGui.EndPopup();
+                chooseTour = false;
+            ImGui.End();
         }
         ImGui.PopStyleVar(2);
         return true;
@@ -279,7 +270,7 @@ internal sealed class TutorialOverlay
     private void DrawStep(TutorialStep step, Target target, float scale)
     {
         bool de = session.German;
-        string language = de ? "English" : "Deutsch";
+        string language = "EN/DE";
         float right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X;
         var title = ImGui.GetCursorScreenPos();
         var languageX = right - ButtonWidth(language);

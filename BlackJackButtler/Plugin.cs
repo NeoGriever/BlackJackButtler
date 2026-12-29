@@ -37,6 +37,7 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] internal static ICommandManager CommandManager { get; private set; } = null!;
     [PluginService] internal static IPluginLog Log { get; private set; } = null!;
     [PluginService] internal static IChatGui ChatGui { get; private set; } = null!;
+    [PluginService] internal static IToastGui ToastGui { get; private set; } = null!;
     [PluginService] internal static IClientState ClientState { get; private set; } = null!;
     [PluginService] internal static IPlayerState PlayerState { get; private set; } = null!;
     [PluginService] internal static IUnlockState UnlockState { get; private set; } = null!;
@@ -73,7 +74,6 @@ public sealed class Plugin : IDalamudPlugin
     private readonly NotepadWindow notepadWindow;
     private readonly CustomButtonBarWindow buttonBarWindow;
     private readonly TablePopoutWindow tablePopoutWindow;
-    private readonly NearbyPopoutWindow nearbyPopoutWindow;
     private readonly UpdatePopupWindow updatePopupWindow;
     private readonly ImportantNoticeWindow importantNoticeWindow;
     private readonly BlacklistBannerWindow blacklistBannerWindow;
@@ -190,8 +190,17 @@ public sealed class Plugin : IDalamudPlugin
 
         ECommonsMain.Init(PluginInterface, this);
 
-        Configuration = PluginInterface.GetPluginConfig() as Configuration
-            ?? new Configuration { Tutorial = new TutorialPreferences { StartOnMain = true } };
+        var existing = PluginInterface.GetPluginConfig() as Configuration;
+        Configuration = existing ?? new Configuration
+        {
+            Tutorial = new TutorialPreferences { FirstDayPending = true },
+            MenuStyle = MenuStyleMode.TopTabs,
+            AutoInitialDeal = true, AutoDealerDraw = true, AutoRun = true, AutoContinue = false,
+            AutoContinueDelay = 10, AutoContinueMinimumPlayers = 2,
+            EnableCharlie = true, SmallResult = true, CommandSpeedMultiplier = .9f,
+            AutoBetPostCommandName = "BankTell", InsufficientBetCommandName = "BankTell",
+            EnablePlayerSoundEffects = true, GilVisual = GilVisualMode.Grouped
+        };
         Configuration.PartyFinder ??= new();
 
 #if DEBUG
@@ -282,18 +291,14 @@ public sealed class Plugin : IDalamudPlugin
         }
         else PresetStorage.Prepare(Configuration.Presets);
         if (Configuration.PresetsMigrated || Configuration.Presets.Count == 0)
-            mainWindow.EnsureQuickPlayPreset();
+            mainWindow.InitializePresets(existing == null);
 
         Configuration.TablePopout  = false;
-        Configuration.NearbyPopout = false;
 
         tablePopoutWindow = new TablePopoutWindow(Configuration, () => Configuration.Save(), mainWindow);
         windowSystem.AddWindow(tablePopoutWindow);
 
-        nearbyPopoutWindow = new NearbyPopoutWindow(Configuration, () => Configuration.Save(), mainWindow);
-        windowSystem.AddWindow(nearbyPopoutWindow);
-
-        mainWindow.SetPopoutWindows(tablePopoutWindow, nearbyPopoutWindow);
+        mainWindow.SetTablePopout(tablePopoutWindow);
 
         debugLogWindow = new DebugLogWindow(mainWindow);
         windowSystem.AddWindow(debugLogWindow);
@@ -309,7 +314,6 @@ public sealed class Plugin : IDalamudPlugin
 
         importantNoticeWindow = new ImportantNoticeWindow(Configuration, () => Configuration.Save());
         windowSystem.AddWindow(importantNoticeWindow);
-
 
         blacklistBannerWindow = new BlacklistBannerWindow();
         windowSystem.AddWindow(blacklistBannerWindow);
@@ -435,6 +439,7 @@ public sealed class Plugin : IDalamudPlugin
         if (mainWindow == null) return;
 
         mainWindow.UpdateHousingAddress();
+        if (mainWindow.IsOpen) mainWindow.UpdateNewsTicker();
         if (mainWindow.IsPartyFinderBusy)
         {
             mainWindow.UpdatePartyFinder();
@@ -587,16 +592,6 @@ public sealed class Plugin : IDalamudPlugin
         DebugAutoPlayerManager.Tick(Configuration);
         PayoutManagement.Tick();
         TradeManager.Tick();
-        if (Configuration.NearbyFeatureEnabled)
-        {
-            JoinQueueManager.Tick(Configuration);
-            if (Configuration.ShowNearbyPlayers)
-            {
-                var nearby = NearbyPlayersManager.GetNearbyPlayers(Configuration);
-                if (Configuration.NearbyAlertEnabled) NearbyAlertManager.Update(nearby, Configuration);
-                NearbyAutoActManager.Update(nearby, Configuration);
-            }
-        }
 
         if (Configuration.EnableAutomation && Configuration.ShowAutoContinueButton
             && Configuration.AutoContinue && mainWindow.IsRecognitionActive)
@@ -700,7 +695,6 @@ public sealed class Plugin : IDalamudPlugin
         if (_frameworkHooked) Framework.Update -= OnFrameworkUpdate;
         _chatSourceHook?.Dispose();
 
-        NearbyAlertManager.Dispose();
         DrawLogicScriptManager.Dispose();
         PayoutManagement.Dispose();
 

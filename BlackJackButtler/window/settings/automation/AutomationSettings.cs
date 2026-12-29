@@ -13,7 +13,9 @@ public partial class BlackJackButtlerWindow
 {
     private void DrawAutomationSettings()
     {
-        ImGui.TextUnformatted("Enable:");
+        DrawAutomationToggle("Enable automation", ref _config.EnableAutomation, "master",
+            enabled => Plugin.Instance.ResetAutoActionState(cancelCurrentGroup: !enabled));
+        Highlight(Place.Automation);
 
         DrawAutomationToggle(
             "Message Reaction",
@@ -31,6 +33,7 @@ public partial class BlackJackButtlerWindow
                 if (BJBGui.Button("Create standard Automation Regex Entries"))
                     InsertRegularGameplayRegexEntries();
                 _tutorial.Mark(Tour.AddReactions);
+                Highlight(Place.Regex);
             }
         );
 
@@ -146,10 +149,17 @@ public partial class BlackJackButtlerWindow
             "player_draw" => Tour.PlayerDraw,
             _ => null
         });
+        switch (id)
+        {
+            case "message_reaction": Highlight(Place.Reaction); break;
+            case "dealer_draw": Highlight(Place.DealerDraw); break;
+            case "player_draw": Highlight(Place.Hands); break;
+            case "auto_continue": Highlight(Place.Continue); break;
+        }
         drawAfter?.Invoke();
     }
 
-    private void InsertRegularGameplayRegexEntries()
+    private void InsertRegularGameplayRegexEntries(bool repair = false)
     {
         var entries = new[]
         {
@@ -167,8 +177,28 @@ public partial class BlackJackButtlerWindow
         var changed = false;
         foreach (var entry in entries)
         {
-            if (_config.UserRegexes.Any(existing => existing.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase)))
+            var existing = _config.UserRegexes.FirstOrDefault(r => r.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase));
+            if (repair && existing == null)
+                existing = _config.UserRegexes.FirstOrDefault(r => r.Action == entry.Action && r.Mode == entry.Mode);
+            if (existing != null)
+            {
+                if (!repair || !entry.Enabled) continue;
+                if (existing.Action != entry.Action || existing.Mode != entry.Mode ||
+                    !existing.Patterns.Any(p => !string.IsNullOrWhiteSpace(p)))
+                {
+                    existing.Action = entry.Action;
+                    existing.Mode = entry.Mode;
+                    existing.Patterns = entry.Patterns;
+                    changed = true;
+                }
+                if (!existing.Enabled || !existing.Sources.HasFlag(entry.Sources))
+                {
+                    existing.Enabled = true;
+                    existing.Sources |= entry.Sources;
+                    changed = true;
+                }
                 continue;
+            }
             _config.UserRegexes.Add(entry);
             changed = true;
         }

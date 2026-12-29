@@ -2,7 +2,7 @@
 
 # BlackJack Buttler
 
-BlackJack Buttler (BJB) is a Dalamud plugin for FFXIV that turns you into a fully automated Blackjack dealer. It tracks cards via `/dice party 13` rolls, manages player bankrolls through trade detection, sends customizable chat messages and emotes on your behalf, and can visualize the table directly in-world through Draw Logic scripts. The plugin handles the entire flow from initial deal through payout, including splits, double downs, triple downs, Charlie hands, imaginary players, multi-hand play, nearby player queueing, and payout assistance.
+BlackJack Buttler (BJB) is a Dalamud plugin for FFXIV that turns you into a fully automated Blackjack dealer. It tracks cards via `/dice party 13` rolls, manages player bankrolls through trade detection, sends customizable chat messages and emotes on your behalf, and can visualize the table directly in-world through Draw Logic scripts. The plugin handles the entire flow from initial deal through payout, including splits, double downs, triple downs, Charlie hands, imaginary players, multi-hand play, and payout assistance.
 
 Whether you run a casual table for friends or a high-stakes venue for dozens of rounds per night, BJB removes the mental overhead of tracking points, calculating payouts, and remembering whose turn it is. Four user levels (Beginner, Advanced, Dev, Custom) progressively reveal more configuration so you can start simple and grow into full customization.
 
@@ -27,7 +27,7 @@ Thanks to **Dissendra Blackthorn@Zodiark** for the Imaginary Player idea.
   - [2.3 Dealer Section](#23-dealer-section)
   - [2.4 Player Table](#24-player-table)
   - [2.5 Game Phases](#25-game-phases)
-  - [2.6 Nearby Players](#26-nearby-players)
+  - [2.6 Party Finder](#26-party-finder)
   - [2.7 Emergency and Utility Controls](#27-emergency-and-utility-controls)
 - [3 Player Actions](#3-player-actions)
   - [3.1 Hit](#31-hit)
@@ -64,7 +64,7 @@ Thanks to **Dissendra Blackthorn@Zodiark** for the Imaginary Player idea.
   - [11.1 Gameplay Rules](#111-gameplay-rules)
   - [11.2 Automation](#112-automation)
   - [11.3 Betting and VIP Limits](#113-betting-and-vip-limits)
-  - [11.4 Nearby Players](#114-nearby-players)
+  - [11.4 Table layout](#114-table-layout)
   - [11.5 Visual Settings](#115-visual-settings)
   - [11.6 System Settings](#116-system-settings)
 - [12 Messages](#12-messages)
@@ -156,7 +156,7 @@ Drag the tutorial by its heading to move it. The window stays where you put it a
 
 ## 2 Main Game Page
 
-The main page can run in **Classic** or **Version 2**, selected in **Settings > General > Main View**. Version 2 keeps the same game logic but reorganizes controls into clearer header groups, adds the Auto Continue bar, and displays nearby-player numbers in-world.
+The main page can run in **Classic** or **Version 2**, selected in **Settings > General > Main View**. Version 2 keeps the same game logic but reorganizes controls into clearer header groups and adds the Auto Continue bar.
 
 The header includes a **Bank /tell** button that posts bank/bet info to party chat for all active players.
 
@@ -231,25 +231,18 @@ Waiting --> InitialDeal --> PlayersTurn --> DealerTurn --> Payout --> Waiting
 | **DealerTurn** | Dealer draws until standing or busting (triggers `DealHit`, `DealStand`, `DealerBJ`, `DealerBust`). |
 | **Payout** | Results evaluated, banks updated, result commands triggered. Returns to Waiting. |
 
-### 2.6 Nearby Players
+### 2.6 Party Finder
 
-When enabled, the **Nearby Players** section appears below the main table. It scans nearby player characters and lists name, world, and distance.
+Choose your recruitment options under **Settings > PF**. Press **PF** on Main to open recruitment. Hold Ctrl while recruiting to show **END**.
 
-| Control | Effect |
-|---|---|
-| Distance slider | Sets the nearby range cap from 2 to 100 yalms. Hovering the slider draws a range circle in-world; the circle can also be forced on while Group Detector is active. |
-| Sticky | Pauses resorting while you inspect or interact with the list. |
-| Star | Marks a player as favorite. Favorites stay visually distinct. |
-| Name click | Sends a `/tell` prompt to that player. |
-| **J** | Adds the player to the join queue. The queue targets and invites players with `/pcmd add <t>` as space becomes available. |
-| **?** | Runs the configured nearby custom command against that player, then restores the previous target when possible. Main View V2 only. |
-
-Main View V2 also draws stable numbers near nearby players' feet so the list can be matched to characters in the world. Sound alerts can play when new players enter range (see [11.4 Nearby Players](#114-nearby-players)).
+BJB saves a separate text log for each manual or scheduled opening in the plugin configuration folder under `DEBUGPF/`. The log records the selected party type, duty, UI state, checks before submission and the result. It records password checks without the password. Game error notifications can come from other actions during the attempt. Review the file before sharing it.
 
 ### 2.7 Emergency and Utility Controls
 
 | Control | Effect |
 |---|---|
+| Popout icon in **Dealer Controls** | Moves both tables to a separate window. Click the restore icon to bring them back. |
+| **BNK** | Sends balances to active players between rounds. Enable this optional button under **Settings > System > Other Settings**. Only this button is scheduled for removal. Bank Tell remains available. |
 | **STOP** | Stops the currently running command chain. |
 | **PANIC** | Two-step confirmation that suspends and drains the action queue, cancels the running command and restores the session snapshot captured immediately before the round started. Player bank, bet, hands and round state are restored; logs and statistics remain unchanged. |
 | **Bank input** | Allows direct editing of player banks. |
@@ -454,7 +447,7 @@ Switch between Beginner, Advanced, Dev, and Custom. Custom mode lets you choose 
 
 | Setting | Description |
 |---|---|
-| **Main View** | Switches between Main View Classic and Version 2. Version 2 adds reorganized header controls, auto-continue bar support, and in-world nearby numbering. |
+| **Main View** | Switches between Main View Classic and Version 2. Version 2 adds reorganized header controls and auto-continue bar support. |
 | **Version 2 Density** | Version 2 only. Switches between Normal and Compact. Compact reduces spacing, uses smaller text, hides the Alias column, removes numeric +/- buttons in player Bank/Bet inputs, and shows Bank-to-Tip / Max Bet only while Shift is held. |
 | **Menu Style** | Chooses between Burger Menu and Sidebar navigation. |
 
@@ -553,20 +546,9 @@ Timers and the betting preset list are independent of general presets. If existi
 
 The player table's **V** button cycles player VIP tiers. A tier can be resolved by player name/world and changes the player's effective maximum bet.
 
-### 11.4 Nearby Players
+### 11.4 Table layout
 
-Nearby Players is off by default and will be removed soon. To use it, turn on **Settings > System > Other Settings > Nearby Player Feature Toggle**.
-
-| Setting | Description |
-|---|---|
-| Enable nearby Players Feature | Shows or hides the Nearby Players section on the main page. |
-| Nearby Player Columns | Number of columns in Main View V1. Main View V2 uses one list with stable in-world numbers. |
-| No auto dequeue | Keeps queued players in the join queue even after they stay out of range for 90 seconds. |
-| Always show range circle | Draws the distance circle while Group Detector is active. |
-| Nearby Player Custom Command Button | Selects an Own Button/command group for the `?` button in Main View V2. |
-| Enable Sound on player enter range | Plays an audio file when a new player enters range. |
-| Volume / Cooldown / Mode | Controls sound volume, minimum time between alerts, and Iterative/Random/First-only file selection. |
-| Files | List of sound files used by nearby alerts. |
+Use the icon at the right of **Dealer Controls** to detach or restore the dealer and player tables. The window can be resized separately from Main.
 
 ### 11.5 Visual Settings
 
@@ -585,7 +567,7 @@ In **Settings > Theme**, expand a theme and open **Buttons**. **General Buttons*
 Additional system controls:
 
 - **Disable Update Popup** suppresses the version/update popup.
-- **Automatic Alliance Support** enables dynamic 24-player alliance detection and runtime alliance chat/dice routing. The related selector chooses the Command or Custom Button executed by the Nearby `J` button while in alliance mode.
+- **Automatic Alliance Support** enables dynamic 24-player alliance detection and runtime alliance chat/dice routing.
 - **Wait-Range expanded** increases command step delay range beyond the default limit.
 - **Hashed Stats** controls whether stats copies include an integrity hash.
 - **Export/Import Config File as JSON** writes or reads the full plugin config through a file dialog.
@@ -861,7 +843,7 @@ Presets are configuration snapshots that save and restore your plugin setup. Use
 
 | Category | Includes |
 |---|---|
-| **Settings** | Multipliers, gameplay rules, UI colors, automation, visual and system settings. Nearby options require the feature toggle. Bet limits are available only for legacy presets with different limits. |
+| **Settings** | Multipliers, gameplay rules, UI colors, automation, visual and system settings. Bet limits are available only for legacy presets with different limits. |
 | **Standard Commands** | Built-in command groups. |
 | **Own Buttons** | Custom command groups and custom button order. |
 | **Messages** | All message batches. |
@@ -1126,7 +1108,6 @@ Command Step Text
 | [2.3 Custom Buttons](#23-dealer-section) | [14 Own Buttons](#14-own-buttons) (button bar above dealer row) |
 | [2.4 Bank Tell](#24-player-table) | [13.5 BankTell](#135-built-in-command-groups) (executes BankTell command group) |
 | [2.5 Game Phases](#25-game-phases) | [13.5 Built-in Command Groups](#135-built-in-command-groups) (triggers command groups) |
-| [2.6 Nearby Players](#26-nearby-players) | [11.4 Nearby Players](#114-nearby-players), [14 Own Buttons](#14-own-buttons) (custom nearby command) |
 | [3.1-3.4 Actions](#3-player-actions) | [13.5 Built-in Command Groups](#135-built-in-command-groups) (triggers the corresponding command group) |
 | [3.3 Double Down](#33-double-down) | [11.1 Gameplay Rules](#111-gameplay-rules) (controlled by Allow DD after Split) |
 | [3.4 Split](#34-split) | [11.1 Gameplay Rules](#111-gameplay-rules) (controlled by Identical Split Only, Max Hands) |
@@ -1159,7 +1140,6 @@ Command Step Text
 - **Persistence**: Game state is saved after every action (players, dealer, phase, deck). On next launch, a "Restore Previous Session" button appears if a saved session exists. The session file is cleared when the Group Detector is deactivated.
 - **Activity Log**: Player joins, leaves, bank changes, bet changes, and round results are logged internally for debugging purposes.
 - **Round Log**: Completed round summaries are persisted separately from the rewind timeline and can be copied from the Stats page.
-- **Nearby Queue**: Queued nearby players are invited when party size drops. Out-of-range queued entries are automatically removed after 90 seconds unless No auto dequeue is enabled.
 - **Blacklist**: The plugin checks a remote blacklist file and disables itself when the local user is blocked.
 - **Chat Buffer**: The BJB Messenger filters party chat and dice rolls into a dedicated copyable window.
 - **Dependencies**: Requires ECommons. Optional: Dropbox plugin for streamlined payouts.

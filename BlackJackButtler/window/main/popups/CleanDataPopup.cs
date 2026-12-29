@@ -9,7 +9,7 @@ public partial class BlackJackButtlerWindow
 {
     private void DrawCleanDataPopup()
     {
-        if (!ImGui.BeginPopupModal("bjb.clean_data.confirm.v2", ref _openCleanDataPopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialog.Begin("Clear session###bjb.clean_data.confirm.v2", ref _openCleanDataPopup))
             return;
 
         ImGui.TextColored(new Vector4(1f, 0.7f, 0.2f, 1f), "Clean residual session data?");
@@ -27,14 +27,12 @@ public partial class BlackJackButtlerWindow
             Regex.RegexEngine.ClearNextRoundVotes();
             _save();
             _openCleanDataPopup = false;
-            ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine();
         if (BJBGui.Button("Cancel##v2_clean_cancel", new Vector2(120, 0)))
         {
             _openCleanDataPopup = false;
-            ImGui.CloseCurrentPopup();
         }
-        ImGui.EndPopup();
+        ImGui.End();
     }
 }

@@ -13,6 +13,7 @@ namespace BlackJackButtler.Windows;
 
 public partial class BlackJackButtlerWindow
 {
+    private bool _dismissBackup;
     public override void Draw()
     {
         if (BlacklistManager.IsBlocked)
@@ -47,22 +48,22 @@ public partial class BlackJackButtlerWindow
             ImGui.PushStyleColor(ImGuiCol.ButtonHovered, new Vector4(0.5f, 0.5f, 0.5f, 1.0f));
             ImGui.PushStyleColor(ImGuiCol.ButtonActive, new Vector4(0.3f, 0.3f, 0.3f, 1.0f));
             if (ImGui.Button("X##dismiss_restore", new Vector2(xBtnWidth, 40)))
-                ImGui.OpenPopup("dismiss_session_popup");
+                _dismissBackup = true;
             ImGui.PopStyleColor(3);
 
-            if (ImGui.BeginPopup("dismiss_session_popup"))
+            if (Dialog.Begin("Dismiss backup", ref _dismissBackup))
             {
                 ImGui.TextUnformatted("Dismiss session backup? (irreversible)");
                 if (ImGui.Button("Yes##dismiss_yes"))
                 {
                     _showRestoreSessionButton = false;
                     SessionManager.DismissSession();
-                    ImGui.CloseCurrentPopup();
+                    _dismissBackup = false;
                 }
                 ImGui.SameLine();
                 if (ImGui.Button("No##dismiss_no"))
-                    ImGui.CloseCurrentPopup();
-                ImGui.EndPopup();
+                    _dismissBackup = false;
+                ImGui.End();
             }
 
             ImGui.Separator();
@@ -190,6 +191,7 @@ public partial class BlackJackButtlerWindow
             ImGui.PopStyleVar();
         }
         ImGui.EndChild();
+        DrawFirstDay();
         DrawClubAssistant();
 
         DrawStatusBar();

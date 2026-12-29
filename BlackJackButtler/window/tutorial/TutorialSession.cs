@@ -6,6 +6,7 @@ namespace BlackJackButtler.Windows;
 [Serializable]
 public sealed class TutorialPreferences
 {
+    public bool FirstDayPending;
     public bool StartOnMain;
     public bool German;
     public bool HintShown;

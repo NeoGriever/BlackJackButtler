@@ -40,8 +40,7 @@ public enum RegexAction
     BankTell,
     ExecuteOwnButton,
     SetBet,
-    InviteNearby,
-    Payout,
+    Payout = 29, // Keep serialized actions stable after retiring value 28.
     Withdraw,
     AutoTripleDown,
     BankTransfer,

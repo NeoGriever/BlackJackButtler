@@ -34,20 +34,11 @@ internal static class Tour
         "STOP cancels the command chain that is running. It cannot undo messages already sent. The button is disabled when no chain is running.",
         "STOP bricht die laufende Befehlskette ab. Bereits gesendete Nachrichten bleiben bestehen. Ohne laufende Kette ist die Taste deaktiviert.");
     internal static readonly TutorialStep Popout = Main.Add(
-        "Tbl moves both the dealer and player rows to a separate window. Click it again to bring them back here.",
-        "Tbl verschiebt Dealer und Spieler in ein eigenes Fenster. Ein weiterer Klick holt beide Tabellen zurück.");
+        "The popout icon in Dealer Controls moves both the dealer and player rows to a separate window. Click it again to bring them back here.",
+        "Das Popout-Symbol bei Dealer Controls verschiebt Dealer und Spieler in ein eigenes Fenster. Ein weiterer Klick holt beide Tabellen zurück.");
     internal static readonly TutorialStep Rotation = Main.Add(
         "This number is your saved facing direction in degrees. Click it to adjust the direction and confirm with OK.",
         "Die Zahl zeigt deine gespeicherte Blickrichtung in Grad. Klicke darauf, passe die Richtung an und bestätige mit OK.");
-    internal static readonly TutorialStep NearbyWindow = Main.Add(
-        "Nby moves the nearby player list to its own window. Click it again to put the list back below the table.",
-        "Nby öffnet die Liste der Spieler in der Nähe in einem eigenen Fenster. Ein weiterer Klick bringt die Liste zurück unter den Tisch.");
-    internal static readonly TutorialStep NearbyConfig = Main.Add(
-        "CFG opens the detection settings. Adjust the search area to include the players around your table.",
-        "CFG öffnet die Einstellungen für die Erkennung. Passe den Suchbereich so an, dass er die Spieler an deinem Tisch erfasst.");
-    internal static readonly TutorialStep Sticky = Main.Add(
-        "STI keeps nearby players in the same order as they move. Turn it off to let the list sort again.",
-        "STI hält die Reihenfolge der Spieler in der Nähe fest, auch wenn sie sich bewegen. Schalte STI aus, um wieder zu sortieren.");
     internal static readonly TutorialStep Recruit = Main.Add(
         "PF starts recruiting in Party Finder. Check Settings under PF first. While recruiting, hold Ctrl to reveal END.",
         "PF startet die Suche im Party Finder. Prüfe vorher die Angaben in Settings unter PF. Halte während der Suche Strg gedrückt, um END einzublenden.");
@@ -81,9 +72,6 @@ internal static class Tour
     internal static readonly TutorialStep Actions = Main.Add(
         "Look for the highlighted player row to see whose turn it is. Controls shows the actions available for that hand, such as Hit, Stand or Split.",
         "Die hervorgehobene Zeile zeigt, wer am Zug ist. Unter Controls stehen die für diese Hand verfügbaren Aktionen wie Hit, Stand oder Split.");
-    internal static readonly TutorialStep Nearby = Main.Add(
-        "Click Nearby Players to show or hide the list. Click a name in the list to prepare a private message.",
-        "Klicke auf Nearby Players, um die Liste ein- oder auszublenden. Ein Klick auf einen Namen bereitet eine Privatnachricht vor.");
     internal static readonly TutorialStep Status = Main.Add(
         "This bar shows the session result, player and hand counts, table time and current phase. You can switch sections during a tour and return to the same step.",
         "Hier siehst du Ergebnis, Spielerzahl, gespielte Hände, Tischzeit und aktuelle Phase. Du kannst während einer Tour den Bereich wechseln und später beim selben Schritt weitermachen.");
@@ -201,33 +189,6 @@ internal static class Tour
     internal static readonly TutorialStep Sounds = Automation.Add(
         "Enable player sound effects to include a selected sound in player status messages. Preview individual sounds with Play and allow only the ones you want.",
         "Aktiviere Töne für Statusnachrichten der Spieler. Mit Play hörst du einzelne Töne vor und gibst nur die gewünschten frei.");
-
-    private static readonly TutorialSection NearbySettings = new("Settings   Nearby", Page.Settings);
-    internal static readonly TutorialStep ShowNearby = NearbySettings.Add(
-        "Enable the nearby player list and its controls on Main. Use CFG there to adjust the search area.",
-        "Blende die Spielerliste für die Umgebung und ihre Tasten auf Main ein. Mit CFG passt du dort den Suchbereich an.");
-    internal static readonly TutorialStep InitialList = NearbySettings.Add(
-        "Open and Closed set the initial list state. Last restores the way you left the list.",
-        "Open und Closed bestimmen, ob die Liste anfangs offen oder geschlossen ist. Last übernimmt den letzten Zustand.");
-
-    internal static readonly TutorialStep Columns = NearbySettings.Add(
-        "Set how many columns the nearby list uses. Fewer columns leave more space for long player names.",
-        "Lege die Spaltenzahl der Umgebungsliste fest. Weniger Spalten lassen mehr Platz für lange Spielernamen.");
-    internal static readonly TutorialStep Alert = NearbySettings.Add(
-        "Enable the sound trigger to hear when a player enters the area configured through CFG on Main.",
-        "Aktiviere den Ton, um zu hören, wenn jemand den über CFG auf Main festgelegten Bereich betritt.");
-    internal static readonly TutorialStep Volume = NearbySettings.Add(
-        "Set the overall alert volume here. Each file below also has its own volume control.",
-        "Hier regelst du die Gesamtlautstärke des Hinweises. Jede Datei darunter hat einen eigenen Lautstärkeregler.");
-    internal static readonly TutorialStep Cooldown = NearbySettings.Add(
-        "Cooldown limits how frequently the alert can play. Double click the slider to type an exact time in seconds.",
-        "Cooldown begrenzt, wie oft der Ton erklingt. Mit einem Doppelklick auf den Regler kannst du die Sekunden genau eingeben.");
-    internal static readonly TutorialStep SoundMode = NearbySettings.Add(
-        "Iterative cycles through enabled files. Random chooses one at random. First only always plays the first enabled file.",
-        "Iterative spielt die aktiven Dateien reihum ab. Random wählt zufällig. First only spielt immer die erste aktive Datei.");
-    internal static readonly TutorialStep SoundFile = NearbySettings.Add(
-        "Select file adds a WAV, MP3 or OGG file. Tick the files you want to use and choose Test to check playback.",
-        "Select file fügt eine WAV, MP3 oder OGG Datei hinzu. Aktiviere die gewünschten Dateien und prüfe sie mit Test.");
 
     private static readonly TutorialSection Time = new("Settings   Time", Page.Settings);
     internal static readonly TutorialStep Zone = Time.Add(
@@ -871,10 +832,10 @@ internal static class Tour
         "Dieser Bereich dankt den Unterstützern der Entwicklung. Der Link darunter öffnet die Seite im Browser.");
 
     // Follow the navigation bar, including the nested tabs on Stats and Debug.
-    private static readonly TutorialSection[] AllSections =
+    internal static readonly TutorialSection[] FullTour =
     [
         Main,
-        General, Betting, Finder, Rules, Automation, NearbySettings, Time, Theme, SystemSettings, Visual,
+        General, Betting, Finder, Rules, Automation, Time, Theme, SystemSettings, Visual,
 #if DEBUG
         TestSettings,
 #endif
@@ -884,7 +845,4 @@ internal static class Tour
         Drawing, Debug, Variables, Reference, Thanks
     ];
 
-    private static readonly TutorialSection[] WithoutNearby = System.Array.FindAll(AllSections, section => section != NearbySettings);
-    internal static TutorialSection[] FullTour => Plugin.Instance?.Configuration?.NearbyFeatureEnabled == true
-        ? AllSections : WithoutNearby;
 }

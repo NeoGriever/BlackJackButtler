@@ -15,51 +15,10 @@
     "ApplySettingsBetting": false,
     "ApplySettingsTimeDelay": false,
     "ApplySettingsMessageSettings": true,
-    "ApplySettingsNearbyPlayers": false,
     "ApplySettingsVisual": false,
     "ApplySettingsSystem": false,
     "ApplyDrawLogic": false,
     "Snapshot": {
-      "HideStandardBatches": false,
-      "AllowEditingStandardRegex": true,
-      "FirstDealThenPlay": true,
-      "PlayerRollingForThemselves": false,
-      "PlayerSelfRollPreferences": {},
-      "IdenticalSplitOnly": true,
-      "EnableSplit": true,
-      "EnableDoubleDown": true,
-      "EnableTripleDown": false,
-      "EnableDirtyBlackjack": true,
-      "AllowDoubleDownAfterSplit": true,
-      "AllowTripleDownAfterSplit": false,
-      "LimitTripleDownToMaxPoints": false,
-      "TripleDownMaxPoints": 10,
-      "MaxHandsPerPlayer": 3,
-      "MultiplierNormalWin": 1.0,
-      "MultiplierBlackjackWin": 1.5,
-      "MultiplierDirtyBlackjackWin": 1.0,
-      "MultiplierCharlieWin": 1.5,
-      "MultiplierSplitWin": 1.0,
-      "MultiplierDoubleDownWin": 1.0,
-      "MultiplierTripleDownWin": 1.0,
-      "RefundFullDoubleDownOnPush": true,
-      "RefundFullTripleDownOnPush": true,
-      "BlackjackTieRule": 3,
-      "EnableCharlie": true,
-      "CharlieCardCount": 5,
-      "CharlieInstantWin": true,
-      "EnableBankInput": true,
-      "AutoBetPostCommandName": "BankTell",
-      "InsufficientBetCommandName": "BankTell",
-      "CommandSpeedMultiplier": 0.90000004,
-      "UnlockWaitTimer": true,
-      "DelaySecondSnapping": true,
-      "RecallUnlockSeconds": 10.0,
-      "EnableCompanionSync": false,
-      "CompanionServerAddress": "http://127.0.0.1:8000",
-      "CompanionTimeoutMs": 200,
-      "EnableAllianceSupport": true,
-      "AllianceNearbyCommandName": "",
       "CommandGroups": [
         {
           "Id": "",
@@ -2451,7 +2410,7 @@
             },
             {
               "Enabled": true,
-              "Text": "/p │ I'm your Dealing Vali tonight.",
+              "Text": "/p │ Welcome to blackjack!",
               "Delay": 0.15,
               "GroupId": 0,
               "NonDoubled": false,
@@ -2623,7 +2582,7 @@
             },
             {
               "Enabled": true,
-              "Text": "/p │ Look here:",
+              "Text": "/p │ Beat the dealer to win.",
               "Delay": 0.15,
               "GroupId": 0,
               "NonDoubled": false,
@@ -2633,7 +2592,7 @@
             },
             {
               "Enabled": true,
-              "Text": "/p │ i.snipboard.io/Gbmr7U.jpg",
+              "Text": "/p │ Get as close to 21 as possible without going over.",
               "Delay": 0.15,
               "GroupId": 0,
               "NonDoubled": false,
@@ -3567,27 +3526,17 @@
           "Name": "Venue Shout",
           "IsExpanded": true,
           "Messages": [
-            "Ready for some Black Jack? Come over to me and let us play Black Jack. (PF 7777)",
-            "The cutest Black Jack Dealer since ... well ... EVER - Come to me and let us play Black Jack. (PF 7777)",
-            "Do you dare to steal my gil? o.o Come to me and let us play Black Jack. (PF 7777)",
-            "Your blue Black Jack Dealer is ready for some Rounds. :3 (PF 7777)",
-            "Want to play Black Jack? Come to me and lets play a few rounds. (PF 7777)",
-            "I'm ready to deal some cards for you. Come over to me and lets play Black Jack. (PF 7777)"
+            "The blackjack table is open. Join us for a round!"
           ],
           "ADFlags": [],
           "Mode": 2,
-          "IterativeIndex": 3
+          "IterativeIndex": 0
         },
         {
           "Name": "Invitations",
           "IsExpanded": true,
           "Messages": [
-            "Hello. Do you want to join for BlackJack? Join my PartyFinder with code 7777",
-            "Welcome. Would you join for BlackJack? Join my PartyFinder with code 7777",
-            "The Blackjack-Table is open. Can i pull you into the endless pit of BlackJack-Addiction? Join my PartyFinder with code 7777",
-            "Another player for BlackJack? Join my PartyFinder with code 7777",
-            "Hello~. Are you here for BlackJack? Join my PartyFinder with code 7777",
-            "Wohooo. Another victi... i mean player. *giggle* - Wanna join BlackJack? Join my PartyFinder with code 7777"
+            "Would you like to join us for blackjack?"
           ],
           "ADFlags": [],
           "Mode": 0,
@@ -3854,267 +3803,7 @@
           "ApplyToTells": false,
           "Sources": 3
         }
-      ],
-      "ActivePresetName": "Fast Message Preset",
-      "ActivePresetId": "1897c135717a4cf58924552b350b4a11",
-      "MoneyRingEnabled": true,
-      "MoneyRingInitialized": true,
-      "MoneyRingEntries": [
-        {
-          "Enabled": true,
-          "Label": "50k",
-          "Amount": 50000
-        },
-        {
-          "Enabled": true,
-          "Label": "100k",
-          "Amount": 100000
-        },
-        {
-          "Enabled": true,
-          "Label": "200k",
-          "Amount": 200000
-        },
-        {
-          "Enabled": true,
-          "Label": "500k",
-          "Amount": 500000
-        },
-        {
-          "Enabled": true,
-          "Label": "1m",
-          "Amount": 1000000
-        },
-        {
-          "Enabled": true,
-          "Label": "2m",
-          "Amount": 2000000
-        },
-        {
-          "Enabled": true,
-          "Label": "5m",
-          "Amount": 5000000
-        }
-      ],
-      "HideCardSuits": false,
-      "DefaultBatchesSeeded": true,
-      "DefaultRegexSeeded": true,
-      "DefaultCommandsSeeded": true,
-      "AutoInitialDeal": true,
-      "AutoDealerDraw": true,
-      "AutoRun": true,
-      "AutoActivateTradingPlayers": true,
-      "EnableAutomation": true,
-      "ShowAutoDealerDrawButton": true,
-      "ShowAutoPlayerHandButton": true,
-      "ShowAutoContinueButton": true,
-      "ShowAutoRunButton": true,
-      "EnablePlayerSoundEffects": true,
-      "AllowedPlayerSoundEffects": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true
-      ],
-      "PlayerSoundPreferences": {
-        "Clae Creali@42": 7
-      },
-      "DealerDrawsUntil": 17,
-      "DealerSoftRule": true,
-      "SmallResult": true,
-      "AutoContinueMinimumPlayers": 1,
-      "EnableAntiDouble": true,
-      "GilVisual": 2,
-      "PayoutPercent": 80.0,
-      "DebugPayoutExecutor": 1,
-      "DebugTradeLogging": false,
-      "GilPerHour": 0,
-      "WageIntervalMode": 3,
-      "ClipHoursMode": 1,
-      "UseFixedWage": true,
-      "FixedWage": 0,
-      "UtcOffsetHours": 2,
-      "UtcOffsetMinutes": 120,
-      "UtcTimeZoneName": "Berlin",
-      "UtcSummerTime": false,
-      "UtcOffsetConfigured": true,
-      "dismissDevWarning": true,
-      "HashedStats": true,
-      "StatsSubtractPlayerBanks": true,
-      "StatsHouseBank": 0,
-      "LastSeenVersion": "2.0.0.3",
-      "DisableUpdatePopup": false,
-      "UseBurgerMenu": false,
-      "MenuStyle": 2,
-      "MenuStyleMigrated": true,
-      "ImportantNoticeAcknowledged": true,
-      "BlacklistDetectedAt": "",
-      "BlacklistActive": false,
-      "InitialViewDirection": -2.3561945,
-      "LookEveryTime": true,
-      "NotepadText": "",
-      "NearbyFavorites": [
-        "Haku Yuki@Mateus",
-        "Amystra Nakano@Exodus",
-        "Vaas Ultima@Kraken"
-      ],
-      "NearbyDistanceCap": 0.0,
-      "ShowNearbyPlayers": true,
-      "NearbyInitialVisibility": 0,
-      "NearbyLastVisible": true,
-      "NearbySticky": false,
-      "NearbyColumns": 3,
-      "NoAutoDequeue": true,
-      "NearbyAlwaysShowCircle": true,
-      "PartyNearbyJCommand": 1,
-      "NearbyQuestionCommandName": "",
-      "NearbyShowFootNumbers": false,
-      "NearbyOffsetX": -100.0,
-      "NearbyOffsetZ": 0.0,
-      "NearbyShape": 1,
-      "NearbyRectangleAspectRatio": 1.0,
-      "NearbyRectangleRotation": 0.0,
-      "NearbyUseFixedPosition": false,
-      "NearbyFixedCenterX": -14.496137,
-      "NearbyFixedCenterY": -7.0,
-      "NearbyFixedCenterZ": -7.375937,
-      "NearbyFixedCenterCaptured": true,
-      "NearbyAutoActEnabled": false,
-      "NearbyAutoActCommandName": "Ask for join",
-      "NearbyAutoActTimeoutMinutes": 400.0,
-      "NearbyAutoActIgnoreList": [],
-      "AutoContinue": false,
-      "AutoContinueDelay": 10.0,
-      "AutoContinueBarColor": {
-        "X": 0.2,
-        "Y": 0.8,
-        "Z": 0.2,
-        "W": 1.0
-      },
-      "AutoContinueBarHeight": 20.0,
-      "AutoContinueBarShowText": true,
-      "NearbyAlertEnabled": true,
-      "NearbyAlertSoundFiles": [
-        "Z:\\home\\mind\\.local\\share\\Steam\\steamui\\sounds\\deck_ui_toast.wav"
-      ],
-      "NearbyAlertSoundEntries": [
-        {
-          "Path": "Z:\\home\\mind\\.local\\share\\Steam\\steamui\\sounds\\deck_ui_toast.wav",
-          "Enabled": true,
-          "Volume": 100.0
-        }
-      ],
-      "NearbyAlertSoundEntriesMigrated": true,
-      "NearbyAlertVolume": 50.0,
-      "NearbyAlertCooldown": 0.3,
-      "NearbyAlertSoundMode": 1,
-      "ButtonBarPopout": false,
-      "ButtonBarNoBackground": false,
-      "ButtonBarLocked": false,
-      "ButtonBarLayout": 0,
-      "ButtonBarFixedWidth": false,
-      "ButtonBarFixedWidthValue": 200.0,
-      "ButtonBarBackgroundColor": {
-        "X": 0.1,
-        "Y": 0.1,
-        "Z": 0.1,
-        "W": 1.0
-      },
-      "SelectedTheme": "Base",
-      "ThemeLayers": [
-        {
-          "Name": "Modernized Pro",
-          "Enabled": true,
-          "Areas": 511
-        },
-        {
-          "Name": "Modernized",
-          "Enabled": false,
-          "Areas": 511
-        }
-      ],
-      "ThemeAreasMigrated": true,
-      "ThemeDialogsMigrated": true,
-      "DrawLogicEntries": [
-        {
-          "Name": "Player Hands",
-          "Script": "// Player Hands. Offsets and hand spacing are in yalms.\nSetVar(\"dx\", <cameraPosition>.x - <pos>.x - <OffsetX>)\nSetVar(\"dy\", <cameraPosition>.y - <pos>.y - <OffsetY> - 1.3)\nSetVar(\"dz\", <cameraPosition>.z - <pos>.z - <OffsetZ>)\nSetVar(\"dist\", Sqrt(GetVar(\"dx\") * GetVar(\"dx\") + GetVar(\"dy\") * GetVar(\"dy\") + GetVar(\"dz\") * GetVar(\"dz\")))\nSetLineThickness(Clamp(8 * <Scale> / Max(1, GetVar(\"dist\")), 0.4, 3))\n\nIterateHand {\n    IterateCard {\n        // Center single cards and spread larger hands symmetrically.\n        SetVar(\"yaw\", AlterRot(<cameraDirection>, <OffsetR>))\n        SetVar(\"span\", <CardsTotal> - 1)\n        SetVar(\"a\", (<CardIndex> - GetVar(\"span\") * 0.5) * 1.3 / Max(1, GetVar(\"span\")))\n        SetVar(\"radius\", Max(0.4, GetVar(\"span\") * 0.09) * <Scale>)\n        SetVar(\"wx\", Sin(GetVar(\"a\") - GetVar(\"yaw\")) * GetVar(\"radius\"))\n        SetVar(\"wz\", -Cos(GetVar(\"a\") - GetVar(\"yaw\")) * GetVar(\"radius\"))\n        SetVar(\"y\", <pos>.y + <OffsetY> + 1.3 + <HandIndex> * <HandSpacing> * <Scale>)\n\n        SetDrawColor(0, 0, 0, 1)\n        SetFillColor(1, 1, 1, 0.85)\n        BeginShape(<pos>.x + <OffsetX> + GetVar(\"wx\"), GetVar(\"y\"), <pos>.z + <OffsetZ> + GetVar(\"wz\"))\n        SetVar(\"r\", 0.015 * <Scale>)\n        SetVar(\"hw\", 0.045 * <Scale>)\n        SetVar(\"hh\", 0.08 * <Scale>)\n        SetVar(\"innerW\", Minus(GetVar(\"hw\"), GetVar(\"r\")))\n        SetVar(\"innerH\", Minus(GetVar(\"hh\"), GetVar(\"r\")))\n\n        BeginPath()\n        // Start Top-Right Corner Arc (5 Segments)\n        MoveTo(GetVar(\"innerW\"), GetVar(\"hh\"), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.38)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.70)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.92)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(GetVar(\"hw\"), GetVar(\"innerH\"), 0)\n\n        // Bottom-Right Corner Arc\n        LineTo(GetVar(\"hw\"), Mul(GetVar(\"innerH\"), -1), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.92)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.70)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Plus(GetVar(\"innerW\"), Mul(GetVar(\"r\"), 0.38)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(GetVar(\"innerW\"), Mul(GetVar(\"hh\"), -1), 0)\n\n        // Bottom-Left Corner Arc\n        LineTo(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"hh\"), -1), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.38)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.70)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.92)), Minus(Mul(GetVar(\"innerH\"), -1), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(Mul(GetVar(\"hw\"), -1), Mul(GetVar(\"innerH\"), -1), 0)\n\n        // Top-Left Corner Arc\n        LineTo(Mul(GetVar(\"hw\"), -1), GetVar(\"innerH\"), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.92)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.38)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.70)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.70)), 0)\n        LineTo(Minus(Mul(GetVar(\"innerW\"), -1), Mul(GetVar(\"r\"), 0.38)), Plus(GetVar(\"innerH\"), Mul(GetVar(\"r\"), 0.92)), 0)\n        LineTo(Mul(GetVar(\"innerW\"), -1), GetVar(\"hh\"), 0)\n        ClosePath()\n\n        // Use the suit colors from Settings > Visual.\n        SetDrawColor(<CardColorR>, <CardColorG>, <CardColorB>, 1)\n        SetFillColor(<CardColorR>, <CardColorG>, <CardColorB>, 0)\n        IterateLetter {\n            DrawChar(<letter>, ((<letterTotal> - 1) * 0.5 - <letterIndex>) * 0.035 * <Scale>, 0, 0.035 * <Scale>)\n        }\n        FinishShape()\n        Rotate(GetVar(\"yaw\"))\n        Draw()\n    }\n}",
-          "ScriptPath": "player hands.txt",
-          "IsIterate": true,
-          "IsActive": false,
-          "AutoReload": true
-        }
-      ],
-      "DrawLogicStartEntry": "Player Hands",
-      "DrawLogicSeeded": true,
-      "DotTokenMigrated": true,
-      "GameplayRegexPatternsMigrated": true,
-      "BankTransferRegexMigrated": true,
-      "NotifyGroupsMigrated": true,
-      "DrawLogicScriptDir": "",
-      "TablePopout": false,
-      "NearbyPopout": false,
-      "HideThanksPage": false,
-      "PresetsMigrated": true,
-      "DrawLogicScale": 1.0,
-      "DrawLogicUsesYalms": true,
-      "DrawLogicHandSpacing": 0.3,
-      "DrawLogicOffsetX": 0.0,
-      "DrawLogicOffsetY": 0.0,
-      "DrawLogicOffsetZ": 0.0,
-      "DrawLogicOffsetR": 0.0,
-      "DrawLogicColorSpades": {
-        "X": 0.0,
-        "Y": 0.0,
-        "Z": 0.0,
-        "W": 1.0
-      },
-      "DrawLogicColorClubs": {
-        "X": 0.0,
-        "Y": 0.0,
-        "Z": 0.0,
-        "W": 1.0
-      },
-      "DrawLogicColorHearts": {
-        "X": 1.0,
-        "Y": 0.0,
-        "Z": 0.0,
-        "W": 1.0
-      },
-      "DrawLogicColorDiamonds": {
-        "X": 1.0,
-        "Y": 0.0,
-        "Z": 0.0,
-        "W": 1.0
-      },
-      "CurrentLevel": 2,
-      "CustomVisiblePages": [
-        "Regexes",
-        "Messages",
-        "Commands",
-        "OwnButtons",
-        "Settings",
-        "Vars",
-        "RoundLog",
-        "Debug",
-        "Thanks",
-        "Stats",
-        "Presets",
-        "DrawLogic"
-      ],
-      "Version": 0
+      ]
     },
     "IsDelta": false
   }

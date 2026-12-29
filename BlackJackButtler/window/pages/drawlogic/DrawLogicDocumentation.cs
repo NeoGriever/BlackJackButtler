@@ -147,7 +147,6 @@ public partial class BlackJackButtlerWindow
         ImGui.TextColored(new Vector4(1f, 0.85f, 0.4f, 1f), "State Flags (1 = true, 0 = false)");
         ImGui.Separator();
         CopyRow("<focused>", "Player's turn");
-        CopyRow("<nearby>", "Within distance cap");
         CopyRow("<visible>", "WorldToScreen visible");
         CopyRow("<online>", "In ObjectTable");
         CopyRow("<ingroup>", "In party");

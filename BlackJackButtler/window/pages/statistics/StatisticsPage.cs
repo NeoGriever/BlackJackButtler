@@ -93,17 +93,12 @@ public partial class BlackJackButtlerWindow
     private void DrawDetachedStartPopup()
     {
         const string title = "Start detached tracking";
-        if (_requestDetachedStart)
-        {
-            _requestDetachedStart = false;
-            ImGui.OpenPopup(title);
-        }
-        if (!ImGui.BeginPopupModal(title, ImGuiWindowFlags.AlwaysAutoResize)) return;
+        if (!Dialog.Begin(title, ref _requestDetachedStart)) return;
         // A scheduled opening can start statistics while the manual choice is still visible.
         if (StatsManager.IsRunning)
         {
-            ImGui.CloseCurrentPopup();
-            ImGui.EndPopup();
+            _requestDetachedStart = false;
+            ImGui.End();
             return;
         }
 
@@ -121,13 +116,13 @@ public partial class BlackJackButtlerWindow
         if (StatsManager.LastDetached != null) ImGui.SameLine();
         bool start = BJBGui.Button("Start new at 0");
         ImGui.SameLine();
-        bool cancel = BJBGui.Button("Cancel") || ImGui.IsKeyPressed(ImGuiKey.Escape);
+        bool cancel = BJBGui.Button("Cancel");
         if (resume || start || cancel)
         {
             if (!cancel) BeginBankStatistics(resume);
-            ImGui.CloseCurrentPopup();
+            _requestDetachedStart = false;
         }
-        ImGui.EndPopup();
+        ImGui.End();
     }
 
     private void DrawDetachedTrackingToggle()
@@ -716,12 +711,11 @@ public partial class BlackJackButtlerWindow
             if (BJBGui.SmallButton("Erase Log##statslog_erase"))
             {
                 _confirmEraseNormalStatsLog = true;
-                ImGui.OpenPopup("Erase current normal statistics log?");
             }
             _tutorial.Mark(Tour.LogErase);
         }
 
-        if (ImGui.BeginPopupModal("Erase current normal statistics log?", ref _confirmEraseNormalStatsLog, ImGuiWindowFlags.AlwaysAutoResize))
+        if (Dialog.Begin("Erase current normal statistics log?", ref _confirmEraseNormalStatsLog))
         {
             ImGui.TextUnformatted("Delete the current normal statistics log file?");
             ImGui.TextDisabled("This does not reset numbering and does not affect the debug log.");
@@ -731,15 +725,13 @@ public partial class BlackJackButtlerWindow
             {
                 StatsLogManager.EraseNormalLog();
                 _confirmEraseNormalStatsLog = false;
-                ImGui.CloseCurrentPopup();
             }
             ImGui.SameLine();
             if (BJBGui.Button("Cancel", new Vector2(120, 0)))
             {
                 _confirmEraseNormalStatsLog = false;
-                ImGui.CloseCurrentPopup();
             }
-            ImGui.EndPopup();
+            ImGui.End();
         }
 
         ImGui.Spacing();

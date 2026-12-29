@@ -32,7 +32,7 @@ public partial class BlackJackButtlerWindow
     private void DrawMainHeaderControls()
     {
         var io = ImGui.GetIO();
-        if (io.KeyCtrl && io.KeyShift)
+        if (IsRecognitionActive && io.KeyCtrl && io.KeyShift)
         {
             DrawProminentPanicButton("v2_header");
             return;
@@ -64,7 +64,6 @@ public partial class BlackJackButtlerWindow
             if (BJBGui.Button("Clear##v2_clean_residual", new Vector2(MainHeaderButtonWidth, 0)))
             {
                 _openCleanDataPopup = true;
-                ImGui.OpenPopup("bjb.clean_data.confirm.v2");
             }
             ImGui.PopStyleColor(2);
             _tutorial.Mark(Tour.Clear);
@@ -116,17 +115,20 @@ public partial class BlackJackButtlerWindow
         }
 
         DrawMainHeaderSeparator();
-        ImGui.SameLine();
-        bool canTell = GameEngine.CanAcceptInterRoundDetectors();
-        if (!canTell) ImGui.BeginDisabled();
-        if (BJBGui.Button("BNK##v2_bnk", new Vector2(MainHeaderButtonWidth, 0)))
+        if (_config.ShowBankTellCycle)
         {
-            var snapshot = _players.Where(p => p.IsActivePlayer && !p.IsOnHold).ToList();
-            BankTellQueueManager.EnqueueMany(snapshot, _config, "MainV2All");
+            ImGui.SameLine();
+            bool canTell = GameEngine.CanAcceptInterRoundDetectors();
+            if (!canTell) ImGui.BeginDisabled();
+            if (BJBGui.Button("BNK##v2_bnk", new Vector2(MainHeaderButtonWidth, 0)))
+            {
+                var snapshot = _players.Where(p => p.IsActivePlayer && !p.IsOnHold).ToList();
+                BankTellQueueManager.EnqueueMany(snapshot, _config, "MainV2All");
+            }
+            if (!canTell) ImGui.EndDisabled();
+            _tutorial.Mark(Tour.BankTell);
+            if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Bank /tell cycle");
         }
-        if (!canTell) ImGui.EndDisabled();
-        _tutorial.Mark(Tour.BankTell);
-        if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) ImGui.SetTooltip("Bank /tell cycle");
 
         ImGui.SameLine();
         if (CommandExecutor.IsRunning)
@@ -149,56 +151,7 @@ public partial class BlackJackButtlerWindow
 
         DrawMainHeaderSeparator();
         ImGui.SameLine();
-        bool tblOn = _config.TablePopout;
-        if (tblOn) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(1.0f, 0.5f, 0.0f, 1.0f));
-        if (BJBGui.Button("Tbl##v2_tbl", new Vector2(MainHeaderButtonWidth, 0), tblOn ? BJBGui.OrangeHighlightTextColor : BJBGui.ButtonTextColor))
-        {
-            _config.TablePopout = !_config.TablePopout;
-            if (_tablePopoutWindow != null) _tablePopoutWindow.IsOpen = _config.TablePopout;
-            _save();
-        }
-        if (tblOn) ImGui.PopStyleColor();
-        _tutorial.Mark(Tour.Popout);
-        if (ImGui.IsItemHovered()) ImGui.SetTooltip(
-            tblOn ? "Table is open in popup — click to close" : "Open dealer/player table as popup window"
-        );
-
-        ImGui.SameLine();
         DrawRotationButton("v2", new Vector2(MainHeaderButtonWidth, 0));
-
-        if (_config.NearbyFeatureEnabled && _config.ShowNearbyPlayers)
-        {
-            ImGui.SameLine();
-            bool nbyOn = _config.NearbyPopout;
-            if (nbyOn) ImGui.PushStyleColor(ImGuiCol.Button, new Vector4(1.0f, 0.5f, 0.0f, 1.0f));
-            if (BJBGui.Button("Nby##v2_nby", new Vector2(MainHeaderButtonWidth, 0), nbyOn ? BJBGui.OrangeHighlightTextColor : BJBGui.ButtonTextColor))
-            {
-                _config.NearbyPopout = !_config.NearbyPopout;
-                if (_nearbyPopoutWindow != null) _nearbyPopoutWindow.IsOpen = _config.NearbyPopout;
-                _save();
-            }
-            if (nbyOn) ImGui.PopStyleColor();
-            _tutorial.Mark(Tour.NearbyWindow);
-            if (ImGui.IsItemHovered()) ImGui.SetTooltip(
-                nbyOn ? "Nearby Players is open in popup — click to close" : "Open Nearby Players as popup window"
-            );
-
-            ImGui.SameLine();
-            if (BJBGui.Button("CFG##v2_nearby_cfg", new Vector2(MainHeaderButtonWidth, 0)))
-                _showNearbySettingsWindow = true;
-            _tutorial.Mark(Tour.NearbyConfig);
-            if (ImGui.IsItemHovered())
-                ImGui.SetTooltip("Detection Radius and Nearby Players configuration");
-
-            ImGui.SameLine();
-            DrawMainHeaderToggle(
-                "STI##v2_nearby_sticky",
-                ref _config.NearbySticky,
-                "Sticky sorting: keep the current Nearby Players order while enabled",
-                MainHeaderButtonWidth
-            );
-            _tutorial.Mark(Tour.Sticky);
-        }
 
         var spacing = ImGui.GetStyle().ItemSpacing.X;
         var pfX = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - MainHeaderButtonWidth;
@@ -242,9 +195,9 @@ public partial class BlackJackButtlerWindow
 
     private readonly PartyFinderRecruitment _partyFinder = new();
 
-    internal void StartPartyFinderRecruitment()
+    internal void StartPartyFinderRecruitment(bool timer = false)
     {
-        _partyFinder.Start(_config.PartyFinder);
+        _partyFinder.Start(_config.PartyFinder, timer);
         if (_partyFinder.IsBusy) Plugin.Instance.UpdateEventHooks();
     }
 

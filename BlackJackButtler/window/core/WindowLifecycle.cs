@@ -18,6 +18,8 @@ public partial class BlackJackButtlerWindow
     {
         StopDebugTutorial();
         SavePendingAddressEdit();
+        _partyFinder.Cancel();
+        _newsTicker.Stop();
         _themes.Dispose();
 #if DEBUG
         _debugVisualCanvas.Dispose();
@@ -32,8 +34,11 @@ public partial class BlackJackButtlerWindow
         SessionManager.SaveSession(_players, _dealer, GameEngine.CurrentPhase, IsRecognitionActive);
     }
 
+    public override void OnOpen() => UpdateNewsTicker();
+
     public override void OnClose()
     {
+        _newsTicker.Stop();
         if (_debugDemo != null)
         {
             _tutorial.Stop();

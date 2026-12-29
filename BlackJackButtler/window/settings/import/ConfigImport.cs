@@ -66,6 +66,7 @@ public partial class BlackJackButtlerWindow
         TryApply<bool>  (j, "ShowAutoDealerDrawButton",               v => _config.ShowAutoDealerDrawButton = v);
         TryApply<bool>  (j, "ShowAutoPlayerHandButton",               v => _config.ShowAutoPlayerHandButton = v);
         TryApply<bool>  (j, "ShowAutoContinueButton",                 v => _config.ShowAutoContinueButton = v);
+        TryApply<bool>  (j, "ShowBankTellCycle",                    v => _config.ShowBankTellCycle = v);
         TryApply<bool>  (j, "ShowAutoRunButton",                      v => _config.ShowAutoRunButton = v);
         TryApply<int>   (j, "DealerDrawsUntil",                       v => _config.DealerDrawsUntil = v);
         TryApply<bool>  (j, "DealerSoftRule",                         v => _config.DealerSoftRule = v);
@@ -75,28 +76,6 @@ public partial class BlackJackButtlerWindow
         TryApply<bool>  (j, "HideStandardBatches",                    v => _config.HideStandardBatches = v);
         TryApply<bool>  (j, "AllowEditingStandardRegex",               v => _config.AllowEditingStandardRegex = v);
         TryApply<UserLevel>(j, "CurrentLevel",                        v => _config.CurrentLevel = v);
-        TryApply<float> (j, "NearbyDistanceCap",                      v => _config.NearbyDistanceCap = v);
-        TryApply<bool>  (j, "ShowNearbyPlayers",                      v => _config.ShowNearbyPlayers = v);
-        TryApply<bool>  (j, "NearbySticky",                           v => _config.NearbySticky = v);
-        TryApply<int>   (j, "NearbyColumns",                          v => _config.NearbyColumns = v);
-        TryApply<PartyNearbyJCommandMode>(j, "PartyNearbyJCommand",   v => _config.PartyNearbyJCommand = v);
-        TryApply<string>(j, "NearbyQuestionCommandName",              v => _config.NearbyQuestionCommandName = v);
-        TryApply<bool>  (j, "NoAutoDequeue",                          v => _config.NoAutoDequeue = v);
-        TryApply<bool>  (j, "NearbyShowFootNumbers",                  v => _config.NearbyShowFootNumbers = v);
-        TryApply<float> (j, "NearbyOffsetX",                          v => _config.NearbyOffsetX = v);
-        TryApply<float> (j, "NearbyOffsetZ",                          v => _config.NearbyOffsetZ = v);
-        TryApply<NearbyShapeMode>(j, "NearbyShape",                   v => _config.NearbyShape = v);
-        TryApply<float> (j, "NearbyRectangleAspectRatio",             v => _config.NearbyRectangleAspectRatio = Math.Clamp(v, 0.1f, 10f));
-        TryApply<float> (j, "NearbyRectangleRotation",                v => _config.NearbyRectangleRotation = Math.Clamp(v, -180f, 180f));
-        TryApply<bool>  (j, "NearbyUseFixedPosition",                 v => _config.NearbyUseFixedPosition = v);
-        TryApply<float> (j, "NearbyFixedCenterX",                     v => _config.NearbyFixedCenterX = v);
-        TryApply<float> (j, "NearbyFixedCenterY",                     v => _config.NearbyFixedCenterY = v);
-        TryApply<float> (j, "NearbyFixedCenterZ",                     v => _config.NearbyFixedCenterZ = v);
-        TryApply<bool>  (j, "NearbyFixedCenterCaptured",              v => _config.NearbyFixedCenterCaptured = v);
-        TryApply<bool>  (j, "NearbyAutoActEnabled",                   v => _config.NearbyAutoActEnabled = v);
-        TryApply<string>(j, "NearbyAutoActCommandName",               v => _config.NearbyAutoActCommandName = v);
-        TryApply<string>(j, "AllianceNearbyCommandName",              v => _config.AllianceNearbyCommandName = v);
-        TryApply<float> (j, "NearbyAutoActTimeoutMinutes",            v => _config.NearbyAutoActTimeoutMinutes = Math.Clamp(v, 1f, 1440f));
         TryApply<ButtonBarLayout>(j, "ButtonBarLayout",               v => _config.ButtonBarLayout = v);
         TryApply<bool>  (j, "ButtonBarFixedWidth",                    v => _config.ButtonBarFixedWidth = v);
         TryApply<float> (j, "ButtonBarFixedWidthValue",               v => _config.ButtonBarFixedWidthValue = v);
@@ -113,13 +92,7 @@ public partial class BlackJackButtlerWindow
         TryApply<long>(j, nameof(Configuration.FixedWage), v => _config.FixedWage = Math.Max(0, v));
         TryApply<long>  (j, "GilPerHour",                             v => _config.GilPerHour = v);
         TryApply<int>   (j, "ClipHoursMode",                          v => _config.ClipHoursMode = v);
-        TryApply<bool>  (j, "NearbyAlertEnabled",                    v => _config.NearbyAlertEnabled = v);
         TryApply<WageInterval>(j, "WageIntervalMode",                v => _config.WageIntervalMode = v);
-        TryApply<float> (j, "NearbyAlertVolume",                     v => _config.NearbyAlertVolume = v);
-        TryApply<float> (j, "NearbyAlertCooldown",                   v => _config.NearbyAlertCooldown = v);
-        TryApply<bool>  (j, "NearbyAlertSoundEntriesMigrated",       v => _config.NearbyAlertSoundEntriesMigrated = v);
-        TryApply<NearbyAlertSoundMode>(j, "NearbyAlertSoundMode",     v => _config.NearbyAlertSoundMode = v);
-        TryApply<bool>  (j, "NearbyAlwaysShowCircle",                v => _config.NearbyAlwaysShowCircle = v);
         TryApply<bool>  (j, "AutoContinue",                          v => _config.AutoContinue = v);
         TryApply<float> (j, "AutoContinueDelay",                     v => _config.AutoContinueDelay = v);
         TryApply<int>   (j, "AutoContinueMinimumPlayers",            v => _config.AutoContinueMinimumPlayers = Math.Clamp(v, 1, 4));
@@ -201,16 +174,6 @@ public partial class BlackJackButtlerWindow
             _config.CustomButtonEntries = _tempImportJson["CustomButtonEntries"]!.ToObject<List<CustomButtonEntry>>()!;
             _config.CustomButtonEntriesMigrated = true;
         }
-        if (_tempImportJson.ContainsKey("NearbyAlertSoundFiles"))
-        {
-            _config.NearbyAlertSoundFiles = _tempImportJson["NearbyAlertSoundFiles"]!.ToObject<List<string>>()!;
-            if (!_tempImportJson.ContainsKey("NearbyAlertSoundEntries"))
-                _config.NearbyAlertSoundEntriesMigrated = false;
-        }
-        if (_tempImportJson.ContainsKey("NearbyAlertSoundEntries"))
-            _config.NearbyAlertSoundEntries = _tempImportJson["NearbyAlertSoundEntries"]!.ToObject<List<NearbyAlertSoundEntry>>()!;
-        if (_tempImportJson.ContainsKey("NearbyAutoActIgnoreList"))
-            _config.NearbyAutoActIgnoreList = _tempImportJson["NearbyAutoActIgnoreList"]!.ToObject<List<string>>()!;
 
         _config.EnsureLayout3Migrations();
         ImportBettingPresets(_tempImportJson);
@@ -266,16 +229,6 @@ public partial class BlackJackButtlerWindow
             _config.CustomButtonEntries = _tempImportJson["CustomButtonEntries"]!.ToObject<List<CustomButtonEntry>>()!;
             _config.CustomButtonEntriesMigrated = true;
         }
-        if (_tempImportJson.ContainsKey("NearbyAlertSoundFiles"))
-        {
-            _config.NearbyAlertSoundFiles = _tempImportJson["NearbyAlertSoundFiles"]!.ToObject<List<string>>()!;
-            if (!_tempImportJson.ContainsKey("NearbyAlertSoundEntries"))
-                _config.NearbyAlertSoundEntriesMigrated = false;
-        }
-        if (_tempImportJson.ContainsKey("NearbyAlertSoundEntries"))
-            _config.NearbyAlertSoundEntries = _tempImportJson["NearbyAlertSoundEntries"]!.ToObject<List<NearbyAlertSoundEntry>>()!;
-        if (_tempImportJson.ContainsKey("NearbyAutoActIgnoreList"))
-            _config.NearbyAutoActIgnoreList = _tempImportJson["NearbyAutoActIgnoreList"]!.ToObject<List<string>>()!;
 
         _config.EnsureLayout3Migrations();
         ImportBettingPresets(_tempImportJson);

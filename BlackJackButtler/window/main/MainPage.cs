@@ -38,9 +38,6 @@ public partial class BlackJackButtlerWindow
             DrawPlayersPanel();
         }
 
-        if (!_config.NearbyPopout)
-            DrawNearbyPlayersSection();
-
         DrawMainSharedPopups();
 
     }

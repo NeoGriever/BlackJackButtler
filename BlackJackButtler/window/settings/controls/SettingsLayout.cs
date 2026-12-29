@@ -10,6 +10,9 @@ public partial class BlackJackButtlerWindow
 
     private void SettingsSection(string title, TutorialStep? step, Action draw)
     {
+        if ((step == Tour.Stand && Seeking(Place.Stand)) ||
+            ((step == Tour.WinRate || step == Tour.Charlie) && (Seeking(Place.Charlie) || Seeking(Place.Cards))))
+            ImGui.SetNextItemOpen(true);
         if (!_tutorial.Header(title, step)) return;
         ImGui.PushID(title);
         ImGui.Indent(12f);

@@ -23,6 +23,7 @@ public partial class BlackJackButtlerWindow
         {
             ImGui.TextUnformatted("Dealer stands on");
             _tutorial.Mark(Tour.Stand);
+            Highlight(Place.Stand);
             ImGui.SameLine(260f);
             ImGui.SetNextItemWidth(90f);
             if (BJBGui.InputInt("##v3_dealer_draws_until", ref _config.DealerDrawsUntil, 1, defaultValue: 17))
@@ -47,8 +48,10 @@ public partial class BlackJackButtlerWindow
         SettingsSection("Charlie", Tour.Charlie, () =>
         {
             DrawSettingsToggle("Enabled", "charlie", ref _config.EnableCharlie);
+            Highlight(Place.Charlie);
             DrawSettingsToggle("Instant win", "charlie_instant", ref _config.CharlieInstantWin);
             DrawRuleInteger("Cards", "charlie_cards", ref _config.CharlieCardCount, 3, 9, 5);
+            Highlight(Place.Cards);
             MultiplierInput("Payout", ref _config.MultiplierCharlieWin, 1.5f, "v3_charlie_payout");
         });
 

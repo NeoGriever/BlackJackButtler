@@ -1,53 +1,33 @@
-# BlackJack Buttler – Version 2.0.0.7
-
-- Fix: Single-player rounds can auto-start through NextRound and Ready Start. Removed the obsolete multi-player start setting.
-
----
-
-# BlackJack Buttler – Version 2.0.0.5
-
-- Feature: Option to automatically disable ready-detection at party/alliance change. After manual start, ready-detection will continue like normal.
-
----
-
-# BlackJack Buttler – Version 2.0.0.4
-
-- Feature: `/if` can use `${isSinglePlayer}` and `${runUnlessSinglePlayer}` to handle single-player rounds.
-- Preset: QuickPlay is added when missing.
-
----
-
-# BlackJack Buttler – Version 2.0.0.3
-
-- Fix: Round-end activity and round logs now include completed results and payout traces.
-
----
-
-# BlackJack Buttler – Version 2.0.0.2
-
-- Fix: Multi-trade payouts above 1,000,000 Gil now complete correctly with Dropbox or integrated ModularTrade.
-- Fix: Cooperative trade confirmation (Gentle Accept) avoids conflicting confirmations and waits for verified trade completion.
-
----
-
-# BlackJack Buttler – Version 2.0.0.1
-
-- Refactoring: Entire code rework and refactoring. Structured code files with categorized classes and functions for better maintenance.
-- Change: Removed legacy V1 and V2 Config/UI-Layout.
-- Feature: Added a little dot next to bet- and bank-values. Drag&Drop allows to change the bet through a configurable pie-menu.
-- Feature: Added pie-menu settings under Settings > System
-- Fix: A logic error behind the 'Dealer stands at [ - | 17 | + ] [Soft]' setting caused the dealer to draw a card, even the 'Soft'-Button was active. This is now fixed.
-- Fix: The layout of the SFX-Selections in Automation under Player chat sound effects got corrected.
-- Fix: The rendering for 9 digits forced separator view ('***,***,***') got corrected.
-- Fix: Stats -> The input field for the date/time input allows now europe date formats like 15.07.2026
-
----
-
-# BlackJack Buttler – Version 1.9.1.2
-
-## Trade automation
-
-- Payouts now check through Dalamud whether Dropbox is installed and currently active. Active Dropbox is preferred automatically.
-- Added the integrated BJB trade implementation as the automatic alternative when Dropbox is unavailable or inactive. Dropbox is no longer required for payouts.
-- Corrected trade completion handling: the next partial trade begins only after the prior trade's success message was received in the system chat; cancellation and unknown outcomes stop the payout.
-- Removed the obsolete local trade-automation fallback.
+- BlackJack Buttler 2.0.3.0 introduces BJB First Day, a guided setup for new dealers.
+- Choose your menu layout, user level, automation, dealer rules and Charlie settings in eight steps. You can skip steps or go back.
+- Choose from four bet ranges with or without VIP limits, or set your own limits.
+- Preview Fast Message Preset and QuickPlay, open the Club Assistant and save your choices as General Setup.
+- Use the Where buttons to open the matching settings and highlight them for three seconds.
+- Run BJB First Day again with Launch Setup Assist under Settings, System, Other Settings.
+- Added a master switch for automation. Setup also checks and repairs the standard chat triggers.
+- Added Player Sound to the list of regex actions.
+- Added a scrolling news ticker when at least 250 pixels are free between the table status and location.
+- News supports scheduled start and end times and custom colors. BJB checks for updates on opening and every 30 minutes while open.
+- Added an option to disable the ticker under Settings, System, Other Settings.
+- Added a separate log in DEBUGPF for each manual or scheduled Party Finder opening attempt. Logs include form settings, actions and errors without recording passwords.
+- Added an academy section to the Thanks page with links to the venue and its Discord. Click the address to copy it.
+- Added crabwithknifee and Xajson Vespucci to the Buy Me a Coffee supporters.
+- New installations now use tabs and the Fast Message Preset. The previous default is available as Old Style.
+- New installations enable APH, ADD and AR by default. AC stays off.
+- New installations also enable Charlie, short results, player sounds and automatic Bank Tell after bet changes.
+- Fast Message Preset, QuickPlay and Old Style now come ready to use with commands, messages and regexes.
+- Fast Message Preset now accepts the amount before or after the word bet and recognizes all in.
+- Replaced announcements and invitations tied to a specific venue with general messages in the bundled presets.
+- Confirmation dialogs now let you keep using BJB and other windows.
+- The setup window follows BJB until you move it. Setup and tutorials use the same English and German language switch.
+- Replaced the Tbl button with a popout icon on the right side of the Dealer Controls header.
+- Hid the BNK cycle button by default. You can restore it under Settings, System, Other Settings. Only the button is scheduled for removal. Bank Tell remains available.
+- Updated the Thanks page with larger text, centered names and subtle animations that pause when you leave the page.
+- Party Finder now checks the recruitment form across two consecutive frames before submitting, including after switching to an alliance.
+- Removed Nearby Players, including its settings, popout, alerts, range display and automatic actions.
+- Removed the invitation queue, the Invite Nearby regex action and the nearby variable in Draw Logic.
+- Fixed Party Finder falling back to a normal party when alliance recruitment was selected but no raid was available.
+- Fixed PANIC appearing while the table was closed. Closing the table also clears pending PANIC confirmations.
+- Fixed preset imports targeting the wrong preset if the list changed before confirmation.
+- Fixed the preset migration prompt reopening immediately after choosing Later.
+- Fixed outdated regexes remaining active after applying a preset.

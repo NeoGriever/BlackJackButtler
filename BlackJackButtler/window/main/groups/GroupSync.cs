@@ -65,10 +65,6 @@ public partial class BlackJackButtlerWindow
                 p.IsInParty = false;
         }
 
-        var allianceMode = GroupContextManager.IsAllianceMode(_config);
-        if (allianceMode && !_lastAllianceMode)
-            JoinQueueManager.Clear();
-        _lastAllianceMode = allianceMode;
         var members = GroupContextManager.GetCurrentMembers(_config);
         var memberCount = members.Count;
         if (_readyGroupMemberCount.HasValue && _readyGroupMemberCount.Value != memberCount

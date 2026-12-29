@@ -634,24 +634,6 @@ public static class RegexEngine
                 break;
             }
 
-            case RegexAction.InviteNearby:
-            {
-                if (!cfg.NearbyFeatureEnabled) break;
-                if (GroupContextManager.IsAllianceMode(cfg))
-                {
-                    Plugin.Instance.GetMainWindow().AddDebugLog("[RegexEngine] InviteNearby ignored in alliance mode");
-                    break;
-                }
-                if (string.IsNullOrWhiteSpace(msg.Name))
-                    break;
-
-                var world = ResolveNearbyWorld(msg.Name);
-                JoinQueueManager.Enqueue(msg.Name, world);
-                Plugin.Instance.GetMainWindow().AddDebugLog(
-                    $"[RegexEngine] InviteNearby queued for {msg.Name}{(string.IsNullOrWhiteSpace(world) ? "" : $"@{world}")}"
-                );
-                break;
-            }
         }
     }
 
@@ -694,19 +676,6 @@ public static class RegexEngine
         LastDetectedCardValue = card.Value;
         window.AddDebugLog($"[DiceDetection] Accepted roll {rolled} as card {card.Value}");
         DiceResultHandler.HandleDiceResult(card.Value, cfg, players, dealer);
-    }
-
-    private static string ResolveNearbyWorld(string name)
-    {
-        foreach (var obj in Plugin.ObjectTable)
-        {
-            if (obj.ObjectKind != Dalamud.Game.ClientState.Objects.Enums.ObjectKind.Pc) continue;
-            if (obj is not Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter pc) continue;
-            if (pc.Name.TextValue.Equals(name, StringComparison.OrdinalIgnoreCase))
-                return pc.HomeWorld.Value.Name.ToString();
-        }
-
-        return string.Empty;
     }
 
     private static string SanitizeForRegex(string input)

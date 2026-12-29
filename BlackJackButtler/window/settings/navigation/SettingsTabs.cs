@@ -22,8 +22,6 @@ public partial class BlackJackButtlerWindow
         DrawTabGap("##gap_rules");
         DrawSettingsTab(2, "Rules", Tour.DealOrder, DrawRulesSettings);
         DrawSettingsTab(1, "Auto", Tour.Reactions, DrawAutomationSettings);
-        DrawTabGap("##gap_nearby");
-        if (_config.NearbyFeatureEnabled) DrawSettingsTab(5, "Nearby", Tour.ShowNearby, DrawNearbySettingsContent);
         DrawSettingsTab(4, "Time", Tour.Zone, DrawTimeDelaySettings);
         DrawSettingsTab(7, "Theme", Tour.NewTheme, DrawThemeSettings);
         DrawSettingsTab(8, "System", Tour.Ring, () => DrawSystemSettings(level));
@@ -38,7 +36,7 @@ public partial class BlackJackButtlerWindow
 
     private void DrawSettingsTab(int index, string label, TutorialStep first, Action draw)
     {
-        if (!ImGui.BeginTabItem(label, _tutorial.TabFlags(first)))
+        if (!ImGui.BeginTabItem(label, WhereTab == index ? ImGuiTabItemFlags.SetSelected : _tutorial.TabFlags(first)))
             return;
 
         _settingsTabIndex = index;
@@ -51,6 +49,7 @@ public partial class BlackJackButtlerWindow
     {
         ImGui.TextUnformatted("User Level");
         _tutorial.Mark(Tour.Level);
+        Highlight(Place.Level);
         DrawEnumButtons(
             "user_level_v3",
             ref level,
@@ -66,6 +65,7 @@ public partial class BlackJackButtlerWindow
         ImGui.Spacing();
         ImGui.TextUnformatted("Menu Style");
         _tutorial.Mark(Tour.Menu);
+        Highlight(Place.Menu);
         var menuStyle = (int)_config.MenuStyle;
         DrawEnumButtons(
             "menu_style_v3",

@@ -50,7 +50,7 @@ public class TablePopoutWindow : ThemedWindow
     {
         float btnW = 80f;
         var io = ImGui.GetIO();
-        bool canPanic = io.KeyCtrl && io.KeyShift;
+        bool canPanic = _mainWindow.IsRecognitionActive && io.KeyCtrl && io.KeyShift;
 
         if (canPanic)
         {
@@ -80,6 +80,7 @@ public class TablePopoutWindow : ThemedWindow
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
             ImGui.SetTooltip(CommandExecutor.IsRunning ? "Stop currently running commands" : "No command group is running.");
 
+        if (!_mainWindow.IsRecognitionActive) return;
         ImGui.SameLine();
         if (!canPanic) ImGui.BeginDisabled();
         ImGui.PushStyleColor(

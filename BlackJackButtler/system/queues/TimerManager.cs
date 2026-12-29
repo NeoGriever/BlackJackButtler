@@ -365,7 +365,7 @@ public static partial class TimerManager
                     {
                         if ((i == 0 && !CanStart()) || !BeginStep(i) || !window.CanRunOpeningAction) return;
                         if (step.Action == TimerAction.TableOpen && !window.OpenTableFromTimer()) return;
-                        if (step.Action == TimerAction.PFOpen) window.StartPartyFinderRecruitment();
+                        if (step.Action == TimerAction.PFOpen) window.StartPartyFinderRecruitment(timer: true);
                         started = true;
                     });
                     if (!started) return;

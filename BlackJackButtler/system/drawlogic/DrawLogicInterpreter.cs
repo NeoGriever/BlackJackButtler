@@ -23,7 +23,6 @@ public sealed class DrawLogicContext
     public int HandCount;
     public float Rotation;
     public bool IsFocused;
-    public bool IsNearby;
     public bool IsVisible;
     public bool IsOnline;
     public bool IsInGroup;
@@ -236,7 +235,6 @@ public static class DrawLogicInterpreter
         ctx.DealerDirection = ComputeDirection(ctx.Position, _cachedDealerPos);
         ctx.CameraDirection = _cachedCameraDirection;
 
-        ctx.IsNearby = config.NearbyFeatureEnabled && NearbyPlayersManager.GetNearbyPlayers(config).Any(n => n.Name == player.Name && n.IsInRange);
 
         return ctx;
     }
@@ -540,7 +538,6 @@ public static class DrawLogicInterpreter
 
         line = line.Replace("<isdealer>", ctx.IsDealer ? "1" : "0");
         line = line.Replace("<focused>", ctx.IsFocused ? "1" : "0");
-        line = line.Replace("<nearby>", ctx.IsNearby ? "1" : "0");
         line = line.Replace("<visible>", ctx.IsVisible ? "1" : "0");
         line = line.Replace("<online>", ctx.IsOnline ? "1" : "0");
         line = line.Replace("<ingroup>", ctx.IsInGroup ? "1" : "0");
@@ -1256,7 +1253,6 @@ public static class DrawLogicInterpreter
             HandCount = src.HandCount,
             Rotation = src.Rotation,
             IsFocused = src.IsFocused,
-            IsNearby = src.IsNearby,
             IsVisible = src.IsVisible,
             IsOnline = src.IsOnline,
             IsInGroup = src.IsInGroup,

@@ -1,0 +1,22 @@
+{
+  "news": [
+    {
+      "start": "2026-12-29T16:56:00Z",
+      "end": "",
+      "message": "We have now a newsticker",
+      "color": "#AEDFFF"
+    },
+    {
+      "start": "2026-12-29T16:56:00Z",
+      "end": "",
+      "message": "Promoted venue available under 'thanks to'. If you have it disabled, please enable the 'thanks to' page under settings > system > others.",
+      "color": ""
+    },
+    {
+      "start": "2026-12-29T16:56:00Z",
+      "end": "",
+      "message": "For everyone using SBJ: Thank you! You're awesome!",
+      "color": ""
+    }
+  ]
+}

@@ -57,7 +57,6 @@ public static class PresetStorage
         snapshot.Remove(nameof(Configuration.Timers));
         snapshot.Remove(nameof(Configuration.BettingPresets));
         snapshot.Remove(nameof(Configuration.DefaultBettingPreset));
-        snapshot.Remove(nameof(Configuration.NearbyFeatureEnabled));
         if (!keepBets)
             foreach (var field in BetFields) snapshot.Remove(field);
     }
@@ -73,7 +72,7 @@ public static class PresetStorage
             JObject data;
             try { data = JObject.Parse(preset.SnapshotJson); }
             catch (JsonException) { continue; }
-            bool builtIn = preset.Name is "Standard Message Preset" or "Fast Message Preset" or "QuickPlay";
+            bool builtIn = preset.Name is "Old Style" or "Standard Message Preset" or "Fast Message Preset" or "QuickPlay";
             snapshots.Add((preset, data, builtIn));
             if (builtIn || BetValues(data) is not { } values) continue;
             first ??= values;

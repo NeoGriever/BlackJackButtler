@@ -58,7 +58,7 @@ public partial class BlackJackButtlerWindow
     private bool _openImportConfirmPopup = false;
 
     private int _presetChangeCount = 0;
-    private int? _presetImportTargetIndex;
+    private PresetEntry? _presetImportTarget;
     private bool _openPresetImportConfirm = false;
     private bool _showPresetImportModal = false;
     private bool _openHashedStatsConfirm = false;
@@ -77,7 +77,6 @@ public partial class BlackJackButtlerWindow
     private int _panicConfirmStage = 0;
     private bool _highlightNewRound = false;
     private bool _partyDissolved = false;
-    private bool _lastAllianceMode = false;
     private bool _panicInProgress = false;
 
     private bool _notepadLoaded = false;
@@ -94,11 +93,9 @@ public partial class BlackJackButtlerWindow
     private Vector2 _lastWindowPos;
     private Vector2 _lastWindowSize;
     private TablePopoutWindow? _tablePopoutWindow;
-    private NearbyPopoutWindow? _nearbyPopoutWindow;
 
-    public void SetPopoutWindows(TablePopoutWindow table, NearbyPopoutWindow nearby)
+    public void SetTablePopout(TablePopoutWindow table)
     {
         _tablePopoutWindow = table;
-        _nearbyPopoutWindow = nearby;
     }
 }

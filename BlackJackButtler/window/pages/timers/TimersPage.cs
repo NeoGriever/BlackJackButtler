@@ -24,6 +24,7 @@ public partial class BlackJackButtlerWindow
         _tutorial.Mark(Tour.CreateTimer);
         ImGui.SameLine();
         if (BJBGui.Button("Club Assistant")) OpenClubAssistant();
+        Highlight(Place.Venue);
         const float filterWidth = 180f;
         ImGui.SameLine();
         var filterTotalWidth = filterWidth + ImGui.CalcTextSize("Filter").X + ImGui.GetStyle().ItemSpacing.X;

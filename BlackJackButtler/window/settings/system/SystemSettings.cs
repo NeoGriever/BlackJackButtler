@@ -21,9 +21,12 @@ public partial class BlackJackButtlerWindow
 
         var otherOpen = _tutorial.Header("Other Settings", Tour.Other);
         if (!otherOpen) return;
-        DrawNearbyFeatureToggle();
+        if (BJBGui.Button("Launch Setup Assist")) LaunchSetup();
+        DrawBankTellCycleSetting();
         DrawStartStatisticsToggle();
         _tutorial.Mark(Tour.AutoStats);
+        DrawSettingsToggle("Disable news ticker", "disable_news_ticker", ref _config.DisableNewsTicker);
+        if (_config.DisableNewsTicker) _newsTicker.Stop();
         DrawSettingsToggle("Disable Update Popup", "system_disable_update_popup", ref _config.DisableUpdatePopup);
         _tutorial.Mark(Tour.ChangeLog);
         if (BJBGui.Button("Open Changelog"))
@@ -66,28 +69,10 @@ public partial class BlackJackButtlerWindow
         _tutorial.Mark(Tour.Import);
     }
 
-    private void DrawNearbyFeatureToggle()
+    private void DrawBankTellCycleSetting()
     {
-        const string label = "Nearby Player Feature Toggle";
-        ImGui.AlignTextToFramePadding();
-        ImGui.TextUnformatted(label);
-        ImGui.SameLine(Math.Max(260f, ImGui.CalcTextSize(label).X + ImGui.GetStyle().ItemSpacing.X));
-        if (BJBOnOffSwitch.Draw("nearby_feature", ref _config.NearbyFeatureEnabled))
-        {
-            if (!_config.NearbyFeatureEnabled)
-            {
-                _config.NearbyPopout = _showNearbySettingsWindow = _showNearbyIgnoreWindow = false;
-                if (_nearbyPopoutWindow != null) _nearbyPopoutWindow.IsOpen = false;
-                NearbyPlayersManager.PauseSorting = false;
-                NearbyPlayersManager.InvalidateCache();
-                NearbyAlertManager.Reset();
-                NearbyAlertManager.Dispose();
-                NearbyAutoActManager.Reset();
-                JoinQueueManager.Clear();
-            }
-            _save();
-        }
-        const string warning = "Nearby Players will be removed soon.";
+        DrawSettingsToggle("Show BNK cycle button", "show_bank_cycle", ref _config.ShowBankTellCycle);
+        const string warning = "Will be removed in a future update";
         var size = ImGui.CalcTextSize(warning) + 2 * ImGui.GetStyle().FramePadding;
         if (ImGui.GetContentRegionAvail().X > 380f + size.X) ImGui.SameLine();
         var pos = ImGui.GetCursorScreenPos();

@@ -91,7 +91,6 @@ public partial class BlackJackButtlerWindow
         if (allow && !_config.AllowEditingStandardRegex)
         {
             _showRegexWarningPopup = true;
-            ImGui.OpenPopup("bjb.regex.warning");
         }
         else if (!allow && _config.AllowEditingStandardRegex)
         {
@@ -108,7 +107,6 @@ public partial class BlackJackButtlerWindow
         if (BJBGui.Button("Hard Reset Trade-Regex##regex_hard_reset"))
         {
             _openRegexResetPopup = true;
-            ImGui.OpenPopup("bjb.regex.hardreset.confirm");
         }
 
         if (unlocked) ImGui.PopStyleColor();
@@ -122,7 +120,7 @@ public partial class BlackJackButtlerWindow
 
     private void DrawRegexHardResetPopup()
     {
-        if (!ImGui.BeginPopupModal("bjb.regex.hardreset.confirm", ref _openRegexResetPopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialog.Begin("Reset regex###bjb.regex.hardreset.confirm", ref _openRegexResetPopup))
             return;
 
         ImGui.TextColored(new Vector4(1, 0, 0, 1), "WARNING: HARD RESET REGEX");
@@ -135,15 +133,13 @@ public partial class BlackJackButtlerWindow
             _config.ForceResetStandardRegexes();
             _save();
             _openRegexResetPopup = false;
-            ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine();
         if (BJBGui.Button("Cancel", new Vector2(120, 0)))
         {
             _openRegexResetPopup = false;
-            ImGui.CloseCurrentPopup();
         }
-        ImGui.EndPopup();
+        ImGui.End();
     }
 
     private bool DrawRegexEntry(int i, bool isStd, int customOrderIndex, System.Collections.Generic.List<int> customIndices, UserRegexEntry? example = null)
@@ -297,11 +293,8 @@ public partial class BlackJackButtlerWindow
                 ImGui.TextColored(new Vector4(0.4f, 1f, 0.4f, 1f), "Action Settings");
                 if (inbound) _tutorial.Mark(Tour.RegexAction);
                 if (example != null) _tutorial.Mark(Tour.CustomAction);
-                // Keep persisted enum values stable when the Nearby action is hidden.
-                const int invite = (int)RegexAction.InviteNearby;
-                var action = (int)e.Action;
-                if (!_config.NearbyFeatureEnabled && action >= invite)
-                    action = action == invite ? -1 : action - 1;
+                var actions = Enum.GetValues<RegexAction>();
+                var action = Array.IndexOf(actions, e.Action);
                 if (BJBGui.Combo(
                     "Trigger Action",
                     ref action,
@@ -333,15 +326,14 @@ public partial class BlackJackButtlerWindow
                     "BankTell\0" +
                     "Own Button\0" +
                     "SetBet\0" +
-                    (_config.NearbyFeatureEnabled ? "Invite Nearby\0" : "") +
                     "Payout\0" +
                     "Withdraw\0" +
                     "Auto Triple Down\0" +
-                    "Bank Transfer\0"
+                    "Bank Transfer\0" +
+                    "Player Sound\0"
                 ))
                 {
-                    if (!_config.NearbyFeatureEnabled && action >= invite) action++;
-                    e.Action = (RegexAction)action;
+                    e.Action = actions[action];
                     _save();
                 }
 
@@ -437,7 +429,7 @@ public partial class BlackJackButtlerWindow
 
     private void DrawRegexWarningPopup()
     {
-        if (ImGui.BeginPopupModal("bjb.regex.warning", ref _showRegexWarningPopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (Dialog.Begin("Edit regex###bjb.regex.warning", ref _showRegexWarningPopup))
         {
             ImGui.TextColored(new Vector4(1, 0, 0, 1), "WARNING: ADVANCED EDITING");
             ImGui.TextUnformatted("Its strongly recommended to leave the standard regex entries untouched. Only unlock the edit mode on it, if you know, what you're doing!");
@@ -447,14 +439,14 @@ public partial class BlackJackButtlerWindow
             {
                 _config.AllowEditingStandardRegex = true;
                 _save();
-                ImGui.CloseCurrentPopup();
+                _showRegexWarningPopup = false;
             }
             ImGui.SameLine();
             if (BJBGui.Button("Cancel", new Vector2(170, 0)))
             {
-                ImGui.CloseCurrentPopup();
+                _showRegexWarningPopup = false;
             }
-            ImGui.EndPopup();
+            ImGui.End();
         }
     }
 }

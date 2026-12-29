@@ -41,15 +41,6 @@ public partial class BlackJackButtlerWindow
     private static readonly string[] SettingsMessageSettingsFields = {
         "EnableAntiDouble",
     };
-    private static readonly string[] SettingsNearbyPlayersFields = {
-        "NearbyAlertEnabled", "NearbyAlertSoundFiles", "NearbyAlertSoundEntries", "NearbyAlertSoundEntriesMigrated", "NearbyAlertVolume", "NearbyAlertCooldown",
-        "NearbyAlertSoundMode", "NearbyAlwaysShowCircle", "PartyNearbyJCommand", "NearbyQuestionCommandName",
-        "NearbyShowFootNumbers", "NearbyOffsetX", "NearbyOffsetZ", "NearbyShape",
-        "NearbyRectangleAspectRatio", "NearbyRectangleRotation", "NearbyUseFixedPosition",
-        "NearbyFixedCenterX", "NearbyFixedCenterY", "NearbyFixedCenterZ", "NearbyFixedCenterCaptured",
-        "NearbyAutoActEnabled", "NearbyAutoActCommandName", "NearbyAutoActTimeoutMinutes",
-        "NearbyAutoActIgnoreList", "NearbyDistanceCap", "NearbyColumns",
-    };
     private static readonly string[] SettingsVisualFields = {
         "HideCardSuits",
         "DrawLogicUsesYalms", "DrawLogicScale", "DrawLogicHandSpacing", "DrawLogicOffsetX", "DrawLogicOffsetY", "DrawLogicOffsetZ", "DrawLogicOffsetR",
@@ -58,7 +49,7 @@ public partial class BlackJackButtlerWindow
     };
     private static readonly string[] SettingsSystemFields = {
         "EnableCompanionSync", "CompanionServerAddress", "CompanionTimeoutMs",
-        "DisableUpdatePopup", "HashedStats", "StartStatisticsAtTableOpen", "AllianceNearbyCommandName",
+        "ShowBankTellCycle", "DisableUpdatePopup", "HashedStats", "StartStatisticsAtTableOpen",
         "MoneyRingEnabled", "MoneyRingInitialized", "MoneyRingEntries",
     };
     private static readonly string[] DrawLogicFields = {
@@ -68,7 +59,7 @@ public partial class BlackJackButtlerWindow
     private static readonly string[] SettingsFields = SettingsGeneralFields
         .Concat(SettingsAutomationFields).Concat(SettingsRulesFields).Concat(SettingsBettingFields)
         .Concat(SettingsTimeDelayFields).Concat(SettingsMessageSettingsFields)
-        .Concat(SettingsNearbyPlayersFields).Concat(SettingsVisualFields).Concat(SettingsSystemFields)
+        .Concat(SettingsVisualFields).Concat(SettingsSystemFields)
         .ToArray();
 
     private static readonly string[] StandardCommandFields = { "CommandGroups" };
@@ -89,7 +80,8 @@ public partial class BlackJackButtlerWindow
     private DateTime _presetUpdateConfirmOpenedAt;
     private string?  _presetPendingApplyId;
     private string?  _presetPendingDuplicateId;
-    private bool     _presetMigrationPending;
+    private bool _migrationOffered;
+    private bool _presetMigrationPending;
     private string?  _presetMigrationBackupPath;
     private string?  _presetMigrationStatus;
     private readonly List<string> _presetPreviewStack = new();
@@ -101,33 +93,28 @@ public partial class BlackJackButtlerWindow
     private void DrawPresetsPage()
     {
         _presetNavHoverPage = null;
-        EnsureDefaultPresetDefinitions();
-        EnsureTripleDownPartsInDefaultPresets();
 
-        if (_config.Presets.Count > 0 && !_config.PresetsMigrated && !_presetMigrationPending)
-            _presetMigrationPending = true;
-        if (_presetMigrationPending)
-            ImGui.OpenPopup("preset_migration");
+
+        if (_config.Presets.Count > 0 && !_config.PresetsMigrated && !_migrationOffered)
+            _migrationOffered = _presetMigrationPending = true;
         DrawPresetMigrationPopup();
-        if (_config.PresetsMigrated || _config.Presets.Count == 0)
-            EnsureQuickPlayPreset();
+
 
         if (_openPresetImportConfirm)
         {
             _showPresetImportModal = true;
-            ImGui.OpenPopup("preset_import_confirm");
             _openPresetImportConfirm = false;
         }
 
-        if (ImGui.BeginPopupModal("preset_import_confirm", ref _showPresetImportModal, ImGuiWindowFlags.AlwaysAutoResize))
+        if (Dialog.Begin("Import preset###preset_import_confirm", ref _showPresetImportModal))
         {
             ImGui.TextUnformatted("Overwrite this preset's snapshot with the imported data?");
             ImGui.Spacing();
-            if (BJBGui.Button("Yes##pi_y")) { ApplyPresetImport(); _showPresetImportModal = false; ImGui.CloseCurrentPopup(); }
+            if (BJBGui.Button("Yes##pi_y")) { ApplyPresetImport(); _showPresetImportModal = false; }
             ImGui.SameLine();
             if (BJBGui.Button("No##pi_n"))
-            { _presetImportJson = null; _presetImportTargetIndex = null; _showPresetImportModal = false; ImGui.CloseCurrentPopup(); }
-            ImGui.EndPopup();
+            { _presetImportJson = null; _presetImportTarget = null; _showPresetImportModal = false; }
+            ImGui.End();
         }
 
         ImGui.TextUnformatted("Presets");
@@ -136,7 +123,9 @@ public partial class BlackJackButtlerWindow
         ImGui.Separator();
         ImGui.Spacing();
 
-        if (BJBGui.Button("+ Create"))
+        bool create = BJBGui.Button("+ Create");
+        Highlight(Place.Save);
+        if (create)
         {
             var obj = JObject.FromObject(_config);
             obj.Remove("Presets");
@@ -209,7 +198,6 @@ public partial class BlackJackButtlerWindow
                                     ApplySettingsBetting = e["ApplySettingsBetting"]?.Value<bool>() ?? lSet,
                                     ApplySettingsTimeDelay = e["ApplySettingsTimeDelay"]?.Value<bool>() ?? lSet,
                                     ApplySettingsMessageSettings = e["ApplySettingsMessageSettings"]?.Value<bool>() ?? lSet,
-                                    ApplySettingsNearbyPlayers = e["ApplySettingsNearbyPlayers"]?.Value<bool>() ?? lSet,
                                     ApplySettingsVisual = e["ApplySettingsVisual"]?.Value<bool>() ?? lSet,
                                     ApplySettingsSystem = e["ApplySettingsSystem"]?.Value<bool>() ?? false,
                                     ApplyDrawLogic = e["ApplyDrawLogic"]?.Value<bool>() ?? false,
@@ -342,6 +330,7 @@ public partial class BlackJackButtlerWindow
 
             bool expanded = ImGui.TreeNodeEx("##node", ImGuiTreeNodeFlags.FramePadding | ImGuiTreeNodeFlags.SpanAvailWidth, preset.Name);
 
+            if (preset.Name == (_quick ? QuickPlayPresetName : FastMessagePresetName)) Highlight(Place.Style);
             ImGui.PopStyleColor();
             if (isActive) ImGui.PopStyleColor(2);
 
@@ -413,7 +402,7 @@ public partial class BlackJackButtlerWindow
                 ImGui.PushFont(UiBuilder.IconFont);
                 if (BJBGui.SmallButton(FontAwesomeIcon.FileImport.ToIconString() + "##imp"))
                 {
-                    int tIdx = _config.Presets.IndexOf(preset);
+
                     _fileDialogManager.OpenFileDialog(
                         "Import Preset",
                         "JSON Files{.json}",
@@ -423,7 +412,7 @@ public partial class BlackJackButtlerWindow
                             try
                             {
                                 _presetImportJson = System.IO.File.ReadAllText(path);
-                                _presetImportTargetIndex = tIdx;
+                                _presetImportTarget = preset;
                                 _openPresetImportConfirm = true;
                             }
                             catch { }
@@ -483,12 +472,8 @@ public partial class BlackJackButtlerWindow
         ImGui.EndTable();
         }
 
-        if (_triggerApplyPopup)  { ImGui.OpenPopup("preset_apply_confirm");  _triggerApplyPopup  = false; }
-        if (_triggerUpdatePopup) { ImGui.OpenPopup("preset_update_confirm"); _triggerUpdatePopup = false; }
-        if (_triggerDupPopup)    { ImGui.OpenPopup("preset_dup_confirm");    _triggerDupPopup    = false; }
 
-        bool applyOpen = true;
-        if (ImGui.BeginPopupModal("preset_apply_confirm", ref applyOpen, ImGuiWindowFlags.AlwaysAutoResize))
+        if (Dialog.Begin("Apply preset###preset_apply_confirm", ref _triggerApplyPopup))
         {
             var ap = _config.Presets.FirstOrDefault(p => p.PresetId == _presetPendingApplyId);
             ImGui.TextUnformatted($"Apply preset \"{ap?.Name ?? "?"}\"?");
@@ -498,16 +483,15 @@ public partial class BlackJackButtlerWindow
             {
                 if (ap != null) ApplyPreset(ap);
                 _presetPendingApplyId = null;
-                ImGui.CloseCurrentPopup();
+                _triggerApplyPopup = false;
             }
             ImGui.SameLine();
             if (BJBGui.Button("No##pac_n", new Vector2(70f, 0)))
-            { _presetPendingApplyId = null; ImGui.CloseCurrentPopup(); }
-            ImGui.EndPopup();
+            { _presetPendingApplyId = null; _triggerApplyPopup = false; }
+            ImGui.End();
         }
 
-        bool updateOpen = true;
-        if (ImGui.BeginPopupModal("preset_update_confirm", ref updateOpen, ImGuiWindowFlags.AlwaysAutoResize))
+        if (Dialog.Begin("Update preset###preset_update_confirm", ref _triggerUpdatePopup))
         {
             var up = _config.Presets.FirstOrDefault(p => p.PresetId == _presetPendingUpdateId);
             ImGui.TextUnformatted($"Update \"{up?.Name ?? "?"}\" with current settings?");
@@ -528,17 +512,16 @@ public partial class BlackJackButtlerWindow
                     if (up.PresetId == _config.ActivePresetId) { _presetChangeCount = 0; _presetDirty = false; }
                 }
                 _presetPendingUpdateId = null;
-                ImGui.CloseCurrentPopup();
+                _triggerUpdatePopup = false;
             }
             if (!canYes) ImGui.EndDisabled();
             ImGui.SameLine();
             if (BJBGui.Button("Cancel##puc_c"))
-            { _presetPendingUpdateId = null; ImGui.CloseCurrentPopup(); }
-            ImGui.EndPopup();
+            { _presetPendingUpdateId = null; _triggerUpdatePopup = false; }
+            ImGui.End();
         }
 
-        bool dupOpen = true;
-        if (ImGui.BeginPopupModal("preset_dup_confirm", ref dupOpen, ImGuiWindowFlags.AlwaysAutoResize))
+        if (Dialog.Begin("Duplicate preset###preset_dup_confirm", ref _triggerDupPopup))
         {
             var dp = _config.Presets.FirstOrDefault(p => p.PresetId == _presetPendingDuplicateId);
             ImGui.TextUnformatted($"Duplicate \"{dp?.Name ?? "?"}\"?");
@@ -566,7 +549,6 @@ public partial class BlackJackButtlerWindow
                             ApplySettingsBetting = dp.ApplySettingsBetting,
                             ApplySettingsTimeDelay = dp.ApplySettingsTimeDelay,
                             ApplySettingsMessageSettings = dp.ApplySettingsMessageSettings,
-                            ApplySettingsNearbyPlayers = dp.ApplySettingsNearbyPlayers,
                             ApplySettingsVisual = dp.ApplySettingsVisual,
                             ApplySettingsSystem = dp.ApplySettingsSystem,
                             ApplyDrawLogic = dp.ApplyDrawLogic,
@@ -581,12 +563,12 @@ public partial class BlackJackButtlerWindow
                     _save();
                 }
                 _presetPendingDuplicateId = null;
-                ImGui.CloseCurrentPopup();
+                _triggerDupPopup = false;
             }
             ImGui.SameLine();
             if (BJBGui.Button("No##pdc_n", new Vector2(70f, 0)))
-            { _presetPendingDuplicateId = null; ImGui.CloseCurrentPopup(); }
-            ImGui.EndPopup();
+            { _presetPendingDuplicateId = null; _triggerDupPopup = false; }
+            ImGui.End();
         }
     }
 
@@ -641,10 +623,6 @@ public partial class BlackJackButtlerWindow
             CChk("Settings > Bet", ref preset.ApplySettingsBetting, cGold, Page.Settings, captureBets: true); ImGui.SameLine(0, 0);
         }
         CChk("Settings > Time", ref preset.ApplySettingsTimeDelay, cGold, Page.Settings); ImGui.SameLine(0, 0);
-        if (_config.NearbyFeatureEnabled)
-        {
-            CChk("Settings > Nearby", ref preset.ApplySettingsNearbyPlayers, cGold, Page.Settings); ImGui.SameLine(0, 0);
-        }
         CChk("Settings > Visual", ref preset.ApplySettingsVisual, cGold, Page.Settings);
         ImGui.SameLine(0, 5);
         CChk("Settings > System", ref preset.ApplySettingsSystem, cRed, Page.Settings); ImGui.SameLine(0, 0);
@@ -1100,7 +1078,6 @@ public partial class BlackJackButtlerWindow
         if (PresetStorage.LegacyBetting && preset.ApplySettingsBetting)         CopyFields(SettingsBettingFields);
         if (preset.ApplySettingsTimeDelay)       CopyFields(SettingsTimeDelayFields);
         if (preset.ApplySettingsMessageSettings) CopyFields(SettingsMessageSettingsFields);
-        if (_config.NearbyFeatureEnabled && preset.ApplySettingsNearbyPlayers)   CopyFields(SettingsNearbyPlayersFields);
         if (preset.ApplySettingsVisual)          CopyFields(SettingsVisualFields);
         if (preset.ApplySettingsSystem)          CopyFields(SettingsSystemFields);
         if (preset.ApplyDrawLogic)               CopyFields(DrawLogicFields);
@@ -1137,14 +1114,19 @@ public partial class BlackJackButtlerWindow
             }
         }
 
+        if (snap["SetupLimits"] != null && preset.ApplySettingsGeneral)
+        {
+            snap["SetupLimits"] = JArray.FromObject(_config.DefaultBettingPreset.Entries);
+            snap["MenuStyle"] = (int)_config.MenuStyle;
+            snap["CurrentLevel"] = (int)_config.CurrentLevel;
+        }
         preset.SnapshotJson = snap.ToString(Formatting.None);
         preset.UpdatedAt    = DateTime.UtcNow;
     }
 
     private void DrawPresetMigrationPopup()
     {
-        bool migOpen = _presetMigrationPending;
-        if (!ImGui.BeginPopupModal("preset_migration", ref migOpen, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialog.Begin("Preset migration###preset_migration", ref _presetMigrationPending))
             return;
 
         ImGui.TextColored(new Vector4(1f, 0.85f, 0.3f, 1f), "Preset Migration");
@@ -1177,7 +1159,6 @@ public partial class BlackJackButtlerWindow
                     _config.Presets.AddRange(reloaded);
                     _presetMigrationPending = false;
                     _presetMigrationStatus = $"OK — Migrated. Backup: {System.IO.Path.GetFileName(_presetMigrationBackupPath)}";
-                    ImGui.CloseCurrentPopup();
                 }
                 else
                 {
@@ -1193,9 +1174,8 @@ public partial class BlackJackButtlerWindow
         if (BJBGui.Button("Later##pmig_no", new Vector2(80f, 0)))
         {
             _presetMigrationPending = false;
-            ImGui.CloseCurrentPopup();
         }
-        ImGui.EndPopup();
+        ImGui.End();
     }
 
     private void ApplyPreset(PresetEntry preset)
@@ -1206,6 +1186,14 @@ public partial class BlackJackButtlerWindow
 
         if (preset.ApplySettingsGeneral)
         {
+            if (snapshot["SetupLimits"] is JArray limits && limits.ToObject<List<BetLimitEntry>>() is { Count: > 0 } entries)
+            {
+                _config.DefaultBettingPreset.Entries = entries;
+                BettingLimits.Select(_config, BettingLimits.Effective(_config));
+                _config.MenuStyle = snap.MenuStyle;
+                _config.CurrentLevel = snap.CurrentLevel;
+                _topTabsForceReselect = true;
+            }
             _config.EnableBankInput                     = snap.EnableBankInput;
             _config.CommandSpeedMultiplier              = snap.CommandSpeedMultiplier;
             _config.SmallResult                         = snap.SmallResult;
@@ -1292,37 +1280,6 @@ public partial class BlackJackButtlerWindow
             _config.UtcSummerTime          = snap.UtcSummerTime;
         }
 
-        if (_config.NearbyFeatureEnabled && preset.ApplySettingsNearbyPlayers)
-        {
-            _config.NearbyAlertEnabled          = snap.NearbyAlertEnabled;
-            _config.NearbyAlertSoundFiles       = snap.NearbyAlertSoundFiles;
-            _config.NearbyAlertSoundEntries     = snap.NearbyAlertSoundEntries;
-            _config.NearbyAlertSoundEntriesMigrated = snap.NearbyAlertSoundEntriesMigrated;
-            _config.NearbyAlertVolume           = snap.NearbyAlertVolume;
-            _config.NearbyAlertCooldown         = snap.NearbyAlertCooldown;
-            _config.NearbyAlertSoundMode        = snap.NearbyAlertSoundMode;
-            _config.NearbyAlwaysShowCircle      = snap.NearbyAlwaysShowCircle;
-            _config.PartyNearbyJCommand         = snap.PartyNearbyJCommand;
-            _config.NearbyQuestionCommandName   = snap.NearbyQuestionCommandName;
-            _config.NearbyShowFootNumbers       = snap.NearbyShowFootNumbers;
-            _config.NearbyOffsetX               = snap.NearbyOffsetX;
-            _config.NearbyOffsetZ               = snap.NearbyOffsetZ;
-            _config.NearbyShape                 = snap.NearbyShape;
-            _config.NearbyRectangleAspectRatio  = snap.NearbyRectangleAspectRatio;
-            _config.NearbyRectangleRotation     = snap.NearbyRectangleRotation;
-            _config.NearbyUseFixedPosition      = snap.NearbyUseFixedPosition;
-            _config.NearbyFixedCenterX          = snap.NearbyFixedCenterX;
-            _config.NearbyFixedCenterY          = snap.NearbyFixedCenterY;
-            _config.NearbyFixedCenterZ          = snap.NearbyFixedCenterZ;
-            _config.NearbyFixedCenterCaptured   = snap.NearbyFixedCenterCaptured;
-            _config.NearbyAutoActEnabled        = snap.NearbyAutoActEnabled;
-            _config.NearbyAutoActCommandName    = snap.NearbyAutoActCommandName;
-            _config.NearbyAutoActTimeoutMinutes = snap.NearbyAutoActTimeoutMinutes;
-            _config.NearbyAutoActIgnoreList     = snap.NearbyAutoActIgnoreList;
-            _config.NearbyDistanceCap           = snap.NearbyDistanceCap;
-            _config.NearbyColumns               = snap.NearbyColumns;
-        }
-
         if (preset.ApplySettingsVisual)
         {
             _config.HideCardSuits               = snap.HideCardSuits;
@@ -1347,10 +1304,11 @@ public partial class BlackJackButtlerWindow
             _config.EnableCompanionSync      = snap.EnableCompanionSync;
             _config.CompanionServerAddress   = snap.CompanionServerAddress;
             _config.CompanionTimeoutMs       = snap.CompanionTimeoutMs;
+            if (snapshot[nameof(Configuration.ShowBankTellCycle)] != null)
+                _config.ShowBankTellCycle = snap.ShowBankTellCycle;
             _config.DisableUpdatePopup       = snap.DisableUpdatePopup;
             if (snapshot[nameof(Configuration.StartStatisticsAtTableOpen)] != null)
                 _config.StartStatisticsAtTableOpen = snap.StartStatisticsAtTableOpen;
-            _config.AllianceNearbyCommandName = snap.AllianceNearbyCommandName;
             _config.MoneyRingEnabled          = snap.MoneyRingEnabled;
             _config.MoneyRingEntries          = snap.MoneyRingInitialized || snap.MoneyRingEntries?.Count > 0 ? snap.MoneyRingEntries?.Select(entry => entry.Clone()).ToList() ?? new List<MoneyRingEntry>() : Configuration.CreateDefaultMoneyRingEntries();
             _config.MoneyRingInitialized      = true;
@@ -1389,7 +1347,11 @@ public partial class BlackJackButtlerWindow
             }
         }
 
-        if (preset.ApplyRegexes) _config.UserRegexes = snap.UserRegexes;
+        if (preset.ApplyRegexes)
+        {
+            _config.UserRegexes = snap.UserRegexes;
+            Regex.RegexEngine.InvalidateCache();
+        }
 
         _config.EnsurePlayerSoundDefaults();
         _config.EnsureLayout3Migrations();
@@ -1433,7 +1395,6 @@ public partial class BlackJackButtlerWindow
         if (PresetStorage.LegacyBetting && preset.ApplySettingsBetting)         count += CountDiffs(current, snapshot, SettingsBettingFields);
         if (preset.ApplySettingsTimeDelay)       count += CountDiffs(current, snapshot, SettingsTimeDelayFields);
         if (preset.ApplySettingsMessageSettings) count += CountDiffs(current, snapshot, SettingsMessageSettingsFields);
-        if (_config.NearbyFeatureEnabled && preset.ApplySettingsNearbyPlayers)   count += CountDiffs(current, snapshot, SettingsNearbyPlayersFields);
         if (preset.ApplySettingsVisual)          count += CountDiffs(current, snapshot, SettingsVisualFields);
         if (preset.ApplySettingsSystem)          count += CountDiffs(current, snapshot, SettingsSystemFields);
         if (preset.ApplyDrawLogic)               count += CountDiffs(current, snapshot, DrawLogicFields);
@@ -1477,7 +1438,6 @@ public partial class BlackJackButtlerWindow
         ["ApplySettingsBetting"]        = preset.ApplySettingsBetting,
         ["ApplySettingsTimeDelay"]      = preset.ApplySettingsTimeDelay,
         ["ApplySettingsMessageSettings"]= preset.ApplySettingsMessageSettings,
-        ["ApplySettingsNearbyPlayers"]  = preset.ApplySettingsNearbyPlayers,
         ["ApplySettingsVisual"]         = preset.ApplySettingsVisual,
         ["ApplySettingsSystem"]         = preset.ApplySettingsSystem,
         ["ApplyDrawLogic"]              = preset.ApplyDrawLogic,
@@ -1551,8 +1511,8 @@ public partial class BlackJackButtlerWindow
 
     private void ApplyPresetImport()
     {
-        if (_presetImportJson == null || _presetImportTargetIndex == null) return;
-        if (_presetImportTargetIndex.Value < 0 || _presetImportTargetIndex.Value >= _config.Presets.Count) return;
+        if (_presetImportJson == null || _presetImportTarget == null) return;
+        if (!_config.Presets.Contains(_presetImportTarget)) return;
 
         try
         {
@@ -1569,7 +1529,7 @@ public partial class BlackJackButtlerWindow
                 else                    ApplyDelta(cumulative!, snapshot);
             }
 
-            var preset    = _config.Presets[_presetImportTargetIndex.Value];
+            var preset    = _presetImportTarget;
             var lastEntry = (JObject)arr[arr.Count - 1];
 
             if (lastEntry.ContainsKey("Name"))
@@ -1590,7 +1550,6 @@ public partial class BlackJackButtlerWindow
             preset.ApplySettingsBetting         = lastEntry["ApplySettingsBetting"]?.Value<bool>()         ?? lSet;
             preset.ApplySettingsTimeDelay       = lastEntry["ApplySettingsTimeDelay"]?.Value<bool>()       ?? lSet;
             preset.ApplySettingsMessageSettings = lastEntry["ApplySettingsMessageSettings"]?.Value<bool>() ?? lSet;
-            preset.ApplySettingsNearbyPlayers   = lastEntry["ApplySettingsNearbyPlayers"]?.Value<bool>()   ?? lSet;
             preset.ApplySettingsVisual          = lastEntry["ApplySettingsVisual"]?.Value<bool>()          ?? lSet;
             preset.ApplySettingsSystem          = lastEntry["ApplySettingsSystem"]?.Value<bool>()          ?? false;
             preset.ApplyDrawLogic               = lastEntry["ApplyDrawLogic"]?.Value<bool>()               ?? false;
@@ -1606,7 +1565,7 @@ public partial class BlackJackButtlerWindow
         finally
         {
             _presetImportJson        = null;
-            _presetImportTargetIndex = null;
+            _presetImportTarget = null;
         }
     }
 
@@ -1634,7 +1593,6 @@ public partial class BlackJackButtlerWindow
                  | (PresetStorage.LegacyBetting && p.ApplySettingsBetting ? 256   : 0)
                  | (p.ApplySettingsTimeDelay       ? 512   : 0)
                  | (p.ApplySettingsMessageSettings ? 1024  : 0)
-                 | (p.ApplySettingsNearbyPlayers   ? 2048  : 0)
                  | (p.ApplySettingsVisual          ? 4096  : 0)
                  | (p.ApplySettingsSystem          ? 8192  : 0)
                  | (p.ApplyDrawLogic               ? 16384 : 0);

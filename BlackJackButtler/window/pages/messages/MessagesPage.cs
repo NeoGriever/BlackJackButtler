@@ -64,8 +64,6 @@ public partial class BlackJackButtlerWindow
 
         DrawRestoreDefaultMessagesPopup();
 
-        if (_messageTextBackPopupOpen && _messageTextBackBatch != null)
-            ImGui.OpenPopup("bjb_message_text_unsaved");
         DrawMessageTextBackPopup();
     }
 
@@ -77,7 +75,6 @@ public partial class BlackJackButtlerWindow
         if (BJBGui.Button("Restore default messages (Hard reset)##hard_reset"))
         {
             _openForceDefaultsPopup = true;
-            ImGui.OpenPopup("bjb.restore.confirm");
         }
 
         if (unlocked) ImGui.PopStyleColor();
@@ -91,7 +88,7 @@ public partial class BlackJackButtlerWindow
 
     private void DrawRestoreDefaultMessagesPopup()
     {
-        if (!ImGui.BeginPopupModal("bjb.restore.confirm", ref _openForceDefaultsPopup, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialog.Begin("Reset messages###bjb.restore.confirm", ref _openForceDefaultsPopup))
             return;
 
         ImGui.TextColored(new Vector4(1, 0, 0, 1), "WARNING: HARD RESET");
@@ -104,7 +101,6 @@ public partial class BlackJackButtlerWindow
             DefaultsMigration.SeedDefaultsFromEmbeddedConfiguration(_config);
             _save();
             _openForceDefaultsPopup = false;
-            ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine();
         if (BJBGui.Button("Use Old Defaults", new Vector2(160, 0)))
@@ -112,15 +108,13 @@ public partial class BlackJackButtlerWindow
             DefaultsMigration.SeedAllDefaults(_config);
             _save();
             _openForceDefaultsPopup = false;
-            ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine();
         if (BJBGui.Button("Cancel", new Vector2(120, 0)))
         {
             _openForceDefaultsPopup = false;
-            ImGui.CloseCurrentPopup();
         }
-        ImGui.EndPopup();
+        ImGui.End();
     }
 
     private void DrawMessageBatches(bool standard, bool ctrlHeld)
@@ -273,7 +267,7 @@ public partial class BlackJackButtlerWindow
         if (!_messageTextBackPopupOpen || batch == null)
             return;
 
-        if (!ImGui.BeginPopupModal("bjb_message_text_unsaved", ref _messageTextBackPopupOpen, ImGuiWindowFlags.AlwaysAutoResize))
+        if (!Dialog.Begin("Unsaved messages###bjb_message_text_unsaved", ref _messageTextBackPopupOpen))
             return;
 
         ImGui.TextUnformatted("Save changes to this message batch?");
@@ -284,7 +278,6 @@ public partial class BlackJackButtlerWindow
             _messageTextEditors.Remove(batch);
             _messageTextBackBatch = null;
             _messageTextBackPopupOpen = false;
-            ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine();
         if (BJBGui.Button("No"))
@@ -292,15 +285,13 @@ public partial class BlackJackButtlerWindow
             _messageTextEditors.Remove(batch);
             _messageTextBackBatch = null;
             _messageTextBackPopupOpen = false;
-            ImGui.CloseCurrentPopup();
         }
         ImGui.SameLine();
         if (BJBGui.Button("Cancel"))
         {
             _messageTextBackPopupOpen = false;
-            ImGui.CloseCurrentPopup();
         }
-        ImGui.EndPopup();
+        ImGui.End();
     }
 
     private void SaveMessageTextEditor(MessageBatch batch, MessageBatchTextEditState state)

@@ -119,11 +119,6 @@ public partial class BlackJackButtlerWindow
         ImGui.Dummy(new Vector2(ThemeMoveWidth, ImGui.GetFrameHeight()));
         ImGui.SameLine();
         DrawThemeEntry("Base", null, _config.ThemeLayers.Count + 1);
-        if (_themeDeletePending)
-        {
-            ImGui.OpenPopup("Delete theme");
-            _themeDeletePending = false;
-        }
         DrawThemeDeletePopup();
     }
 
@@ -244,7 +239,7 @@ public partial class BlackJackButtlerWindow
 
     private void DrawThemeDeletePopup()
     {
-        if (!ImGui.BeginPopupModal("Delete theme", ImGuiWindowFlags.AlwaysAutoResize)) return;
+        if (!Dialog.Begin("Delete theme", ref _themeDeletePending)) return;
         ImGui.TextUnformatted(_themeDeleteName);
         if (BJBGui.Button("Delete"))
         {
@@ -254,10 +249,10 @@ public partial class BlackJackButtlerWindow
                 _config.ThemeLayers.RemoveAll(layer => layer.Name == _themeDeleteName);
                 _save();
             });
-            ImGui.CloseCurrentPopup();
+            _themeDeletePending = false;
         }
         ImGui.SameLine();
-        if (BJBGui.Button("Cancel")) ImGui.CloseCurrentPopup();
-        ImGui.EndPopup();
+        if (BJBGui.Button("Cancel")) _themeDeletePending = false;
+        ImGui.End();
     }
 }

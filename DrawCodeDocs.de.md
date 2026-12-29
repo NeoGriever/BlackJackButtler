@@ -204,7 +204,6 @@ Operatoren: `+`, `-`, `*`, `/`, `%` und Klammern werden ebenfalls unterstuetzt.
 | Token | Beschreibung |
 |-------|-------------|
 | `<focused>` | Spieler ist an der Reihe |
-| `<nearby>` | Innerhalb des Distanz-Limits |
 | `<visible>` | WorldToScreen sichtbar |
 | `<online>` | In ObjectTable vorhanden |
 | `<ingroup>` | In der Gruppe |

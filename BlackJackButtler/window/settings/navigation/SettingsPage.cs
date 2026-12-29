@@ -15,13 +15,11 @@ public partial class BlackJackButtlerWindow
     {
         if (_openImportConfirmPopup) {
             _showImportModal = true;
-            ImGui.OpenPopup("import_confirm_popup");
             _openImportConfirmPopup = false;
         }
 
         if (_openHashedStatsConfirm) {
             _showHashedStatsModal = true;
-            ImGui.OpenPopup("hashedstats_confirm_popup");
             _openHashedStatsConfirm = false;
         }
 
@@ -29,24 +27,22 @@ public partial class BlackJackButtlerWindow
 
         DrawSettingsTabs(level);
 
-        if (ImGui.BeginPopupModal("import_confirm_popup", ref _showImportModal, ImGuiWindowFlags.AlwaysAutoResize))
+        if (Dialog.Begin("Import settings###import_confirm_popup", ref _showImportModal))
         {
             ImGui.Text("How do you want to import?");
             if (BJBGui.Button("Full Replace (Wipe current)")) {
                 DoFullReplace();
                 _showImportModal = false;
-                ImGui.CloseCurrentPopup();
             }
             ImGui.SameLine();
             if (BJBGui.Button("Merge (Keep custom items)")) {
                 DoMerge();
                 _showImportModal = false;
-                ImGui.CloseCurrentPopup();
             }
-            ImGui.EndPopup();
+            ImGui.End();
         }
 
-        if (ImGui.BeginPopupModal("hashedstats_confirm_popup", ref _showHashedStatsModal, ImGuiWindowFlags.AlwaysAutoResize))
+        if (Dialog.Begin("Statistics integrity###hashedstats_confirm_popup", ref _showHashedStatsModal))
         {
             ImGui.TextColored(new Vector4(1, 0.6f, 0, 1), "WARNING");
             ImGui.Spacing();
@@ -60,15 +56,13 @@ public partial class BlackJackButtlerWindow
                 _config.HashedStats = false;
                 _save();
                 _showHashedStatsModal = false;
-                ImGui.CloseCurrentPopup();
             }
             ImGui.SameLine();
             if (BJBGui.Button("Cancel##hashedstats"))
             {
                 _showHashedStatsModal = false;
-                ImGui.CloseCurrentPopup();
             }
-            ImGui.EndPopup();
+            ImGui.End();
         }
     }
 }
